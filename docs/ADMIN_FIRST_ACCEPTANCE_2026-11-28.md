@@ -17,15 +17,52 @@ The owner confirmed successful Eury verification in a mobile screenshot at
 successful verification result. OSWALD verified their presence only on success,
 passed four targeted tests, and confirmed one healthy web and worker tree.
 
-Remaining real-browser checks, in order:
+## Owner browser acceptance completed (28 November 2026)
 
-- Sign in with the verified Eury account.
-- Request and receive a staging password reset, complete it interactively,
-  sign in with the new password and verify the used link cannot reset again.
-- Exercise intended provider connections after the rebuild, including return
-  to the correct staging account. Offline provider checks are already complete.
-- Finish owner content/policy/reviewer sign-off and restore the intended
-  admin-first staging release controls when the public-flow rehearsal ends.
+Evidence below is the owner's explicit report from rebuilt staging, not a new
+agent-run test or inferred success from configuration:
+
+- Eury verified the email address and signed in successfully.
+- Password-reset email arrived in Junk; the owner changed the password and
+  signed back in as Eury. After signing out, reopening the used reset link
+  returned invalid, confirming that it could not be reused.
+- Twitch connected and returned to staging as Eury with the correct Twitch
+  account displayed.
+- Discord connected and returned to staging as Eury with the correct Discord
+  account displayed.
+- Both connected accounts look correct on mobile, without clipping or overlaps.
+
+Do not repeat these successful journeys merely because the original audit lists
+integration acceptance as outstanding. Successful reset delivery is distinct
+from inbox placement, which remains open with Microsoft.
+
+## Current remaining gates
+
+1. Resolve or explicitly disposition Outlook inbox placement before public
+   opening; Microsoft case remains open. Reset mail also arrived in Junk.
+2. Confirm launch-required external integration coverage beyond Twitch/Discord
+   and mail: real Turnstile verification (not test keys), and any required
+   YouTube, OpenAI moderation or Steam Web API paths. Match existing evidence
+   to the rebuilt candidate before scheduling tests. Steam installation and
+   decompilation already passed; these do not prove Steam Web API operations.
+   These are evidence checks, not established defects or a request to enable
+   every optional integration.
+3. Owner signs off public copy/navigation, required-mod policy and named queue
+   reviewers. Technical presentation-package parity is already complete.
+4. Select the immutable release/content package and restore the intended
+   admin-first staging controls when the public-flow rehearsal ends. No switch
+   changes are authorized by this documentation update.
+5. Live admin-first provisioning requires separate owner authorization and
+   environment-specific credentials/setup/health/recovery checks. Public
+   opening is a later independent authorization. RR1 final source handover
+   and totals remain separate from the already accepted claim/update rehearsal;
+   RR2 remains disabled pending its own contract and acceptance gates.
+
+Previously accepted installation/migration consolidation, admin authorization,
+backup/restore evidence, artwork, presentation installation and RR1 journeys
+are not reopened by this review. Six optional artwork improvements and off-host
+backup remain deferred as previously agreed. Older audit rows describe their
+recorded point in time, not the present account or release-switch counts.
 
 Inbox placement remains an open acceptance item even if account verification
 succeeds from Junk. Earlier admin-first switch observations below are historical:
@@ -109,10 +146,9 @@ Do not automatically replace content merely to equalize row counts.
 
 ### Public opening
 
-- Complete real integration acceptance: email verification/reset delivery,
-  Turnstile and the intended OAuth/provider paths. Earlier Twitch/Discord
-  successes predate the clean rebuild; seven offline-valid records do not prove
-  all seven services work. Stage controlled tests without sending unsolicited mail.
+- Verification/reset and Twitch/Discord now have owner-confirmed acceptance
+  on rebuilt staging. Remaining inbox-placement and other integration evidence
+  checks are listed in Current remaining gates above.
 - Approve public copy/navigation and required-mod policy; confirm reviewer
   responsibility and repeat any outstanding normal-user/browser checks.
 - Public opening remains a separate owner-authorized switch change.

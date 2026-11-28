@@ -22,17 +22,25 @@ authentication but received SCL 5 and Junk delivery. Outlook uses Standard
 filtering and the sender domain is not blocked. Reporting that message as Not
 junk, without a safe-sender override, did not resolve the next test: the fresh
 13:26 GMT verification also arrived in Junk. Delivery to the mailbox is proven;
-inbox placement and completion of the reset journey are not.
+inbox placement remains unresolved. The reset journey subsequently passed,
+as recorded below.
 The owner confirmed successful Eury email verification in a mobile screenshot
 at 14:21. Microsoft returned an automated no-IP-mitigation response at 13:46;
 the owner-authorized human-review reply was sent and verified in Sent Items
 at 14:18 on the same case.
 
-Next: complete Eury sign-in on staging,
-then exercise password reset and intended provider connections. Receipt in Junk
-does not prevent testing the verification journey. Password entry and provider
-consent remain interactive owner steps. Keep the inbox-delivery issue open and
-do not repeat signup or create another account for the same address.
+The owner has now confirmed Eury sign-in, password reset and sign-in with the
+new password, rejection of the used reset link after signing out, and successful
+Twitch and Discord connections returning to the correct staging account.
+Both connections display correctly on mobile without clipping or overlaps.
+Reset mail arrived in Junk too; functional acceptance does not close inbox
+placement. Evidence is owner-reported browser acceptance on rebuilt staging.
+
+Next: review final public copy/navigation, required-mod policy and reviewer
+ownership with the owner, while checking remaining launch-required integration
+evidence (real Turnstile and any required YouTube/OpenAI/Steam Web API paths).
+Do not repeat accepted verification/reset/Twitch/Discord or RR1 rehearsals.
+See ADMIN_FIRST_ACCEPTANCE_2026-11-28.md for current remaining gates.
 Staging construction is off and registration on for the authorized owner test;
 preserve these controls until testing finishes. Live remains untouched.
 
@@ -135,7 +143,8 @@ All 8 pages, 9 navigation entries, 4 themes and 8 managed images match the
 reviewed package. RR1 pages render; RR2 remains blocked and gallery unpublished.
 Public construction, credentials, existing artwork and release switches are
 preserved. Five focused presentation/reviewer tests passed again.
-**Next: controlled email verification/reset and intended provider acceptance.**
+**Verification/reset and Twitch/Discord browser acceptance now passed; see the
+current remaining gates in the acceptance audit.**
 Final public copy, required-mod policy and reviewer ownership still need owner
 sign-off before public opening. Live provisioning and authorization remain
 separate gates.

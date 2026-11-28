@@ -16,7 +16,17 @@ All 8 pages, 9 navigation entries, 4 themes and 8 managed images match the
 reviewed package. RR1 pages render; RR2 remains blocked and gallery unpublished.
 Public construction, credentials, existing artwork and release switches are
 preserved. Five focused presentation/reviewer tests passed again.
-**Next: controlled email verification/reset and intended provider acceptance.**
+**Owner browser acceptance now passed on rebuilt staging:** verification and
+sign-in, password reset and rejection of its used link, Twitch and Discord
+connections returning to Eury, and correct mobile account-settings layout.
+Inbox placement remains unresolved under Microsoft case
+`01M8H67433KDT0E7DWGKYYEKH1`; reset mail also arrived in Junk.
+
+Current remaining work is the acceptance audit's Current remaining gates:
+remaining launch-required integration evidence, final content/policy/reviewer
+sign-off, release selection and separately authorized live provisioning/opening.
+Older numbered findings below are historical implementation findings where
+superseded by later checkpoints, not an instruction to repeat completed work.
 Final public copy, required-mod policy and reviewer ownership still need owner
 sign-off before public opening. Live provisioning and authorization remain
 separate gates.
