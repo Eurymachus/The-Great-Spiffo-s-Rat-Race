@@ -8,6 +8,8 @@
         <p class="success-mark" aria-hidden="true">✓</p>
         <h2>Email verified</h2>
         <p><strong>{{ participant.nickname }}</strong> is reserved. {{ site_welcome_message }}</p>
+        <p>Your email is verified. Sign in to continue.</p>
+        <p><a class="secondary-button" href="{% url 'registry:login' %}#sign-in">Sign in</a></p>
     {% elif result == "expired" %}
         <h2>This verification link has expired</h2>
         <p>The link is no longer valid.</p>
