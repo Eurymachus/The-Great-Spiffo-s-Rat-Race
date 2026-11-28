@@ -36,17 +36,38 @@ Do not repeat these successful journeys merely because the original audit lists
 integration acceptance as outstanding. Successful reset delivery is distinct
 from inbox placement, which remains open with Microsoft.
 
+## Integration probes on rebuilt staging
+
+Read-only application probes used deployed release `b4c198a6` and the
+staging database on port 5433. The existing Twitch and Discord connections
+were still connected.
+
+- **Steam Web API passed.** Public Workshop item `3554864233` passed direct
+  lookup. Authenticated Project Zomboid Workshop name search for
+  `world item remo` returned five results, including `3764947570`.
+- **Turnstile test mode confirmed.** Both effective credentials are the
+  always-pass test pair. The completed signup provides test-flow evidence.
+  Real validation still requires staging-specific real keys and an owner
+  browser check.
+- **YouTube public metadata passed.** A public YouTube oEmbed request
+  returned HTTP 200 and a video result. The staged OAuth callback matches
+  the configured origin and route. At the probe there were no connected
+  YouTube accounts. At 15:34 GMT the owner reached Google's testing and
+  unverified-app consent screen with Continue available. A completed link
+  and public OAuth readiness are still unverified.
+- **OpenAI avatar moderation blocked.** A synthetic solid-colour WebP sent
+  by the deployed moderation helper returned HTTP 401 `invalid_api_key`.
+  The helper returned pending for manual review. Replace the staging OpenAI
+  credential via the protected provider admin and repeat the synthetic check
+  if automated moderation is required.
+
 ## Current remaining gates
 
 1. Resolve or explicitly disposition Outlook inbox placement before public
    opening; Microsoft case remains open. Reset mail also arrived in Junk.
-2. Confirm launch-required external integration coverage beyond Twitch/Discord
-   and mail: real Turnstile verification (not test keys), and any required
-   YouTube, OpenAI moderation or Steam Web API paths. Match existing evidence
-   to the rebuilt candidate before scheduling tests. Steam installation and
-   decompilation already passed; these do not prove Steam Web API operations.
-   These are evidence checks, not established defects or a request to enable
-   every optional integration.
+2. Verify real Turnstile and resolve OpenAI moderation and YouTube OAuth
+   if those features are required for launch. Steam Web API lookup and
+   name search are accepted on rebuilt staging.
 3. Owner signs off public copy/navigation, required-mod policy and named queue
    reviewers. Technical presentation-package parity is already complete.
 4. Select the immutable release/content package and restore the intended
