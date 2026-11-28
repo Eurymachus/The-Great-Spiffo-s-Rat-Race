@@ -77,6 +77,8 @@ were still connected.
 1. Resolve or explicitly disposition Outlook inbox placement before public
    opening; Microsoft case remains open. Reset mail also arrived in Junk.
 2. Resolve public YouTube OAuth readiness if YouTube is included at launch.
+   See [YouTube OAuth readiness](YOUTUBE_OAUTH_READINESS.md): staging branding
+   links/contact corrected; separate production setup and verification pending.
    Google consent showed testing/unverified-app status. Staging YouTube linking,
    real Turnstile validation, OpenAI moderation and Steam Web API lookup and
    search have passed; do not repeat these as outstanding integration tests.

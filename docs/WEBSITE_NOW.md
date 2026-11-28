@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## YouTube public OAuth preparation (28 November 2026)
+
+Inspected Google Cloud staging consent, audience and scopes. Staging remains in
+Testing; its missing homepage/privacy links and developer contact typo are now
+corrected and saved. The public release needs a separate production project and
+sensitive-scope verification. Creation was blocked by automatic approval review
+pending explicit owner authorization; no project or credentials were created.
+See [YouTube OAuth readiness](YOUTUBE_OAUTH_READINESS.md) for the proposed setup,
+draft scope justification and remaining domain, public-page and demo evidence.
+The live website was untouched.
+
 ## Public copy and navigation review (28 November 2026)
 
 Staging `46a91c1` serves the completed Workshop, privacy and Development copy
