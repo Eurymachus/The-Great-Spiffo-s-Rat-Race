@@ -1,5 +1,29 @@
 # Website: Current Focus
 
+## Outlook delivery review and next acceptance checks (28 November 2026)
+
+Microsoft Outlook sender support accepted case `01M8H67433KDT0E7DWGKYYEKH1`
+under the owner-authorized Greg.Jones business account. Inbox placement remains
+unresolved, pending Microsoft's investigation. The approved submission contains
+the sender domain, staging URL, observed Microsoft shared outbound IP,
+authentication/filtering verdicts and test timestamps, not verification tokens
+or the recipient address.
+
+The 12:54 GMT staging verification passed SPF, DKIM, DMARC and composite
+authentication but received SCL 5 and Junk delivery. Outlook uses Standard
+filtering and the sender domain is not blocked. Reporting that message as Not
+junk, without a safe-sender override, did not resolve the next test: the fresh
+13:26 GMT verification also arrived in Junk. Delivery to the mailbox is proven;
+inbox placement and completion of the real verification/reset journey are not.
+
+Next: complete the owner's pending Eury verification and sign-in on staging,
+then exercise password reset and intended provider connections. Receipt in Junk
+does not prevent testing the verification journey. Password entry and provider
+consent remain interactive owner steps. Keep the inbox-delivery issue open and
+do not repeat signup or create another account for the same address.
+Staging construction is off and registration on for the authorized owner test;
+preserve these controls until testing finishes. Live remains untouched.
+
 ## Floating signup validation feedback (28 November 2026)
 
 Staging release `179255da` renders signup validation in a small floating bubble

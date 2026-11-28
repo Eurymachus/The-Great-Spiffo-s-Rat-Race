@@ -1,5 +1,31 @@
 # Admin-first staging acceptance, 28 November 2026
 
+## Email acceptance follow-up
+
+Microsoft sender-support case: `01M8H67433KDT0E7DWGKYYEKH1`, submitted and
+confirmed on 28 November with explicit owner approval using Greg.Jones.
+The 12:54 GMT verification passed SPF/DKIM/DMARC/compauth, but Outlook assigned
+SCL 5 and Junk delivery. Standard filtering and no sender-domain block confirmed.
+After reporting Not junk without adding a safe-sender override, the fresh
+13:26 GMT verification still arrived in Junk. Microsoft review is pending.
+No production configuration or DNS changes were made.
+
+Remaining real-browser checks, in order:
+
+- Pending Eury account: open the fresh staging verification link, confirm
+  verified state, then sign in. Do not create a duplicate signup.
+- Request and receive a staging password reset, complete it interactively,
+  sign in with the new password and verify the used link cannot reset again.
+- Exercise intended provider connections after the rebuild, including return
+  to the correct staging account. Offline provider checks are already complete.
+- Finish owner content/policy/reviewer sign-off and restore the intended
+  admin-first staging release controls when the public-flow rehearsal ends.
+
+Inbox placement remains an open acceptance item even if account verification
+succeeds from Junk. Earlier admin-first switch observations below are historical:
+construction is now off and registration on for owner-authorized signup tests.
+RR2 activation and live deployment remain separately gated.
+
 ## Scope and outcome
 
 Audited rebuilt OSWALD staging release 14f7bb46 against the first live phase in
