@@ -1,5 +1,24 @@
 # Website: Current Focus
 
+## Public copy and navigation review (28 November 2026)
+
+Staging `46a91c1` serves the completed Workshop, privacy and Development copy
+corrections. Closed Workshop intake shows a clear status and public Discord
+guidance. The catalogue shows only required item `3554864233` for RR2 and
+preserves RR1's existing rules. The privacy page and footer modal describe
+automatic avatar approval or rejection, pending human review when screening
+cannot finish, and how to ask for review. The approved Development statement
+is served on its direct page and in the footer modal. Matching the revised
+statement on Steam Workshop remains a separate publishing follow-up.
+
+Eight public staging destinations passed: home, Mods, both RR1 rankings,
+privacy, Development, signup and login. Public navigation retained both RR1
+links and hid the RR2 rules, exploits and rankings, which also rejected direct
+access. Both RR1 transfer notices are visible with no update invitation.
+The gallery remains unpublished. Twenty-four focused tests passed. Both
+shutdown logs sealed and staging is ready with one web and one worker.
+Release switches and protected configuration were preserved. Live was untouched.
+
 ## RR1 rankings before handover (28 November 2026)
 
 Staging release `a17ec32` keeps the RR1 Leaderboard and Hall of Fame visible

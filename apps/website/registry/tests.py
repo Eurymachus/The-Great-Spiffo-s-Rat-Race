@@ -1075,7 +1075,8 @@ class RegistrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Development disclosure")
         self.assertContains(response, "powered by LLMs")
-        self.assertContains(response, "Any code produced with its assistance")
+        self.assertContains(response, "Development uses human oversight and automated checks and tests.")
+        self.assertContains(response, "Participant submissions may undergo automated validation and moderation, with human review where required.")
 
         home_response = self.client.get(reverse("registry:home"))
         self.assertContains(home_response, reverse("registry:development"))

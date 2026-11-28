@@ -83,8 +83,10 @@ were still connected.
 3. The owner approved Workshop item `3554864233` as mandatory for Rat Race
    2.0 only. Rat Race 1.0 retains its current rules. The initial catalogue
    will contain only that required mod; participants submit other mods for
-   review when intake opens. No starting rulings import is needed. Final
-   public copy and navigation still need owner sign-off. Eurymachus will handle
+   review when intake opens. No starting rulings import is needed. The public
+   website copy and navigation review is complete on staging `46a91c1`.
+   Matching the revised Development statement on Steam Workshop remains a
+   separate publishing follow-up. Eurymachus will handle
    Workshop reviews initially; additional reviewers sign up before the owner
    assigns their reviewer roles. This closes initial Workshop review ownership,
    not role provisioning or ownership of other moderation queues.
