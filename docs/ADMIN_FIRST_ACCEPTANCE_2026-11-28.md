@@ -7,13 +7,19 @@ confirmed on 28 November with explicit owner approval using Greg.Jones.
 The 12:54 GMT verification passed SPF/DKIM/DMARC/compauth, but Outlook assigned
 SCL 5 and Junk delivery. Standard filtering and no sender-domain block confirmed.
 After reporting Not junk without adding a safe-sender override, the fresh
-13:26 GMT verification still arrived in Junk. Microsoft review is pending.
+13:26 GMT verification still arrived in Junk. Microsoft sent an automated
+no-IP-mitigation response at 13:46 GMT. The owner-authorized request for human
+review was sent at 14:18 GMT on the same case. Inbox placement remains unresolved.
 No production configuration or DNS changes were made.
+
+The owner confirmed successful Eury verification in a mobile screenshot at
+14:21 GMT. Staging release `b4c198a6` adds a sign-in prompt and button to the
+successful verification result. OSWALD verified their presence only on success,
+passed four targeted tests, and confirmed one healthy web and worker tree.
 
 Remaining real-browser checks, in order:
 
-- Pending Eury account: open the fresh staging verification link, confirm
-  verified state, then sign in. Do not create a duplicate signup.
+- Sign in with the verified Eury account.
 - Request and receive a staging password reset, complete it interactively,
   sign in with the new password and verify the used link cannot reset again.
 - Exercise intended provider connections after the rebuild, including return

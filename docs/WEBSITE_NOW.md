@@ -1,5 +1,13 @@
 # Website: Current Focus
 
+## Verification result sign-in link (28 November 2026)
+
+Staging release `b4c198a6` adds a sign-in prompt and button after successful
+email verification. OSWALD verified the success, invalid, expired and unavailable
+template states without using any verification token. Four targeted tests
+passed. Staging is ready with one web and one worker, construction off and
+registration on. No mail or signup was triggered. Live was untouched.
+
 ## Outlook delivery review and next acceptance checks (28 November 2026)
 
 Microsoft Outlook sender support accepted case `01M8H67433KDT0E7DWGKYYEKH1`
