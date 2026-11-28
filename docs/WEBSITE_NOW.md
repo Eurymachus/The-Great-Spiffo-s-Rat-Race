@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Narrow account menu alignment (28 November 2026)
+
+Staging release `08b2f8fc` centres the account links and Sign Out within
+the narrow layout, with full-width targets and the active left accent.
+Public staging served `site.6e5236b5ca48.css?v=20261128-account-menu` with
+the expected rules. Source review confirmed the rules stay within the
+existing narrow container query. An authenticated visual check remains open.
+
+The first backup attempt timed out while draining the staging web task.
+The old release was recovered and the retry verified package
+`backup-20261128T162506Z-0a5e8654` with 5,161 manifest entries and all
+seven provider secrets decryptable offline. The final cutover sealed both
+shutdown logs and reached readiness with one web and one worker. Staging
+stayed public for testing with registration on and Workshop, RR1 and RR2
+off. No account action was triggered. Live and operations tasks were unchanged.
+
 ## Verification result sign-in link (28 November 2026)
 
 Staging release `b4c198a6` adds a sign-in prompt and button after successful
