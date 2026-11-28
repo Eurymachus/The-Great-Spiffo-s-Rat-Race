@@ -1,5 +1,27 @@
 # Website: Current Focus
 
+## Homepage introduction and RR1 pre-handover check (28 November 2026)
+
+Staging release `5efb6cf` serves the approved introduction on the managed
+homepage. The two introductory text rows were updated in place. Registration
+is open, so anonymous visitors see the account invitation and existing Discord
+link. Workshop intake is off, so the Workshop invitation is hidden. Three
+focused tests passed, including all four switch combinations and a presentation
+round trip. The canonical presentation checksum is
+`5a226a47ebbc62b083df5ffc50455a228d9015c732933f588dad6543bf5d6861`.
+
+Both staging RR1 rankings pages returned “No eligible records yet.” The fresh
+application schema contains zero RR1 runs and submissions. The Leaderboard
+says RR1 is still running and refers to eligible survivors in approved
+updates. The Hall of Fame says RR1 is still running and that active runs
+can continue submitting updates. RR1 intake is currently off. Rankings copy
+and navigation are pending owner review.
+
+The cutover reverified recovery package
+`backup-20261128T162506Z-0a5e8654`, sealed both shutdown logs and reached
+readiness with one web and one worker. Release switches and protected
+credentials were preserved. Live was untouched.
+
 ## Workshop edition policy (28 November 2026)
 
 Staging release `ac922948` shows the approved Rat Race 2.0-only policy
