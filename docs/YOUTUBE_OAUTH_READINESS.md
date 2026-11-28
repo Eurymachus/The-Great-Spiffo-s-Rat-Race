@@ -21,7 +21,7 @@
   subsequently explicitly authorized creation without billing or live changes.
 - Created `Rat Race Production`, project ID `top-vial-516118-f2`, under
   No organisation. Google showed the completed creation task and selected project.
-  No billing was added, users invited or credentials created.
+  No billing was added or users invited.
 - Completed OAuth onboarding with app name `The Great Spiffo's Rat Race`, External
   audience, the available account support email `eurymachus1984@gmail.com`, and
   developer contact `dev@sentineltech.co.uk`. With explicit owner confirmation,
@@ -30,11 +30,14 @@
 - Saved production scopes `openid` and
   `https://www.googleapis.com/auth/youtube.readonly`. Google confirmed
   "Data access changes saved"; no restricted scopes were configured.
-- Prepared, but did not create, Web application client `Rat Race Production Website`
+- Created Web application client `Rat Race Production Website` after explicit
+  owner confirmation on 28 November 2026 at 21:37 GMT,
   with redirect URI `https://tgsrr.com/account/streaming/youtube/callback/`
-  and no JavaScript origins. Credential creation awaits action-time confirmation.
-- YouTube Data API v3 remains disabled. Its Enable page includes separate
-  YouTube terms; acceptance and enablement await owner confirmation.
+  and no JavaScript origins. Google confirmed "OAuth client created" and Enabled.
+  Access remains restricted to test users. The one-time secret dialog was left
+  open for the owner to store securely; no secret was written to repository files.
+- Accepted the separately approved YouTube API terms by enabling YouTube Data
+  API v3. Its service details show Status Enabled.
 - No live website changes, deployment or credential installation occurred.
 
 ## Proposed production setup
@@ -48,7 +51,7 @@ Production homepage and privacy links must describe the actual application and
 be publicly accessible. The live construction page is not evidence that these
 requirements are met. Verify domain ownership in Search Console with an Owner
 or Editor of the production Cloud project. Domain ownership is not yet checked.
-The prepared production callback uses `https://tgsrr.com` and the current
+The configured production callback uses `https://tgsrr.com` and the current
 application route `/account/streaming/youtube/callback/`.
 
 ## Draft scope justification
@@ -64,12 +67,12 @@ feature and privacy text before submission.
 
 ## Remaining verification evidence
 
-1. Confirm creation of the prepared production web client and acceptance of the
-   separate YouTube API terms to enable YouTube Data API v3.
+1. Securely retain the new production client secret from the one-time dialog.
+   Credential installation is separate from this configuration work.
 2. Verify domain ownership and prepare publicly accessible production app and
    privacy pages, with any website changes separately authorized.
-3. Configure production branding, YouTube Data API and client, keeping credentials
-   out of documentation and not installing them into live during this work.
+3. Complete production branding, keeping credentials out of documentation and
+   not installing them into live during this work. API and client creation are done.
 4. Record an English demonstration of Connect YouTube, Google consent with app
    name and client ID visible, the connected channel and evidence selection.
    Use an unlisted demonstration video and omit secrets and unrelated data.
