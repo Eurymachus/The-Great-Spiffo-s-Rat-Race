@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11-28 - Required Workshop mod applies to Rat Race 2.0 only
+
+- The owner confirmed Workshop item `3554864233` is the correct official mod.
+- It is required for Rat Race 2.0 runs only. Rat Race 1.0 retains its existing
+  rules; the RR2 catalogue policy does not impose new requirements on RR1.
+- Required-mod card and expanded catalogue guidance must state this edition
+  boundary explicitly. This decision does not activate RR2 or authorize live changes.
+
 ## 2026-11-27 - Deploy live administration before public opening
 
 - The first live phase makes authorized admin access available while the public
