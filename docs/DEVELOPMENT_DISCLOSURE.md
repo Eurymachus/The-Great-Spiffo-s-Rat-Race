@@ -26,7 +26,8 @@
 
 ## Wording boundary
 
-Use the approved statement in both primary locations. Matching the Steam Workshop
-description to the revised statement is a separate publishing follow-up. The
+Use the approved statement in both primary locations. The approved statement was
+published and verified on Steam Workshop item `3554864233` on 28 November 2026,
+appended without changing the existing description or title. The
 statement describes development assistance, automated validation and moderation,
 and human review where required.

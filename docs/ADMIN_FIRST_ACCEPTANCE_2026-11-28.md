@@ -85,8 +85,9 @@ were still connected.
    will contain only that required mod; participants submit other mods for
    review when intake opens. No starting rulings import is needed. The public
    website copy and navigation review is complete on staging `46a91c1`.
-   Matching the revised Development statement on Steam Workshop remains a
-   separate publishing follow-up. Eurymachus will handle
+   The matching Development statement was published and verified on Steam
+   Workshop item `3554864233` on 28 November 2026, preserving existing copy.
+   Eurymachus will handle
    Workshop reviews initially; additional reviewers sign up before the owner
    assigns their reviewer roles. This closes initial Workshop review ownership,
    not role provisioning or ownership of other moderation queues.

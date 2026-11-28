@@ -8,8 +8,13 @@ guidance. The catalogue shows only required item `3554864233` for RR2 and
 preserves RR1's existing rules. The privacy page and footer modal describe
 automatic avatar approval or rejection, pending human review when screening
 cannot finish, and how to ask for review. The approved Development statement
-is served on its direct page and in the footer modal. Matching the revised
-statement on Steam Workshop remains a separate publishing follow-up.
+is served on its direct page and in the footer modal. On 28 November 2026,
+the approved statement was also published on Steam Workshop item `3554864233`.
+The published description had no disclosure, so the section was appended.
+The saved description exactly matched the original text plus that section;
+the title and all existing description text and formatting were preserved.
+Steam confirmed saving and the public item page displayed all three paragraphs.
+No website deployment or release-control change was made for this follow-up.
 
 Eight public staging destinations passed: home, Mods, both RR1 rankings,
 privacy, Development, signup and login. Public navigation retained both RR1
