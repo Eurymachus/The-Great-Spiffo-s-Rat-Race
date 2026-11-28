@@ -18,6 +18,8 @@ def managed_ranking_table(context, block):
         "legacy_leaderboard",
         "legacy_hall_of_fame",
     }
+    rr1_intake_open = is_legacy_source and enabled("rr1_submissions")
+    page = context.get("managed_page")
     claim_journey_complete = False
     if request.user.is_authenticated and is_legacy_source:
         claim_journey_complete = (
@@ -29,8 +31,7 @@ def managed_ranking_table(context, block):
         )
     show_legacy_claims = (
         request.user.is_authenticated
-        and enabled("rr1_submissions")
-        and is_legacy_source
+        and rr1_intake_open
         and not claim_journey_complete
     )
     if show_legacy_claims:
@@ -68,6 +69,11 @@ def managed_ranking_table(context, block):
         "config": config,
         "entries": entries,
         "show_legacy_claims": show_legacy_claims,
+        "show_legacy_update_invitation": (
+            rr1_intake_open
+            and page is not None
+            and page.slug in {"legacy-leaderboard", "legacy-hall-of-fame"}
+        ),
         "ranking_available": is_legacy_source or enabled("rr2"),
         "registration_enabled": enabled("registration"),
     }

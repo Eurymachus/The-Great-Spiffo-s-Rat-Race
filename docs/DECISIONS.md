@@ -1517,3 +1517,14 @@ conflicting claims. A fresh moderator decision is required.
   intake is open, and retain the existing Discord link in every case.
 - Apply this copy to the canonical presentation package and the staging
   homepage alone. RR1 rankings and navigation are separate editorial decisions.
+
+## 2026-11-28 - Keep RR1 rankings visible before the handover
+
+- Keep the Rat Race 1.0 Leaderboard and Hall of Fame published and in
+  navigation. Both introductions say “Rat Race 1.0 is still running.
+  Existing results are being prepared for transfer to this website.”
+- Show the update invitation only while RR1 intake is enabled. Keep table
+  selection, weighting and ordinary filtered-empty messages independent.
+- After the final handover is reconciled, remove the transfer sentence from
+  both ranking blocks' Introduction fields and the canonical presentation
+  package. Keep the RR1 status sentence and each page's ranking explanation.

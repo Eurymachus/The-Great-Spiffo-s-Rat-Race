@@ -344,6 +344,35 @@ class ManagedPageTests(TestCase):
                 )
                 self.assertNotContains(response, "[[home-invitations]]")
 
+    def test_rr1_rankings_keep_managed_handover_notice_and_gate_update_invitation(self):
+        package = settings.BASE_DIR.parents[1] / "deployment/site-presentation/presentation.json"
+        pages = {page["key"]: page for page in json.loads(package.read_text(encoding="utf-8"))["pages"]}
+        notice = "Rat Race 1.0 is still running. Existing results are being prepared for transfer to this website."
+        invitation = "Have a claimed, active Rat Race 1.0 run? Submit an update from your account."
+        for slug in ("legacy-leaderboard", "legacy-hall-of-fame"):
+            page_data = pages[slug]
+            page, _ = Page.objects.update_or_create(slug=slug, defaults=page_data["fields"])
+            section = PageSection.objects.create(page=page, name="Handover ranking")
+            config = page_data["sections"][0]["blocks"][0]["fields"]["ranking_config"]
+            block = PageBlock.objects.create(
+                section=section, block_type=PageBlock.BlockType.RANKING_TABLE, ranking_config=config,
+            )
+            for intake in (False, True):
+                with self.subTest(page=slug, intake=intake), override_settings(RR1_SUBMISSIONS_ENABLED=intake):
+                    response = self.client.get(page.get_absolute_url())
+                    self.assertContains(response, notice)
+                    if intake:
+                        self.assertContains(response, invitation)
+                    else:
+                        self.assertNotContains(response, invitation)
+                    self.assertContains(response, "Verified runs matching this table")
+                    if slug == "legacy-leaderboard":
+                        self.assertContains(response, "Score weighting:")
+
+            block.ranking_config = {**config, "introduction": "Transfer completed."}
+            block.save(update_fields=["ranking_config"])
+            self.assertNotContains(self.client.get(page.get_absolute_url()), notice)
+
     def test_community_statistics_use_only_approved_canonical_runs(self):
         participant = Participant.objects.create_user(
             email="statistics@example.com",
