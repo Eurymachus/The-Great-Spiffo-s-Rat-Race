@@ -1062,6 +1062,10 @@ class RegistrationTests(TestCase):
         self.assertContains(response, "International processing")
         self.assertContains(response, "Cookies and similar storage")
         self.assertContains(response, "Automated checks")
+        self.assertNotContains(response, "operate the The")
+        self.assertContains(response, "can automatically approve or reject the avatar")
+        self.assertContains(response, "stays pending for human review")
+        self.assertContains(response, "ask a person to review an avatar decision")
         self.assertContains(response, "within one calendar month")
         self.assertContains(response, "https://ico.org.uk/make-a-complaint/")
 

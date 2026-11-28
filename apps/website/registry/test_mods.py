@@ -111,6 +111,28 @@ class ModsPageTests(TestCase):
         self.assertContains(page, "purely cosmetic")
         self.assertContains(page, "no information unavailable in the unmodded game")
 
+    @override_settings(RR2_ENABLED=False)
+    def test_mod_submission_invitations_follow_workshop_control(self):
+        for intake in (False, True):
+            with self.subTest(intake=intake), override_settings(WORKSHOP_SUBMISSIONS_ENABLED=intake):
+                page = self.client.get(reverse("registry:mods"))
+                self.assertContains(page, "Rat Race 1.0 continues under its own existing rules.")
+                self.assertContains(page, "ask publicly in the Discord discussions area")
+                for invitation in (
+                    "Submit mods for Rat Race 2.0 review",
+                    "then submit it for review",
+                    "or use <strong>Submit for review</strong>",
+                    "data-mod-submit-open",
+                ):
+                    if intake:
+                        self.assertContains(page, invitation)
+                    else:
+                        self.assertNotContains(page, invitation)
+                if intake:
+                    self.assertNotContains(page, "New Workshop mod requests are currently closed.")
+                else:
+                    self.assertContains(page, "New Workshop mod requests are currently closed.")
+
     def test_duplicate_submission_preserves_reason_and_shows_ruling(self):
         self.client.force_login(self.racer)
         page = self.client.post(
