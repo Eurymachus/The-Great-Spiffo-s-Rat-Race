@@ -18,12 +18,15 @@ Public construction, credentials, existing artwork and release switches are
 preserved. Five focused presentation/reviewer tests passed again.
 **Owner browser acceptance now passed on rebuilt staging:** verification and
 sign-in, password reset and rejection of its used link, Twitch and Discord
-connections returning to Eury, and correct mobile account-settings layout.
+connections returning to Eury, YouTube showing the correct channel, successful
+real Turnstile validation through the signed-out reset request, and correct
+mobile account-settings and centred account-menu layout. OpenAI synthetic avatar
+moderation and Steam Web API lookup/search also passed on staging.
 Inbox placement remains unresolved under Microsoft case
 `01M8H67433KDT0E7DWGKYYEKH1`; reset mail also arrived in Junk.
 
 Current remaining work is the acceptance audit's Current remaining gates:
-remaining launch-required integration evidence, final content/policy/reviewer
+Outlook inbox placement and public YouTube OAuth readiness, final content/policy/reviewer
 sign-off, release selection and separately authorized live provisioning/opening.
 Older numbered findings below are historical implementation findings where
 superseded by later checkpoints, not an instruction to repeat completed work.
@@ -33,7 +36,10 @@ separate gates.
 See [the audit and remaining checklist](ADMIN_FIRST_ACCEPTANCE_2026-11-28.md).
 This supersedes older generic next-step and operational-gap notes below.
 
-## Current launch checkpoint (28 November 2026)
+## Earlier artwork checkpoint (28 November 2026)
+
+The next-step and switch observations in this subsection are historical.
+Use the acceptance summary above and its linked remaining gates for current work.
 
 - [x] Artwork launch check complete, explicitly accepted by the owner.
   Staging release 14f7bb46 has 4,810 verified PZWiki images, 326 exact game

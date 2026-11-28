@@ -6,7 +6,8 @@ Staging release `08b2f8fc` centres the account links and Sign Out within
 the narrow layout, with full-width targets and the active left accent.
 Public staging served `site.6e5236b5ca48.css?v=20261128-account-menu` with
 the expected rules. Source review confirmed the rules stay within the
-existing narrow container query. An authenticated visual check remains open.
+existing narrow container query. The owner subsequently confirmed the mobile
+menu looks good, closing the authenticated visual acceptance check.
 
 The first backup attempt timed out while draining the staging web task.
 The old release was recovered and the retry verified package
@@ -52,12 +53,15 @@ Both connections display correctly on mobile without clipping or overlaps.
 Reset mail arrived in Junk too; functional acceptance does not close inbox
 placement. Evidence is owner-reported browser acceptance on rebuilt staging.
 
-Next: complete a positive browser check with the new staging Turnstile keys.
+The owner completed a signed-out reset request with the real staging Turnstile
+keys and reached "Check your email" without errors. Together with the rejected
+invalid-response probe, this closes Turnstile staging acceptance.
 OpenAI accepted a synthetic avatar with the replacement restricted key, Steam
 Web API lookup and name search passed, and the owner confirmed the correct
 YouTube channel in Settings. Google consent remains in testing. Final public
 copy/navigation, required-mod policy and reviewer ownership remain for owner
-sign-off.
+sign-off. Next: review that content and policy with the owner, while Outlook
+inbox placement and public YouTube OAuth readiness remain separate open items.
 Do not repeat accepted verification/reset/Twitch/Discord or RR1 rehearsals.
 See ADMIN_FIRST_ACCEPTANCE_2026-11-28.md for current remaining gates.
 Staging construction is off and registration on for the authorized owner test;

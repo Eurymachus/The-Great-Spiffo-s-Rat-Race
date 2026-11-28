@@ -31,6 +31,13 @@ agent-run test or inferred success from configuration:
 - Discord connected and returned to staging as Eury with the correct Discord
   account displayed.
 - Both connected accounts look correct on mobile, without clipping or overlaps.
+- YouTube connected successfully and Settings shows the correct channel.
+- On release `08b2f8fc`, the owner confirmed the centred mobile account menu
+  looks good, then signed out and submitted a password-reset request using the
+  real staging Turnstile widget. It reached "Check your email" without errors.
+  The deployed reset handler only reaches that state after successful server-side
+  Turnstile validation. This closes positive browser validation and mobile menu
+  acceptance, not inbox placement or another password-change test.
 
 Do not repeat these successful journeys merely because the original audit lists
 integration acceptance as outstanding. Successful reset delivery is distinct
@@ -45,15 +52,13 @@ were still connected.
 - **Steam Web API passed.** Public Workshop item `3554864233` passed direct
   lookup. Authenticated Project Zomboid Workshop name search for
   `world item remo` returned five results, including `3764947570`.
-- **Turnstile negative validation passed with real staging keys.** The earlier
+- **Turnstile passed with real staging keys.** The earlier
   signup used the always-pass pair. After the owner saved the Managed widget
   keys for `dev.tgsrr.com`, both effective keys were confirmed non-test.
   Siteverify returned HTTP 200 with `invalid-input-response` for a synthetic
-  invalid response, and the application rejected it. Positive browser
-  validation is still pending. Use `/resend/` with
-  `turnstile-check@example.invalid`, verified absent from staging accounts.
-  Completing the widget and reaching the generic confirmation exercises
-  Siteverify without creating an account or sending mail.
+  invalid response, and the application rejected it. The owner subsequently
+  completed the signed-out reset request without errors and reached the
+  confirmation page, providing positive browser acceptance as recorded above.
 - **YouTube public metadata passed.** A public YouTube oEmbed request
   returned HTTP 200 and a video result. The staged OAuth callback matches
   the configured origin and route. At the probe there were no connected
@@ -71,9 +76,10 @@ were still connected.
 
 1. Resolve or explicitly disposition Outlook inbox placement before public
    opening; Microsoft case remains open. Reset mail also arrived in Junk.
-2. Complete positive Turnstile browser validation. Resolve public YouTube
-   OAuth readiness if needed for launch. Staging YouTube linking,
-   OpenAI moderation and Steam Web API lookup and search have passed.
+2. Resolve public YouTube OAuth readiness if YouTube is included at launch.
+   Google consent showed testing/unverified-app status. Staging YouTube linking,
+   real Turnstile validation, OpenAI moderation and Steam Web API lookup and
+   search have passed; do not repeat these as outstanding integration tests.
 3. Owner signs off public copy/navigation, required-mod policy and named queue
    reviewers. Technical presentation-package parity is already complete.
 4. Select the immutable release/content package and restore the intended
