@@ -3719,6 +3719,19 @@ button:hover { background: var(--theme-accent-hover); }
         justify-content: flex-start;
         text-align: left;
     }
+    html.menu-enhanced .site-account-item .account-dropdown > li > a,
+    html.menu-enhanced .site-account-item .account-dropdown > li > form > button {
+        width: 100%;
+        min-height: 3rem;
+        padding: .7rem 1rem;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        justify-content: center;
+        text-align: center;
+    }
+    html.menu-enhanced .site-account-item .account-dropdown > li > a[aria-current="page"] {
+        border-left-color: var(--theme-accent);
+    }
     html.menu-enhanced .site-nav-submenu .site-nav-submenu a,
     html.menu-enhanced .site-nav-submenu .site-nav-submenu .site-nav-label,
     html.menu-enhanced .site-nav-submenu .site-nav-submenu .site-nav-group-toggle {
