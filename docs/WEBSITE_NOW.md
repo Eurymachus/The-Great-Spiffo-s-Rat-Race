@@ -36,9 +36,12 @@ Both connections display correctly on mobile without clipping or overlaps.
 Reset mail arrived in Junk too; functional acceptance does not close inbox
 placement. Evidence is owner-reported browser acceptance on rebuilt staging.
 
-Next: review final public copy/navigation, required-mod policy and reviewer
-ownership with the owner, while checking remaining launch-required integration
-evidence (real Turnstile and any required YouTube/OpenAI/Steam Web API paths).
+Next: complete a positive browser check with the new staging Turnstile keys.
+OpenAI accepted a synthetic avatar with the replacement restricted key, Steam
+Web API lookup and name search passed, and the owner confirmed the correct
+YouTube channel in Settings. Google consent remains in testing. Final public
+copy/navigation, required-mod policy and reviewer ownership remain for owner
+sign-off.
 Do not repeat accepted verification/reset/Twitch/Discord or RR1 rehearsals.
 See ADMIN_FIRST_ACCEPTANCE_2026-11-28.md for current remaining gates.
 Staging construction is off and registration on for the authorized owner test;

@@ -45,29 +45,35 @@ were still connected.
 - **Steam Web API passed.** Public Workshop item `3554864233` passed direct
   lookup. Authenticated Project Zomboid Workshop name search for
   `world item remo` returned five results, including `3764947570`.
-- **Turnstile test mode confirmed.** Both effective credentials are the
-  always-pass test pair. The completed signup provides test-flow evidence.
-  Real validation still requires staging-specific real keys and an owner
-  browser check.
+- **Turnstile negative validation passed with real staging keys.** The earlier
+  signup used the always-pass pair. After the owner saved the Managed widget
+  keys for `dev.tgsrr.com`, both effective keys were confirmed non-test.
+  Siteverify returned HTTP 200 with `invalid-input-response` for a synthetic
+  invalid response, and the application rejected it. Positive browser
+  validation is still pending. Use `/resend/` with
+  `turnstile-check@example.invalid`, verified absent from staging accounts.
+  Completing the widget and reaching the generic confirmation exercises
+  Siteverify without creating an account or sending mail.
 - **YouTube public metadata passed.** A public YouTube oEmbed request
   returned HTTP 200 and a video result. The staged OAuth callback matches
   the configured origin and route. At the probe there were no connected
   YouTube accounts. At 15:34 GMT the owner reached Google's testing and
-  unverified-app consent screen with Continue available. A completed link
-  and public OAuth readiness are still unverified.
-- **OpenAI avatar moderation blocked.** A synthetic solid-colour WebP sent
-  by the deployed moderation helper returned HTTP 401 `invalid_api_key`.
-  The helper returned pending for manual review. Replace the staging OpenAI
-  credential via the protected provider admin and repeat the synthetic check
-  if automated moderation is required.
+  unverified-app consent screen and subsequently confirmed that Settings
+  showed the correct connected channel. Public OAuth readiness remains open.
+- **OpenAI avatar moderation passed.** The initial synthetic WebP got
+  HTTP 401 `invalid_api_key` and was left pending for manual review.
+  After the owner saved the restricted key with Moderations Request
+  permission, the deployed avatar preparation and moderation helpers
+  accepted a synthetic solid-colour image. OpenAI returned HTTP 200 and the
+  helper returned approved. No avatar was stored or changed.
 
 ## Current remaining gates
 
 1. Resolve or explicitly disposition Outlook inbox placement before public
    opening; Microsoft case remains open. Reset mail also arrived in Junk.
-2. Verify real Turnstile and resolve OpenAI moderation and YouTube OAuth
-   if those features are required for launch. Steam Web API lookup and
-   name search are accepted on rebuilt staging.
+2. Complete positive Turnstile browser validation. Resolve public YouTube
+   OAuth readiness if needed for launch. Staging YouTube linking,
+   OpenAI moderation and Steam Web API lookup and search have passed.
 3. Owner signs off public copy/navigation, required-mod policy and named queue
    reviewers. Technical presentation-package parity is already complete.
 4. Select the immutable release/content package and restore the intended
