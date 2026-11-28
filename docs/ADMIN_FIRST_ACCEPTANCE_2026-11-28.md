@@ -84,7 +84,10 @@ were still connected.
    2.0 only. Rat Race 1.0 retains its current rules. The initial catalogue
    will contain only that required mod; participants submit other mods for
    review when intake opens. No starting rulings import is needed. Final
-   public copy, navigation and named queue reviewers still need owner sign-off.
+   public copy and navigation still need owner sign-off. Eurymachus will handle
+   Workshop reviews initially; additional reviewers sign up before the owner
+   assigns their reviewer roles. This closes initial Workshop review ownership,
+   not role provisioning or ownership of other moderation queues.
    Technical presentation-package parity is complete.
 4. Select the immutable release/content package and restore the intended
    admin-first staging controls when the public-flow rehearsal ends. No switch

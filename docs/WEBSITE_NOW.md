@@ -7,9 +7,11 @@ on the required-mod card and in More Info. The public Workshop page
 served both approved paragraphs and item `3554864233`. Rat Race 1.0
 retains its existing rules. The owner approved launching with that required
 mod only, with participants submitting other mods for review once Workshop
-intake opens. No initial rulings import is needed. Final editorial sign-off
-and named reviewers are still pending. Next: confirm who reviews incoming
-Workshop requests; no intake switch has been changed by this decision.
+intake opens. No initial rulings import is needed. Eurymachus will review
+Workshop requests initially. Additional reviewers will sign up, then the owner
+will assign their reviewer roles. Initial Workshop review coverage is settled.
+Next: approve public homepage copy and navigation, including whether empty RR1
+rankings should be visible before handover. No intake or role changes were made.
 
 The first cutover timed out waiting for staging web connections to close.
 The stalled web task was recovered on the prior release before retrying.

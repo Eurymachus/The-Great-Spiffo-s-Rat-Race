@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11-28 - Workshop reviewer ownership at launch
+
+- Eurymachus will handle Workshop mod reviews initially.
+- Additional reviewers will sign up themselves, after which the owner will
+  assign their reviewer roles. Their onboarding does not block initial review
+  coverage by the owner.
+- This records Workshop review responsibility only. It does not grant roles,
+  create accounts, enable submissions or change live.
+
 ## 2026-11-28 - Launch Workshop catalogue with the required mod only
 
 - Start the public catalogue with the official required Workshop item
