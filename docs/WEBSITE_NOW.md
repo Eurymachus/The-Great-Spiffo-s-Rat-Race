@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## Workshop edition policy (28 November 2026)
+
+Staging release `ac922948` shows the approved Rat Race 2.0-only policy
+on the required-mod card and in More Info. The public Workshop page
+served both approved paragraphs and item `3554864233`. Rat Race 1.0
+retains its existing rules. Final editorial sign-off, initial Workshop
+rulings and named reviewers are still pending.
+
+The first cutover timed out waiting for staging web connections to close.
+The stalled web task was recovered on the prior release before retrying.
+The retry reverified recovery package `backup-20261128T162506Z-0a5e8654`,
+drained and sealed both shutdown logs, and reached readiness with one
+web and one worker. Release switches, protected credentials and the
+backup and retention-preview schedules were preserved. Live was untouched.
+
 ## Narrow account menu alignment (28 November 2026)
 
 Staging release `08b2f8fc` centres the account links and Sign Out within
