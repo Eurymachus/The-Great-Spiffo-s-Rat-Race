@@ -89,6 +89,10 @@ were still connected.
    assigns their reviewer roles. This closes initial Workshop review ownership,
    not role provisioning or ownership of other moderation queues.
    Technical presentation-package parity is complete.
+   The owner approved keeping both RR1 rankings pages in navigation before
+   handover with the managed transfer notice. Staging verifies both notices
+   and hides the update invitation while RR1 intake is off. Final source
+   reconciliation and removal of the notice remain handover tasks.
 4. Select the immutable release/content package and restore the intended
    admin-first staging controls when the public-flow rehearsal ends. No switch
    changes are authorized by this documentation update.

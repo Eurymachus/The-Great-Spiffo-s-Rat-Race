@@ -1,5 +1,23 @@
 # Website: Current Focus
 
+## RR1 rankings before handover (28 November 2026)
+
+Staging release `a17ec32` keeps the RR1 Leaderboard and Hall of Fame visible
+and shows the approved transfer notice alongside their ranking explanations.
+Public checks confirmed both navigation links, the empty-state wording,
+original weighting and no update invitation with current intake off. Isolated
+tests exercised both pages with intake off and on and verified the notice can
+be removed independently of results. The presentation round-trip test passed.
+
+Only the two managed ranking introductions were updated on staging. The
+canonical presentation checksum is
+`3d554a1c3b81a4876db009ab1a928b01ded88b5423ce8ebb63fca172dc3ac2a7`.
+After reconciled handover, remove the transfer sentence from both Introduction
+fields and the package, preserving the RR1 status and ranking explanations.
+Recovery package `backup-20261128T162506Z-0a5e8654` reverified. Both shutdown
+logs sealed, one web and one worker are ready, switches stayed as set and
+live was untouched.
+
 ## Homepage introduction and RR1 pre-handover check (28 November 2026)
 
 Staging release `5efb6cf` serves the approved introduction on the managed
