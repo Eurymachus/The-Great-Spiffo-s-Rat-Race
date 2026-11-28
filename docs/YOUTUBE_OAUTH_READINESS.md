@@ -22,26 +22,34 @@
 - Created `Rat Race Production`, project ID `top-vial-516118-f2`, under
   No organisation. Google showed the completed creation task and selected project.
   No billing was added, users invited or credentials created.
-- Prepared OAuth onboarding with app name `The Great Spiffo's Rat Race`, External
+- Completed OAuth onboarding with app name `The Great Spiffo's Rat Race`, External
   audience, the available account support email `eurymachus1984@gmail.com`, and
-  developer contact `dev@sentineltech.co.uk`. Onboarding is not yet saved:
-  Finish requires agreement to the Google API services user data policy.
-  Left that checkbox unchecked pending explicit owner confirmation.
+  developer contact `dev@sentineltech.co.uk`. With explicit owner confirmation,
+  accepted the Google API Services User Data Policy. Google confirmed
+  "OAuth configuration created."
+- Saved production scopes `openid` and
+  `https://www.googleapis.com/auth/youtube.readonly`. Google confirmed
+  "Data access changes saved"; no restricted scopes were configured.
+- Prepared, but did not create, Web application client `Rat Race Production Website`
+  with redirect URI `https://tgsrr.com/account/streaming/youtube/callback/`
+  and no JavaScript origins. Credential creation awaits action-time confirmation.
+- YouTube Data API v3 remains disabled. Its Enable page includes separate
+  YouTube terms; acceptance and enablement await owner confirmation.
 - No live website changes, deployment or credential installation occurred.
 
 ## Proposed production setup
 
 Use the separate project `top-vial-516118-f2`, named `Rat Race Production`.
 Keep staging separate, without adding billing, inviting users or deploying anything.
-Complete OAuth onboarding after policy acceptance is authorized. The app name is
+OAuth onboarding and policy acceptance are complete. The app name is
 `The Great Spiffo's Rat Race`, audience External, with only the scopes above.
 
 Production homepage and privacy links must describe the actual application and
 be publicly accessible. The live construction page is not evidence that these
 requirements are met. Verify domain ownership in Search Console with an Owner
 or Editor of the production Cloud project. Domain ownership is not yet checked.
-Confirm the production callback origin before configuring a client; the current
-application route is `/account/streaming/youtube/callback/`.
+The prepared production callback uses `https://tgsrr.com` and the current
+application route `/account/streaming/youtube/callback/`.
 
 ## Draft scope justification
 
@@ -56,8 +64,8 @@ feature and privacy text before submission.
 
 ## Remaining verification evidence
 
-1. Complete the prepared production onboarding after owner confirmation of the
-   Google API services user data policy agreement.
+1. Confirm creation of the prepared production web client and acceptance of the
+   separate YouTube API terms to enable YouTube Data API v3.
 2. Verify domain ownership and prepare publicly accessible production app and
    privacy pages, with any website changes separately authorized.
 3. Configure production branding, YouTube Data API and client, keeping credentials
@@ -67,7 +75,8 @@ feature and privacy text before submission.
    Use an unlisted demonstration video and omit secrets and unrelated data.
 5. Review the privacy disclosure, scope justification and Google's submission
    declarations, then submit the production brand and sensitive-scope review.
-   No verification submission or policy attestation has been made yet.
+   No verification submission has been made. The onboarding User Data Policy
+   acceptance is complete; verification declarations remain outstanding.
 
 The overview also displayed a generic incremental-authorisation advisory.
 Current code sends `include_granted_scopes=true`; the advisory alone does not

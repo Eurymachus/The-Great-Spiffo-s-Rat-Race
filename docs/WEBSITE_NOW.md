@@ -7,8 +7,11 @@ Testing; its missing homepage/privacy links and developer contact typo are now
 corrected and saved. The public release needs a separate production project and
 sensitive-scope verification. After explicit owner authorization, created
 `Rat Race Production` (`top-vial-516118-f2`) without adding billing. OAuth
-onboarding is prepared but not saved, awaiting owner confirmation of Google's
-API services user data policy agreement. No credentials were created.
+onboarding is saved after owner-authorized acceptance of Google's API Services
+User Data Policy. OpenID and read-only YouTube scopes are saved. The production
+web client form is prepared with the production callback, awaiting confirmation
+to create credentials. YouTube Data API enablement also awaits confirmation of
+its separate terms. No credentials were created and the app was not published.
 See [YouTube OAuth readiness](YOUTUBE_OAUTH_READINESS.md) for the proposed setup,
 draft scope justification and remaining domain, public-page and demo evidence.
 The live website was untouched.
