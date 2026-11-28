@@ -318,6 +318,32 @@ class ManagedPageTests(TestCase):
         self.assertLess(content.index("Enter the Rat Race"), content.index("Check Your Mods"))
         self.assertLess(content.index("Check Your Mods"), content.index("Follow the Competition"))
 
+    def test_home_introduction_follows_registration_and_workshop_controls(self):
+        PageBlock.objects.create(
+            section=self.section,
+            position=100,
+            block_type=PageBlock.BlockType.TEXT,
+            content="Managed introduction. [[home-invitations]]",
+        )
+        cases = (
+            (False, False, "Join the community"),
+            (True, False, "Create your account and join the community"),
+            (False, True, "Submit mods for RR2 review and join the community"),
+            (True, True, "Create your account, submit mods for RR2 review, and join the community"),
+        )
+        for registration, workshop, invitation in cases:
+            with self.subTest(registration=registration, workshop=workshop), override_settings(
+                REGISTRATION_ENABLED=registration, WORKSHOP_SUBMISSIONS_ENABLED=workshop,
+            ):
+                response = self.client.get(reverse("registry:home"))
+                self.assertContains(
+                    response,
+                    f'<p>Managed introduction. {invitation} on '
+                    '<a href="https://discord.gg/fajxj54RxB">Discord</a>.</p>',
+                    html=True,
+                )
+                self.assertNotContains(response, "[[home-invitations]]")
+
     def test_community_statistics_use_only_approved_canonical_runs(self):
         participant = Participant.objects.create_user(
             email="statistics@example.com",

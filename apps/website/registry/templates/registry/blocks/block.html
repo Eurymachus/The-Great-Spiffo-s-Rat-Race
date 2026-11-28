@@ -9,7 +9,7 @@
             {% elif block.text_role == "subheading" %}
                 <h3 class="{{ typography_classes }}">{{ block.content }}</h3>
             {% else %}
-                <div class="lede {{ typography_classes }}">{{ block.content|safe_text }}</div>
+                <div class="lede {{ typography_classes }}">{% managed_paragraph block.content %}</div>
             {% endif %}
         {% endwith %}
     {% elif block.block_type == "action" %}

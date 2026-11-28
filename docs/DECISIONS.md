@@ -1506,3 +1506,14 @@ conflicting claims. A fresh moderator decision is required.
 - These are operational settings, excluded from presentation package imports.
   Back them up with the environment's database. Live changes remain separately
   authorized; this implementation and deployment are staging only.
+
+## 2026-11-28 - Homepage introduction for the community release
+
+- The owner approved describing the site as a marathon Project Zomboid
+  challenge, with Rat Race 1.0 still running and Rat Race 2.0 in development.
+- The homepage's managed introduction uses the fixed `[[home-invitations]]`
+  marker for its closing sentence. Invite anonymous visitors to create an
+  account while registration is open, invite mod submissions while Workshop
+  intake is open, and retain the existing Discord link in every case.
+- Apply this copy to the canonical presentation package and the staging
+  homepage alone. RR1 rankings and navigation are separate editorial decisions.

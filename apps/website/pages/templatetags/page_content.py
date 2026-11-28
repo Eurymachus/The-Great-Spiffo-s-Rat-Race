@@ -48,6 +48,28 @@ def safe_text(value):
     return mark_safe("\n".join(rendered))
 
 
+@register.simple_tag(takes_context=True)
+def managed_paragraph(context, value):
+    marker = "[[home-invitations]]"
+    page = context.get("managed_page")
+    if not page or page.slug != "home" or marker not in value:
+        return safe_text(value)
+
+    controls = context["release_controls"]
+    actions = []
+    if controls["registration"] and not context["request"].user.is_authenticated:
+        actions.append("create your account")
+    if controls["workshop_submissions"]:
+        actions.append("submit mods for RR2 review")
+    actions.append("join the community on [Discord](https://discord.gg/fajxj54RxB)")
+    sentence = {
+        1: "{}",
+        2: "{} and {}",
+        3: "{}, {}, and {}",
+    }[len(actions)].format(*actions)
+    return safe_text(value.replace(marker, sentence[0].upper() + sentence[1:] + "."))
+
+
 def audience_is_visible(audience, user):
     if audience == "everyone":
         return True
