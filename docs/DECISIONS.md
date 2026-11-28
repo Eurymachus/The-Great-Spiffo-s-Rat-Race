@@ -1528,3 +1528,15 @@ conflicting claims. A fresh moderator decision is required.
 - After the final handover is reconciled, remove the transfer sentence from
   both ranking blocks' Introduction fields and the canonical presentation
   package. Keep the RR1 status sentence and each page's ranking explanation.
+
+## 2026-11-28 - Clarify public development and moderation disclosures
+
+- The owner approved the revised statement in
+  [DEVELOPMENT_DISCLOSURE.md](DEVELOPMENT_DISCLOSURE.md). Keep the Codex
+  assistance paragraph and describe human oversight, automated checks and
+  participant moderation with human review where required. The website uses
+  that wording. Matching the Steam Workshop description is a separate
+  publishing follow-up.
+- The privacy notice describes automatic avatar approval or rejection and
+  pending human review when screening cannot complete. Participants can use
+  the published contact details to ask for review.

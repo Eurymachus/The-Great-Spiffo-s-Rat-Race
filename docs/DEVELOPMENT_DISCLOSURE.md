@@ -5,11 +5,10 @@
 > Codex, a development agent powered by LLMs, has been and continues to be used
 > to assist with code analysis, implementation, debugging, and documentation.
 >
-> Any code produced with its assistance is reviewed, quality-assured, and tested
-> by people.
+> Development uses human oversight and automated checks and tests.
 >
-> All participant and competition data is submitted, reviewed, and approved by
-> people.
+> Participant submissions may undergo automated validation and moderation, with
+> human review where required.
 
 ## Public placement
 
@@ -27,7 +26,7 @@
 
 ## Wording boundary
 
-Keep the public statement identical in both primary locations. Do not broaden it
-into claims that no project information was processed by Codex. The disclosure
-distinguishes development assistance from the participant and competition data
-that remains under human submission, review, and approval.
+Use the approved statement in both primary locations. Matching the Steam Workshop
+description to the revised statement is a separate publishing follow-up. The
+statement describes development assistance, automated validation and moderation,
+and human review where required.
