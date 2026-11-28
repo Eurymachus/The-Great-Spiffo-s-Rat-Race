@@ -14,15 +14,28 @@ authentication but received SCL 5 and Junk delivery. Outlook uses Standard
 filtering and the sender domain is not blocked. Reporting that message as Not
 junk, without a safe-sender override, did not resolve the next test: the fresh
 13:26 GMT verification also arrived in Junk. Delivery to the mailbox is proven;
-inbox placement and completion of the real verification/reset journey are not.
+inbox placement and completion of the reset journey are not.
+The owner confirmed successful Eury email verification in a mobile screenshot
+at 14:21. Microsoft returned an automated no-IP-mitigation response at 13:46;
+the owner-authorized human-review reply was sent and verified in Sent Items
+at 14:18 on the same case.
 
-Next: complete the owner's pending Eury verification and sign-in on staging,
+Next: complete Eury sign-in on staging,
 then exercise password reset and intended provider connections. Receipt in Junk
 does not prevent testing the verification journey. Password entry and provider
 consent remain interactive owner steps. Keep the inbox-delivery issue open and
 do not repeat signup or create another account for the same address.
 Staging construction is off and registration on for the authorized owner test;
 preserve these controls until testing finishes. Live remains untouched.
+
+## Signup submit guard (28 November 2026)
+
+Staging release `596cbaec` keeps Create account disabled while fields are
+invalid or checks are pending. Edits recheck after a debounce, and Enter follows
+the same submit guard. OSWALD passed the Node harness and four focused Django
+tests, verified the versioned script and CSS, and confirmed signup returned 200.
+The existing staging switches and email policy were preserved. No signup was
+submitted, no mail was sent, and live was untouched.
 
 ## Floating signup validation feedback (28 November 2026)
 
