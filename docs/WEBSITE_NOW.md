@@ -5,8 +5,10 @@
 Inspected Google Cloud staging consent, audience and scopes. Staging remains in
 Testing; its missing homepage/privacy links and developer contact typo are now
 corrected and saved. The public release needs a separate production project and
-sensitive-scope verification. Creation was blocked by automatic approval review
-pending explicit owner authorization; no project or credentials were created.
+sensitive-scope verification. After explicit owner authorization, created
+`Rat Race Production` (`top-vial-516118-f2`) without adding billing. OAuth
+onboarding is prepared but not saved, awaiting owner confirmation of Google's
+API services user data policy agreement. No credentials were created.
 See [YouTube OAuth readiness](YOUTUBE_OAUTH_READINESS.md) for the proposed setup,
 draft scope justification and remaining domain, public-page and demo evidence.
 The live website was untouched.

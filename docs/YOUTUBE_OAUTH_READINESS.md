@@ -17,16 +17,23 @@
   scopes, credentials and Testing status were not changed.
 - No project named Rat Race Production appeared in the accessible All-projects
   list. Two generically named projects and an unrelated project were not repurposed.
-- No new project was created. Automatic approval review rejected project creation
-  as an external resource/quota change requiring explicit owner authorization.
+- Initial project creation was blocked by automatic approval review. The owner
+  subsequently explicitly authorized creation without billing or live changes.
+- Created `Rat Race Production`, project ID `top-vial-516118-f2`, under
+  No organisation. Google showed the completed creation task and selected project.
+  No billing was added, users invited or credentials created.
+- Prepared OAuth onboarding with app name `The Great Spiffo's Rat Race`, External
+  audience, the available account support email `eurymachus1984@gmail.com`, and
+  developer contact `dev@sentineltech.co.uk`. Onboarding is not yet saved:
+  Finish requires agreement to the Google API services user data policy.
+  Left that checkbox unchecked pending explicit owner confirmation.
 - No live website changes, deployment or credential installation occurred.
 
 ## Proposed production setup
 
-Create a separate Google Cloud project named `Rat Race Production`, under the
-current account's No organisation parent, without adding billing, inviting users,
-or deploying anything. Keep staging separate. Confirm the intended production
-project before creating OAuth credentials. The public app name should be
+Use the separate project `top-vial-516118-f2`, named `Rat Race Production`.
+Keep staging separate, without adding billing, inviting users or deploying anything.
+Complete OAuth onboarding after policy acceptance is authorized. The app name is
 `The Great Spiffo's Rat Race`, audience External, with only the scopes above.
 
 Production homepage and privacy links must describe the actual application and
@@ -49,7 +56,8 @@ feature and privacy text before submission.
 
 ## Remaining verification evidence
 
-1. Create or identify the separate production project with owner authorization.
+1. Complete the prepared production onboarding after owner confirmation of the
+   Google API services user data policy agreement.
 2. Verify domain ownership and prepare publicly accessible production app and
    privacy pages, with any website changes separately authorized.
 3. Configure production branding, YouTube Data API and client, keeping credentials
