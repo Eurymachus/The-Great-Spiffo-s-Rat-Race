@@ -1,5 +1,16 @@
 # Decisions
 
+## 2026-11-28 - Launch Workshop catalogue with the required mod only
+
+- Start the public catalogue with the official required Workshop item
+  `3554864233` only. Do not import a starting list of other mod rulings.
+- Participants may submit other mods for review when Workshop intake opens;
+  submission does not itself approve a mod for use in Rat Race 2.0.
+- The catalogue policy applies to RR2; RR1 retains its existing rules.
+- This settles the initial catalogue contents. Reviewer ownership and public
+  opening remain separate decisions. No release switches or live changes are
+  authorized by this documentation decision.
+
 ## 2026-11-28 - Required Workshop mod applies to Rat Race 2.0 only
 
 - The owner confirmed Workshop item `3554864233` is the correct official mod.

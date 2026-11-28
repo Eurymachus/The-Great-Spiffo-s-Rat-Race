@@ -81,9 +81,11 @@ were still connected.
    real Turnstile validation, OpenAI moderation and Steam Web API lookup and
    search have passed; do not repeat these as outstanding integration tests.
 3. The owner approved Workshop item `3554864233` as mandatory for Rat Race
-   2.0 only. Rat Race 1.0 retains its current rules. Final public copy,
-   navigation, initial Workshop rulings and named queue reviewers still
-   need owner sign-off. Technical presentation-package parity is complete.
+   2.0 only. Rat Race 1.0 retains its current rules. The initial catalogue
+   will contain only that required mod; participants submit other mods for
+   review when intake opens. No starting rulings import is needed. Final
+   public copy, navigation and named queue reviewers still need owner sign-off.
+   Technical presentation-package parity is complete.
 4. Select the immutable release/content package and restore the intended
    admin-first staging controls when the public-flow rehearsal ends. No switch
    changes are authorized by this documentation update.

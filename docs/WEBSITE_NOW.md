@@ -5,8 +5,11 @@
 Staging release `ac922948` shows the approved Rat Race 2.0-only policy
 on the required-mod card and in More Info. The public Workshop page
 served both approved paragraphs and item `3554864233`. Rat Race 1.0
-retains its existing rules. Final editorial sign-off, initial Workshop
-rulings and named reviewers are still pending.
+retains its existing rules. The owner approved launching with that required
+mod only, with participants submitting other mods for review once Workshop
+intake opens. No initial rulings import is needed. Final editorial sign-off
+and named reviewers are still pending. Next: confirm who reviews incoming
+Workshop requests; no intake switch has been changed by this decision.
 
 The first cutover timed out waiting for staging web connections to close.
 The stalled web task was recovered on the prior release before retrying.
