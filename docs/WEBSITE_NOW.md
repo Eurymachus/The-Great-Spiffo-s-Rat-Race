@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## Production OAuth verification gaps (29 November 2026)
+
+Owner confirmed secure credential storage. Search Console has no properties
+visible for the production project account, so domain ownership needs establishing
+or an existing verified owner identifying. Branding has the correct name, contacts
+and authorised domain, but no homepage/privacy links or logo. Read-only live checks
+confirmed both homepage and privacy URL still show construction. The readiness
+document now includes the demo sequence and the dependency on a working flow using
+the production client. No DNS, billing, live website or OAuth publishing changes
+were made. Next: resolve domain ownership before preparing public-page approval.
+
 ## YouTube public OAuth preparation (28 November 2026)
 
 Inspected Google Cloud staging consent, audience and scopes. Staging remains in
@@ -12,7 +23,7 @@ User Data Policy. OpenID and read-only YouTube scopes are saved. The production
 web client `Rat Race Production Website` is created with the production callback.
 After explicit owner confirmation, accepted the separate YouTube API terms and
 enabled YouTube Data API v3. Google confirmed both operations. The one-time
-secret dialog remains open for secure owner storage; no secret is in the repo.
+secret was subsequently saved securely by the owner; no secret is in the repo.
 The app was not published and no credentials were installed into either website.
 See [YouTube OAuth readiness](YOUTUBE_OAUTH_READINESS.md) for the proposed setup,
 draft scope justification and remaining domain, public-page and demo evidence.
