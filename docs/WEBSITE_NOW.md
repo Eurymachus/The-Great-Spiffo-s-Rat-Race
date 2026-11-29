@@ -2,6 +2,16 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Timestamp follow-up: deployed `18a715d8` with 180px timestamp inputs grouped
+on the left on desktop and stacked below 700px. Help text remains beneath each
+field; additional broadcasts retains full width. Browser measurements confirmed
+both inputs at 180px at 1440x1000 and 390x844, with matching desktop y positions
+and matching mobile x positions. Mobile visual check passed. CSS specificity
+matches the shared number-input rule so the scoped width wins. Cache version
+updated. No form submitted or behavior changed. Staging recovered from an initial
+web-drain timeout, then deployed with the verified rollback backup below.
+Release flags and provider connections preserved; live untouched.
+
 Desktop follow-up: `2b4fbf09` top-aligns the submission Return to dashboard
 action with the header content, matching the profile action. Bumped the CSS
 version to refresh cached styling. Deployed to staging using the verified
