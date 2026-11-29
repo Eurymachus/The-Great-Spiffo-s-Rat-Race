@@ -65,7 +65,14 @@
         {{ form.evidence_provider }}
         <div data-field-errors="evidence_provider">{{ form.evidence_provider.errors }}</div>
         <div class="submission-evidence-row">
-          <div class="submission-evidence-channel">
+          <section class="submission-evidence-card submission-evidence-channel" aria-labelledby="evidence-channel-heading">
+            <header class="submission-evidence-card-heading">
+              <h4 id="evidence-channel-heading">Streaming channel</h4>
+              <details class="submission-help">
+                <summary aria-label="Streaming channel help"><span aria-hidden="true">ⓘ</span></summary>
+                <p>Connect Twitch or YouTube to choose recent videos from your channel. You can also enter a broadcast link below.</p>
+              </details>
+            </header>
             {% if streaming_accounts %}
           <div class="submission-provider-selector" role="group" aria-label="Evidence channel">
             {% for account in streaming_accounts %}
@@ -88,16 +95,26 @@
               <div class="submission-provider-intro">
                 {% include "registry/includes/streaming_provider_icon.html" with provider="twitch" %}
                 <span>
-                  <strong>Connect a streaming channel for quicker submissions</strong>
-                  <span>Choose recent Twitch or YouTube media directly from your verified channel.</span>
+                  <span>Choose videos from Twitch or YouTube.</span>
                 </span>
               </div>
               <a class="dashboard-header-action streaming-provider-action" href="{% url 'registry:account_settings' %}">Connect a channel</a>
             </div>
             {% endif %}
-          </div>
-          <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<small>HH:MM:SS from the beginning.</small><div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
-          <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<small>Leave blank for the end of the video.</small><div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
+          </section>
+          <section class="submission-evidence-card submission-timing-card" aria-labelledby="evidence-timing-heading">
+            <header class="submission-evidence-card-heading">
+              <h4 id="evidence-timing-heading">Video timing</h4>
+              <details class="submission-help">
+                <summary aria-label="Video timing help"><span aria-hidden="true">ⓘ</span></summary>
+                <p>Use HH:MM:SS from the beginning of the video, for example 01:23:45. Hours can exceed 24. Leave the start blank for the beginning, or the end blank to continue to the end of the video.</p>
+              </details>
+            </header>
+            <div class="submission-timing-fields">
+              <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
+              <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
+            </div>
+          </section>
         </div>
         {% if streaming_accounts %}
           <div class="submission-source-status">
