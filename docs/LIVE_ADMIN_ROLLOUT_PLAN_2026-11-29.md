@@ -1,5 +1,38 @@
 # Admin-first live preflight and rollout plan
 
+## Executed application cutover, 29 November 2026
+
+Owner confirmed directly in OSWALD, superseding the earlier approval block below.
+Live now runs `cc16cf5fb4cb72dfeb6c876a41a3d74c581bc9df` with one ready web
+and worker tree, 32 applied migrations and none pending. Construction is on;
+registration, Workshop intake, RR1 intake, RR2, publishing and all five admin
+previews are off. Anonymous public routes return503; admin login is reachable.
+Staging was unchanged. This is application deployment, not completed admin-first
+acceptance or public opening.
+
+Verified coordinated backup:
+`G:\RatRace\backups\adminfirst-cutover-20261129195940\backup-20261129T195947Z-90ec68b2`.
+Previous schema: `rr_live_prebaseline_20261129195940`.
+Cutover log: `G:\RatRace\backups\adminfirst-cutover-20261129195940\cutover.log`.
+Candidate Python: `G:\RatRace\adminfirst-cc16cf5\venv\Scripts\python.exe`.
+Candidate environment: `G:\RatRace\config\adminfirst-cc16cf5\candidate.env`.
+
+Initial attempts recovered the original live release after residual child
+processes, a missing django-countries dependency, and presentation validation.
+Final cutover uses a separate Python environment. Eight pages and eight images
+were imported. A derived presentation omitted only one invalid hidden empty
+homepage text block; visible approved copy was preserved. Imported checksum:
+`ca19231d1db29cc74f9666f35b6fee5ef188140b89e3e9df05b4546bd04d53b0`.
+Original package remains retained as historical evidence.
+
+Next: owner runs interactive createsuperuser on OSWALD, entering their password
+only on the host. No prompt is currently open; live has zero accounts. Then
+verify owner login, configure/accept live providers, complete Steam Guard/game
+catalogue setup and establish recurring live backup/maintenance checks. Keep
+construction and public gates closed. Do not mark these remaining tasks complete
+from health readiness alone.
+
+
 Read-only inspection: 29 November 2026, OSWALD. No deployment, migration,
 backup capture, service restart, provider call or live configuration change was
 performed. Subsequently on 29 November, the owner explicitly approved execution of this

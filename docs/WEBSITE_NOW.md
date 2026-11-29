@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## Live application deployed, owner bootstrap next (29 November 2026)
+
+Direct OSWALD approval unblocked execution. Live runs cc16cf5 with one web/worker
+ready, fresh baseline32 migrations and no pending migrations. Construction on;
+all public intake, RR2, publishing and admin previews off. Admin login reachable,
+public routes503. Staging unchanged. Verified rollback and derived presentation
+checksum are recorded in [rollout receipt](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md).
+Owner must create the first superuser interactively on OSWALD, then complete
+provider, Steam/catalogue and recurring maintenance acceptance. No password in chat.
+Earlier blocked/preflight entries below are historical, not current rollout status.
+
 ## Live rollout approved, execution blocked (29 November 2026)
 
 Owner approved admin-first live installation, fresh database setup and brief
