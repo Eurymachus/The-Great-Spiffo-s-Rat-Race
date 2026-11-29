@@ -1,5 +1,26 @@
 # Website: Current Focus
 
+## Submission presentation alignment (29 November 2026)
+
+Owner chose a dedicated submission page using the profile page's spacing and
+navigation, not a modal. Fixed a CSS cascade conflict where the generic card
+padding added a second inset around the submission sections. The submission
+card now uses the participant page width, compact Dashboard / Submit a run
+breadcrumb and Return to dashboard link. Numbered form steps remain, with
+reduced narrow-screen nesting and padding. The shared admin preview banner is
+now a compact expandable summary, preserving the detailed list and public-closed
+message without dominating mobile screens. Form behavior and release gates are
+unchanged. Six preview tests passed locally and on OSWALD.
+
+Deployed `e05cca65` after verified backup `backup-20261129T131816Z-b90f8247`.
+The first backup encountered a cooperative shutdown timeout; staging recovered
+and the retry/cutover completed. No migrations. In-app browser visual review
+at 390x844 and 1440x1000 confirmed the updated card spacing, breadcrumb, return
+link and collapsible banner. No form was submitted. Temporary viewport override
+was reset. One web and one worker ready; owner-set release/preview flags preserved,
+anonymous access remains construction (503), Eury connected with 20 videos.
+Live untouched.
+
 ## Per-feature admin preview implementation (29 November 2026)
 
 Added five database-backed, off-by-default Allow admin preview controls next to
