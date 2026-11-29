@@ -3,14 +3,17 @@
 {% block title_suffix %} | Submit a run{% endblock %}
 {% block extra_head %}{% endblock %}
 {% block content %}
-<section class="card account-form-card run-submission-card">
+<section class="card card-wide account-dashboard run-submission-card">
+  <nav class="journey-navigation" aria-label="Breadcrumb">
+    <ol><li><a href="{% url 'registry:account' %}">Dashboard</a></li><li aria-current="page"><span>Submit a run</span></li></ol>
+  </nav>
   <header class="run-submission-header">
     <div>
       <p class="account-dashboard-kicker">Challenge submission</p>
       <h2>Submit a run</h2>
       <p>Send your tracker export and the stream evidence needed to review it.</p>
     </div>
-    <a class="dashboard-header-action" href="{% url 'registry:account' %}">Dashboard</a>
+    <a class="dashboard-header-action journey-back-link" href="{% url 'registry:account' %}">&lsaquo; Return to dashboard</a>
   </header>
   <form method="post" class="stacked-form" data-run-submission-form>
     {% csrf_token %}

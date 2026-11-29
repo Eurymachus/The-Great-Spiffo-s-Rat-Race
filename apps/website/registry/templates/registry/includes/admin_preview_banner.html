@@ -1,0 +1,6 @@
+{% if admin_preview_controls %}
+<details class="admin-preview-banner" style="box-sizing:border-box;padding:5px 12px;text-align:center;background:#ffb12b;color:#171007;font:600 12px/1.4 system-ui,sans-serif;">
+  <summary style="cursor:pointer;">Admin preview: release closed <span aria-hidden="true">·</span> Details</summary>
+  <p style="margin:.4rem 0 0;">Preview enabled for {{ admin_preview_controls|join:", " }}. Public access remains closed.</p>
+</details>
+{% endif %}

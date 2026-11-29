@@ -917,8 +917,9 @@
 .run-public-footer dt { color: var(--theme-muted); }
 .run-public-footer dd { margin: .2rem 0 0; }
 
-.run-submission-card {
-    max-width: 64rem;
+.card.run-submission-card {
+    width: 100%;
+    max-width: none;
     padding: 0;
     overflow: hidden;
 }
@@ -937,7 +938,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 2rem;
-    padding: 1.6rem 1.75rem;
+    padding: clamp(1.25rem, 4cqw, 2rem);
+    background: linear-gradient(135deg, var(--theme-surface-alt), var(--theme-surface));
     border-bottom: 1px solid var(--theme-border);
 }
 .run-submission-header h2 { margin: .1rem 0 .35rem; }
@@ -4129,4 +4131,13 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 @container public-page (max-width: 60rem) {
     .age-gate-controls { align-items: stretch; }
     .age-gate-controls .field { flex-basis: auto; width: 100%; }
+}
+
+/* Keep the submission journey aligned with participant pages on narrow screens. */
+@media (max-width: 600px) {
+    .run-submission-header { align-items: flex-start; gap: 1rem; }
+    .run-submission-header .dashboard-header-action { width: auto; max-width: 100%; white-space: normal; }
+    .run-submission-card .stacked-form { padding: .75rem; }
+    .submission-step-heading { align-items: flex-start; padding: 1rem; gap: .65rem; }
+    .submission-step-body { padding: 0 1rem 1rem; }
 }
