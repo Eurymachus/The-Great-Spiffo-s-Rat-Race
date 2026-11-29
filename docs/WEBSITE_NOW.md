@@ -2,6 +2,17 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Source tabs deployed in `0b7196f3`: From my channel and Paste a video link
+replace the radio selector. Active tab uses an amber underline and joins its
+panel; timing remains shared beneath. ARIA tab/panel relationships, one tab stop,
+Arrow keys and Home/End navigation preserve source isolation and error reveal.
+51 focused tests and JavaScript syntax passed locally. Browser checks at
+1440x1000 and 390x844 verified keyboard switching, inactive fields disabled,
+selected states, shared timing and no mobile horizontal overflow. Staging is
+ready with one web and one worker after drain timeout recovery and clean retry.
+Release flags and provider connections preserved; live untouched.
+
+
 Evidence-source refinement deployed in `283ae2ce`: channel picker and manual
 broadcast URL are separate alternative panels. Source switches disable inactive
 inputs and supporting clips, including clips returned by an in-flight refresh.
