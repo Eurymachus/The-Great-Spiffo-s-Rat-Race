@@ -37,3 +37,13 @@ class EvidenceDurationTests(SimpleTestCase):
         self.assertIn('value="01:23:45"', str(form["evidence_start_seconds"]))
         self.assertIn('placeholder="00:00:00"', str(form["evidence_start_seconds"]))
         get_template("registry/submit_run.html")
+
+    def test_oversized_input_returns_field_error_and_redisplays(self):
+        for value in ("9" * 5000, "9" * 5000 + ":00:00"):
+            form = RunEvidenceUpdateForm({
+                "manual_evidence_url": "https://www.youtube.com/watch?v=abcdefghijk",
+                "evidence_start_seconds": value,
+            })
+            self.assertFalse(form.is_valid())
+            self.assertIn("evidence_start_seconds", form.errors)
+            self.assertIn('type="text"', str(form["evidence_start_seconds"]))

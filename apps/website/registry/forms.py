@@ -286,6 +286,8 @@ class EvidenceDurationField(forms.IntegerField):
         })
 
     def to_python(self, value):
+        if isinstance(value, str) and len(value.strip()) > 16:
+            raise ValidationError("Enter a duration within the supported range.")
         if isinstance(value, str) and ":" in value:
             match = re.fullmatch(r"([0-9]{2,}):([0-5][0-9]):([0-5][0-9])", value.strip())
             if not match:
@@ -295,7 +297,7 @@ class EvidenceDurationField(forms.IntegerField):
         return super().to_python(value)
 
     def prepare_value(self, value):
-        if isinstance(value, int) or (isinstance(value, str) and value.isascii() and value.isdigit()):
+        if isinstance(value, int) or (isinstance(value, str) and len(value) <= 16 and value.isascii() and value.isdigit()):
             seconds = int(value)
             return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
         return value
