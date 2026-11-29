@@ -2,6 +2,16 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Compact-heading refinement deployed in `517f2e94`: headings now sit above the
+bordered card bodies. Replaced font glyphs and their extra circles with an 18px
+outline SVG info icon matching VELMA's Lucide Info style, retaining 44px hit
+targets. VELMA reference: prototype/components/ui/alert-type-icon.tsx (read only).
+Browser checks at 1440x1000 and 390x844 confirmed compact equal-height bodies,
+external headings, mobile help within the viewport, click opening and Enter
+closing. Five focused tests passed locally and on OSWALD. Staging recovered
+from the initial web-drain timeout and deployed on retry with the verified
+backup below. Release flags and provider connections preserved. Live untouched.
+
 Presentation refinement deployed in `0d01c8b2`: two equal-width, equal-height
 desktop cards, Streaming channel and Video timing, replace the three-column
 row below. Both duration fields are grouped in the timing card. Shortened
