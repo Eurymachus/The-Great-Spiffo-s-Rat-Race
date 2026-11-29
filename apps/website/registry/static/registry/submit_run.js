@@ -510,6 +510,7 @@ window.RatRacePages.register((pageSignal) => {
             const checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.name = "evidence_clips";
+            checkbox.disabled = Boolean(sourceChoice?.querySelector('input[value="url"]:checked'));
             checkbox.value = item.value;
             checkbox.checked = selectedValues.has(item.value);
             const selected = document.createElement("span");
