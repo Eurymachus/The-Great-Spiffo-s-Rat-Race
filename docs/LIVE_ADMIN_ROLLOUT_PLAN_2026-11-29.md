@@ -34,15 +34,18 @@ against the existing public schema, fake migrations or erase migration records.
 
 ## Candidate and prerequisites
 
-Use application `824fe626336f98c0da6e361ef558404ffb20e298` and the approved
+Use application `cc16cf5fb4cb72dfeb6c876a41a3d74c581bc9df` and the approved
 presentation export recorded in [staging handover](RELEASE_HANDOVER_2026-11-29.md).
-A later deployment-tool correction must be explicitly pinned and tested before
-execution; this document does not silently replace the accepted candidate.
+This candidate includes the process-isolation correction verified on staging.
+The earlier application824fe626 is superseded by this tested build.
 
-1. Correct and test process isolation before using the generic startup installer.
-   Its matcher for `G:\RatRace` also matches `G:\RatRace_Staging`. Require exact
-   directory boundaries and regression coverage before any process stop. Named
-   live tasks alone are insufficient proof that all descendants are live-scoped.
+1. Process isolation is resolved in `cc16cf5f`. Launcher matches require a path
+   token and directory boundary; Python executable matching requires a complete
+   token. Windows PowerShell tests cover both directions, Web/Worker/Any,
+   descendants, orphan runtimes, prefix siblings, casing and trailing separators.
+   On OSWALD, read-only matching found one web and one worker per environment
+   with zero tree overlap. Staging deployed cleanly; all 12 live process IDs and
+   live task definitions stayed unchanged. Use this pinned helper, not old scripts.
 2. Prepare a separate protected candidate environment. Set
    `POSTGRES_CONN_MAX_AGE=0` (live currently has 60). Candidate validation passed
    with that change in memory. Generate the missing provider-encryption key ring
@@ -142,6 +145,6 @@ in this read-only preflight.
 
 ## Recommended next action
 
-Fix and test the deployment process matcher locally and on staging, then finalize
-its pinned command receipt. Only after that should the owner authorize the concrete
-live provisioning/cutover described here. This preflight did not change live.
+Process-matcher verification is complete. The owner can now review and separately
+authorize the live provisioning/cutover plan, including its remaining configuration,
+bootstrap, backup and maintenance tasks. No live changes were made.

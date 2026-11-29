@@ -5,14 +5,16 @@
 [Deployment and rollback plan](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md) records
 healthy old live release6582cc4, disposable pre-launch database (owner confirmed),
 fresh-baseline requirements and protected rollback pairing. The generic live
-process matcher also matches staging and must be corrected/tested before use.
+process matcher defect is resolved in `cc16cf5f`, with local/host regression tests
+and zero overlap in actual live/staging process trees. Staging deployed cleanly;
+all 12 live process IDs and task definitions were unchanged.
 Live configuration and recurring maintenance need provisioning during the separately
-authorized rollout. No live changes made. Next: fix/test process isolation.
+authorized rollout. No live changes made. Next: owner review of the prepared live rollout plan.
 
 ## Current handover checkpoint (29 November 2026)
 
 See [the final staging handover record](RELEASE_HANDOVER_2026-11-29.md) for the
-pinned `824fe626` application, verified presentation export and current settings:
+pinned `cc16cf5f` application, verified presentation export and current settings:
 construction on, public intake/RR2 off, all five admin previews on. Approved
 copy/policy/reviewer ownership is complete; older outstanding wording below is
 historical. Microsoft mailbox review found no reply after the 28 November 14:18
