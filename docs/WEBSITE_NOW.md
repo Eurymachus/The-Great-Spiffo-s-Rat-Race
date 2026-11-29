@@ -2,6 +2,17 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Toolbar refinement deployed in `c9e8701d` (layout `ed4c544f`): compact source
+tabs align left with persistent outlines, rounded tops and active top accent,
+following admin_record.css run-local-tabs. Shared stopwatch sits at the right
+of the same row. Popover opens below; evidence section and outer submission card
+allow it to extend without clipping. Browser checks at 1440x1000 and 390x844
+confirmed tab placement, timing input, Done and fully visible footer. Five focused
+duration tests passed. Two initial web-drain attempts recovered; final layout
+and clipping follow-up cutovers succeeded. Staging one web/one worker ready,
+release flags and provider connections preserved. Live untouched.
+
+
 Source tabs deployed in `0b7196f3`: From my channel and Paste a video link
 replace the radio selector. Active tab uses an amber underline and joins its
 panel; timing remains shared beneath. ARIA tab/panel relationships, one tab stop,
