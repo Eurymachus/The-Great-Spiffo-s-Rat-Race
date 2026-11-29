@@ -226,3 +226,25 @@ class YouTubeLifecycleTests(TestCase):
         self.assertEqual(evidence.evidence_start_seconds, 12)
         self.assertEqual(evidence.review_note, "Preserve")
         self.assertTrue(StreamingAccount.objects.filter(pk=twitch.pk).exists())
+
+    @patch("registry.views.exchange_youtube_code")
+    def test_callback_started_before_closure_does_not_exchange_code(self, exchange):
+        self.client.force_login(self.owner)
+        session = self.client.session
+        session[yt.YOUTUBE_STATE_SESSION_KEY] = {"value":"before-closure", "created_at":timezone.now().timestamp()}
+        session.save()
+        Participant.objects.filter(pk=self.owner.pk).update(deletion_requested_at=timezone.now())
+        response = self.client.get(reverse("registry:youtube_callback"), {"state":"before-closure", "code":"unused"})
+        self.assertEqual(response.status_code, 302)
+        exchange.assert_not_called()
+
+    @patch("registry.views.exchange_youtube_code")
+    def test_callback_started_before_disconnect_does_not_exchange_code(self, exchange):
+        self.client.force_login(self.owner)
+        session = self.client.session
+        session[yt.YOUTUBE_STATE_SESSION_KEY] = {"value":"before-disconnect", "created_at":timezone.now().timestamp()}
+        session.save()
+        yt.queue_youtube_revocation(self.account)
+        response = self.client.get(reverse("registry:youtube_callback"), {"state":"before-disconnect", "code":"unused"})
+        self.assertEqual(response.status_code, 302)
+        exchange.assert_not_called()

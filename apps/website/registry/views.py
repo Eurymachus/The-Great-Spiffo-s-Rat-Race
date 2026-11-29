@@ -1734,9 +1734,15 @@ def connect_youtube(request):
 
 
 @login_required
+@transaction.atomic
 def youtube_callback(request):
     try:
         consume_youtube_state(request, request.GET.get("state"))
+        # Serialize the complete exchange with closure and disconnect requests.
+        from .models import YouTubeRevocation
+        owner = Participant.objects.select_for_update().get(pk=request.user.pk)
+        if owner.deletion_requested_at or YouTubeRevocation.objects.filter(participant=owner).exists():
+            raise YouTubeIntegrationError("YouTube cannot be connected while account closure or disconnection is pending.")
         if request.GET.get("error"):
             raise YouTubeIntegrationError("YouTube access was not granted.")
         code = request.GET.get("code")
