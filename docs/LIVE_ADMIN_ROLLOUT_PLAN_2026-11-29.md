@@ -1,0 +1,147 @@
+# Admin-first live preflight and rollout plan
+
+Read-only inspection: 29 November 2026, OSWALD. No deployment, migration,
+backup capture, service restart, provider call or live configuration change was
+performed. This plan is prepared for review, not approved for execution.
+
+## Owner decision
+
+The existing live database does not need to be kept. No old application data
+migration or long-term retention is required. This does not authorize a reset
+now. A temporary coordinated checkpoint is recommended solely for cutover
+rollback, and can be retired after acceptance under a separate cleanup action.
+Do not confuse disposable pre-launch data with future production data.
+
+## Observed live state
+
+| Item | Evidence |
+| --- | --- |
+| Release | `6582cc4d1e95e240a27fa7e1ca9e01ceefda9902` |
+| Release path | `G:\RatRace\releases\6582cc4` |
+| Services | One matching web and worker; PostgreSQL and Cloudflared running |
+| HTTP | Home, admin and privacy return construction 503; readiness 200 |
+| Database | PostgreSQL 18.4, `127.0.0.1:5432/ratrace` |
+| Schema | 129 legacy migration records, 53 public tables |
+| User data | Zero participants, connections, RR1/RR2 runs, claims, submissions and Workshop votes |
+| Seed/content | Required Workshop item 3554864233; 8 pages, 9 navigation entries, 68 catalogue entries, 43 media files |
+| Supervision | RatRaceWeb and RatRaceWorker, SYSTEM, boot and additional dated triggers, one-minute retries |
+| Database privileges | Application login owns database/public tables and can create schemas, but lacks CREATEDB |
+| Connections | 67 idle application connections observed; verify drained at cutover |
+| Scheduled maintenance | No recurring live backup, integrity-check or retention task found |
+
+The new baseline refuses legacy migration history. Do not run candidate migrations
+against the existing public schema, fake migrations or erase migration records.
+
+## Candidate and prerequisites
+
+Use application `824fe626336f98c0da6e361ef558404ffb20e298` and the approved
+presentation export recorded in [staging handover](RELEASE_HANDOVER_2026-11-29.md).
+A later deployment-tool correction must be explicitly pinned and tested before
+execution; this document does not silently replace the accepted candidate.
+
+1. Correct and test process isolation before using the generic startup installer.
+   Its matcher for `G:\RatRace` also matches `G:\RatRace_Staging`. Require exact
+   directory boundaries and regression coverage before any process stop. Named
+   live tasks alone are insufficient proof that all descendants are live-scoped.
+2. Prepare a separate protected candidate environment. Set
+   `POSTGRES_CONN_MAX_AGE=0` (live currently has 60). Candidate validation passed
+   with that change in memory. Generate the missing provider-encryption key ring
+   during authorized provisioning, without copying staging secrets.
+3. Correct provider configuration during the admin-first phase. Existing live
+   environment entries include a nonnumeric Discord ID and malformed Steam key.
+   OAuth callback strings target tgsrr.com, but provider-side registration and
+   credential validity were not verified. Never expose values in logs/docs.
+4. Prepare live-scoped backup, integrity-check and retention-preview scheduling.
+   Do not copy staging task names, paths or settings. Automatic deletion is not
+   part of this rollout. Verify a real unattended check after installation.
+5. Resolve the initial-superuser bootstrap and admin route acceptance before
+   switching to the candidate. Current live has no accounts and its admin URL
+   is behind construction. Candidate admin preview must not require public opening.
+
+## Proposed execution order, after separate approval
+
+1. Recheck target identities and candidate/content checksums. Export the exact
+   live task definitions and preserve old environment, Python environment and
+   storage-path mappings in protected rollback evidence. Record current tunnel
+   routing without changing DNS or Cloudflared.
+2. Disable only RatRaceWeb and RatRaceWorker triggers/retries for the cutover,
+   drain/stop their exact process trees using the tested isolation procedure,
+   verify no live application writers or idle sessions remain. Leave staging,
+   PostgreSQL and Cloudflared running. Do not force broad path-prefix kills.
+3. Take and verify a coordinated rollback checkpoint with writers stopped:
+   database, protected configuration/keys and mutable storage together. The old
+   separate rehearsal archives below are not a substitute for this checkpoint.
+4. Recommended fresh-baseline method under existing privileges: retain old public
+   temporarily under a unique rollback schema, create a fresh public owned by the
+   application login, and ensure the candidate search path excludes the old schema.
+   This is a rollback mechanism, not a requirement to retain old data. Do not drop
+   the old schema during this step. An entirely new database would instead require
+   PostgreSQL administrator provisioning not currently available to the app login.
+5. Prepare the pinned release with isolated candidate storage/static paths and
+   the protected candidate environment. The reviewed command entry point is:
+
+   `Prepare-RatRaceRelease.ps1 -ReleaseRoot <pinned-live-release> -EnvironmentFile <candidate-env> -PythonExecutable <candidate-python>`
+
+   It runs migrate, bootstrap_roles and collectstatic, in that order. It does not
+   stop writers. Resolve all placeholders and assert the fresh schema before use.
+6. Import only the checksum-verified presentation package using the existing
+   presentation importer; retain required seed mod 3554864233. Create the owner
+   superuser through the established secure bootstrap. Never import staging
+   accounts, connections, runs or credentials.
+7. Persist construction on; registration, Workshop intake, RR1 intake, RR2 and
+   automated publishing off. Admin preview defaults stay off until deliberately
+   enabled for an active superuser's setup/demo. Registration preview must not
+   create a new account while the admin is signed in.
+8. Validate configuration with `Test-RatRaceProduction.ps1` using the same three
+   explicit path parameters. Missing provider setup is an outstanding acceptance
+   item, not permission to weaken checks. Configure the seven live integrations
+   through the superuser-only admin and perform authorized acceptance there.
+9. Retarget only the two named live tasks to the same candidate environment and
+   release using the corrected/tested installer. Start web and worker. Require
+   matching release health, one web/worker tree, public construction503 and admin
+   login/access. Recheck direct public GET/POST gates and superuser-only previews.
+10. Prepare Steam/game reference, matching decompile and reviewed catalogue through
+    the admin flow. Record any owner Steam Guard/key-entry steps. Enable reviewed
+    live maintenance schedules and verify recovery pairing and unattended checks.
+11. Record admin-first acceptance. Public opening is a later authorization; Google
+    verification, Outlook disposition, RR1 handover and RR2 activation keep their
+    separate boundaries. Preserve any new live admin/provider setup thereafter.
+
+An unavailable upstream during the brief service cutover may produce an outage
+response. Do not promise continuous construction-page availability unless a
+separately tested proxy maintenance response has been prepared.
+
+## Rollback
+
+Triggers: failed migration/preparation, unexpected target or data, failed health,
+wrong process count/release, broken admin access, public gate leakage or unreadable
+protected configuration. Stop progression and keep public intake closed.
+
+With candidate writers and relevant schedules stopped, restore the old task
+configuration, release `6582cc4`, environment, Python/storage paths and original
+schema as a matched set. If using the retained schema, move failed candidate
+public aside and restore the old schema name with both applications stopped;
+otherwise restore the verified coordinated checkpoint. Never run old code on the
+new schema. Re-enable only original live tasks and verify old matching health and
+construction responses, leaving PostgreSQL, Cloudflared and staging unaffected.
+
+Do not restore an old database blindly after new admin/provider data has been
+written. Preserve and reconcile that new state in protected evidence first; prefer
+fix-forward once live setup is accepted. No provider credentials enter Git.
+
+## Existing recovery evidence and limits
+
+- Database dump: `G:\RatRace\backups\db-rehearsal-20261125-185122\database.dump`.
+- Restore receipt: `G:\RatRace_Restore_Rehearsal_20261125-185423\receipt.txt`.
+- Files manifest: `G:\RatRace\backups\files-rehearsal-20261125-190240\file-manifest.txt`.
+- Files restore receipt: `G:\RatRace_File_Restore_20261125-190240\receipt.txt`.
+
+These separate isolated rehearsals do not prove a coordinated current cutover
+backup or complete production recovery. No fresh live backup or restore was run
+in this read-only preflight.
+
+## Recommended next action
+
+Fix and test the deployment process matcher locally and on staging, then finalize
+its pinned command receipt. Only after that should the owner authorize the concrete
+live provisioning/cutover described here. This preflight did not change live.

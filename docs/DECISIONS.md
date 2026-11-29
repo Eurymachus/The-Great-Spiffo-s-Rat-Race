@@ -1,5 +1,14 @@
 # Decisions
 
+## 2026-11-29 - Existing pre-launch live database is disposable
+
+Owner confirmed that the existing live database does not need to be kept.
+The first admin rollout may use a fresh baseline without migrating its data.
+A temporary coordinated rollback checkpoint is an operational precaution, not a
+long-term retention requirement. Current authorization is read-only preflight
+and planning only; no reset or deletion is authorized yet. Future live data
+created after the rollout remains subject to normal preservation requirements.
+
 ## 2026-11-29 - Per-feature superuser preview overrides
 
 - Add an off-by-default Allow admin preview checkbox beside each release

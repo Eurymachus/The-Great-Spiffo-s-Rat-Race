@@ -1,5 +1,14 @@
 # Website: Current Focus
 
+## Read-only live preflight (29 November 2026)
+
+[Deployment and rollback plan](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md) records
+healthy old live release6582cc4, disposable pre-launch database (owner confirmed),
+fresh-baseline requirements and protected rollback pairing. The generic live
+process matcher also matches staging and must be corrected/tested before use.
+Live configuration and recurring maintenance need provisioning during the separately
+authorized rollout. No live changes made. Next: fix/test process isolation.
+
 ## Current handover checkpoint (29 November 2026)
 
 See [the final staging handover record](RELEASE_HANDOVER_2026-11-29.md) for the
