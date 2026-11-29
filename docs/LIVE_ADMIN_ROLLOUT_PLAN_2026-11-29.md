@@ -1,5 +1,68 @@
 # Admin-first live preflight and rollout plan
 
+## Live OpenAI moderation adapter accepted, 29 November 2026
+
+The owner saved encrypted OpenAI moderation record 3 in live admin and reported
+that the key has only Moderations Request permission in the OpenAI Default
+project. OSWALD passed offline validation. The deployed adapter sent a synthetic
+WebP to the official `omni-moderation-latest` endpoint, received HTTP 200 and
+classified the image as approved. The test covered the adapter and did not
+exercise the upload UI or change any account or avatar. Permission scope is
+owner-reported. Readiness returned HTTP 200. Construction remained on, with
+public intake, RR2, publishing and all admin previews off. Staging was untouched.
+
+## Live OpenAI moderation preflight, 29 November 2026
+
+The live task environment is still the effective source for OpenAI. Its
+configured value failed a private credential plausibility check. No request to
+OpenAI ran, no encrypted record was imported, and no account or avatar changed.
+Provider authentication and project permissions remain unverified. Enter a valid
+live key authorized for moderation in Provider configurations, then test the
+deployed adapter with a synthetic image. Construction remained on, with public
+intake, RR2, publishing and all admin previews off.
+
+## Live Turnstile configuration, 29 November 2026
+
+The live environment site key exactly matched the Rat Race Production widget
+verified in the Cloudflare dashboard from NORMAN. The widget authorizes
+`tgsrr.com` and `www.tgsrr.com`, uses Managed mode and has pre-clearance off.
+OSWALD imported only Turnstile into encrypted storage under the existing live
+superuser and passed offline validation. The protected environment values remain
+available for rollback.
+
+Browser and server acceptance passed. With just the Construction admin preview
+temporarily enabled, the signed-in superuser submitted `/resend/` once from
+NORMAN and saw “Check your email.” The existing live web log corroborated
+`POST /resend/` HTTP 200. The deployed handler renders that confirmation only
+after Siteverify returns success. No interactive prompt appeared and no token
+was recorded. The reserved test address had zero matching participants before
+and after, so the handler did not send mail.
+
+Construction admin preview was restored to its original off value and audited
+under the live superuser. All previews, public intake, RR2 and publishing were
+verified off. Construction remained on. Signed-out `/resend/` returned HTTP 503
+and readiness returned HTTP 200.
+
+After import, live release `33cc694f` returned readiness HTTP 200, admin login
+HTTP 200 and construction HTTP 503 for home and privacy. Registration, Workshop
+intake, RR1 intake and RR2 reported off. Staging was untouched.
+
+## Live Graph delivery test, 29 November 2026
+
+On OSWALD, release `33cc694f` imported the existing live Microsoft Graph
+credentials into one encrypted provider record. Offline validation passed and
+Microsoft issued a token with the `Mail.Send` role. The protected environment
+credentials remain available for rollback.
+
+At 21:51:33 UTC, Microsoft Graph returned HTTP 202 for two separate owner-requested
+test messages, one to each designated mailbox. Request IDs were
+`0382683a-fc3c-427e-8bb8-fbd03528fb6c` and
+`ab571749-0632-47e8-ac3a-6c6b55b6d40e`, respectively. The owner confirmed both
+messages arrived. The Hotmail copy went to Junk and the owner manually added
+the sender to Safe Senders. The other copy arrived in the Inbox. General Outlook
+inbox placement remains unresolved under case `01M8H67433KDT0E7DWGKYYEKH1`.
+Release controls and staging were untouched.
+
 ## Executed application cutover, 29 November 2026
 
 Owner confirmed directly in OSWALD, superseding the earlier approval block below.

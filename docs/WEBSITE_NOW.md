@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Live provider acceptance (29 November 2026)
+
+OSWALD runs `33cc694f`. The owner signed in and accepted the admin logo.
+Graph is encrypted and passed authentication and delivery to both test
+mailboxes. General Outlook Inbox placement remains open. Turnstile is encrypted
+and passed browser/server acceptance. Construction is on. Public intake, RR2,
+publishing and all admin previews are off.
+
+The owner saved a restricted live OpenAI moderation key in encrypted storage.
+Offline validation passed, and the deployed adapter approved a synthetic image
+after HTTP 200 from OpenAI. The avatar upload UI remains untested. Twitch,
+Discord, YouTube and Steam Web API still need live setup. See the
+[live rollout record](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md).
+
 ## Admin logo deployed and accepted (29 November 2026)
 
 Owner confirmed live superuser creation and successful admin sign-in. The logo
