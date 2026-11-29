@@ -112,7 +112,7 @@ class ProviderConfigurationAdmin(admin.ModelAdmin):
 
 @admin.register(ReleaseConfiguration)
 class ReleaseConfigurationAdmin(admin.ModelAdmin):
-    fields = ("construction", "registration", "workshop_submissions", "rr1_submissions", "rr2", "updated_at")
+    fields = (("construction", "construction_admin_preview"), ("registration", "registration_admin_preview"), ("workshop_submissions", "workshop_submissions_admin_preview"), ("rr1_submissions", "rr1_submissions_admin_preview"), ("rr2", "rr2_admin_preview"), "updated_at")
     readonly_fields = ("updated_at",)
     actions = None
 

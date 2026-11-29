@@ -161,12 +161,12 @@ LOGOUT_REDIRECT_URL = 'registry:home'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'config.middleware.MaintenanceModeMiddleware',
     'config.middleware.DevelopmentNoStoreMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'config.middleware.MaintenanceModeMiddleware',
     'config.middleware.ReleaseControlMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',

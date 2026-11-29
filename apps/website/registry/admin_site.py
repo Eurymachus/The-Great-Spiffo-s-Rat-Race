@@ -91,7 +91,7 @@ class RatRaceAdminSite(AdminSite):
             ("operations.ReferenceUpdateJob", "Reference jobs needing attention", {"status__in": ["failed", "authentication_required"]}, {"status__in": "failed,authentication_required"}),
         )
         for label, title, filters, query in definitions:
-            if not model_available(label):
+            if not model_available(label, request.user):
                 continue
             model = apps.get_model(label)
             model_admin = self._registry.get(model)
@@ -225,7 +225,7 @@ class RatRaceAdminSite(AdminSite):
         app_list = super().get_app_list(request, app_label)
         for app in app_list:
             app["models"] = [model for model in app["models"]
-                             if model_available(f"{app['app_label']}.{model['object_name']}")]
+                             if model_available(f"{app['app_label']}.{model['object_name']}", request.user)]
         app_list = [app for app in app_list if app["models"]]
         for app in app_list:
             for model in app["models"]:

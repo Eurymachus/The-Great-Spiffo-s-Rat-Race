@@ -70,11 +70,11 @@ def _entry_order_key(entry, ordering):
     )
 
 
-def build_ranking_table(raw_config=None):
+def build_ranking_table(raw_config=None, *, user=None):
     config = validate_ranking_config(raw_config or default_ranking_config())
     if config["source"] in {"legacy_leaderboard", "legacy_hall_of_fame"}:
         return _build_legacy_ranking_table(config)
-    if not enabled("rr2"):
+    if not enabled("rr2", user):
         return []
     runs = ChallengeRun.objects.filter(
         status=ChallengeRun.Status.OFFICIAL,

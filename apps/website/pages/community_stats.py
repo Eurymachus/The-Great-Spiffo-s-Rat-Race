@@ -78,10 +78,10 @@ def _display_value(key, value):
     return f"{value:,}"
 
 
-def build_community_stats(raw_config=None):
+def build_community_stats(raw_config=None, *, user=None):
     from registry.models import ChallengeRun
 
-    if not enabled("rr2"):
+    if not enabled("rr2", user):
         return {"config": {}, "metrics": []}
     config = validate_community_stats_config(raw_config or {})
     runs = list(

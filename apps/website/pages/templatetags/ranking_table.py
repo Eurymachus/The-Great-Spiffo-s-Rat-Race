@@ -13,12 +13,12 @@ register = template.Library()
 def managed_ranking_table(context, block):
     config = validate_ranking_config(block.ranking_config)
     request = context["request"]
-    entries = build_ranking_table(config)
+    entries = build_ranking_table(config, user=request.user)
     is_legacy_source = config["source"] in {
         "legacy_leaderboard",
         "legacy_hall_of_fame",
     }
-    rr1_intake_open = is_legacy_source and enabled("rr1_submissions")
+    rr1_intake_open = is_legacy_source and enabled("rr1_submissions", request.user)
     page = context.get("managed_page")
     claim_journey_complete = False
     if request.user.is_authenticated and is_legacy_source:
@@ -74,6 +74,6 @@ def managed_ranking_table(context, block):
             and page is not None
             and page.slug in {"legacy-leaderboard", "legacy-hall-of-fame"}
         ),
-        "ranking_available": is_legacy_source or enabled("rr2"),
-        "registration_enabled": enabled("registration"),
+        "ranking_available": is_legacy_source or enabled("rr2", request.user),
+        "registration_enabled": enabled("registration", request.user),
     }

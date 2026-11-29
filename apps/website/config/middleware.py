@@ -9,20 +9,24 @@ class ReleaseControlMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        return self.get_response(request)
+        response = self.get_response(request)
+        user = getattr(request, "user", None)
+        if user and user.is_authenticated and user.is_superuser:
+            response["Cache-Control"] = "private, no-store"
+        return response
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         match = request.resolver_match
         control = route_control(match, request.method)
         model_admin = getattr(view_func, "model_admin", None)
-        if model_admin and not model_available(model_admin.model._meta.label_lower):
+        if model_admin and not model_available(model_admin.model._meta.label_lower, request.user):
             control = "rr2"
         # Autocomplete uses one generic admin URL for every model.
         if match.view_name == "admin:autocomplete":
             label = f"{request.GET.get('app_label', '')}.{request.GET.get('model_name', '')}"
-            if not model_available(label):
+            if not model_available(label, request.user):
                 control = "rr2"
-        if control and not enabled(control):
+        if control and not enabled(control, request.user):
             response = TemplateResponse(request, "release_closed.html", {
                 "release_message": MESSAGES[control],
             }, status=403)
@@ -48,7 +52,7 @@ class MaintenanceModeMiddleware:
             # Django admin still enforces login, permissions and CSRF downstream.
             or request.path == "/admin"
             or request.path.startswith("/admin/")
-            or not enabled("construction")
+            or not enabled("construction", getattr(request, "user", None))
         ):
             return self.get_response(request)
 

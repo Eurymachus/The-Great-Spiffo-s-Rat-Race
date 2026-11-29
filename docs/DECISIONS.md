@@ -1,5 +1,21 @@
 # Decisions
 
+## 2026-11-29 - Per-feature superuser preview overrides
+
+- Add an off-by-default Allow admin preview checkbox beside each release
+  control: construction, registration, Workshop submissions, RR1 intake and RR2.
+- Only signed-in active superusers can use or configure overrides. Staff and
+  ordinary participants remain subject to public release gates.
+- Construction preview bypasses construction only. Closed RR2 still requires
+  its own preview checkbox. Normal permissions and validation remain in force.
+- Show an Admin preview: release closed banner and prevent privileged response
+  caching. Preview is not a sandbox: permitted actions can write real data.
+- Registration preview displays the form without creating an account while
+  signed in as the admin. Background publishing and approval services continue
+  to obey public release switches; preview does not authorize publication.
+- Preserve current public switches and provider connections; stage the new
+  controls with all overrides off. Live deployment is separate.
+
 ## 2026-11-29 - Record Google consent during admin-first production rollout
 
 - Use the production Google client on live during the separately authorized

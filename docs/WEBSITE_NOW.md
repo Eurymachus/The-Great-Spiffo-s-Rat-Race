@@ -1,5 +1,24 @@
 # Website: Current Focus
 
+## Per-feature admin preview implementation (29 November 2026)
+
+Added five database-backed, off-by-default Allow admin preview controls next to
+the public switches. Only active authenticated superusers qualify. Construction
+and individual features are independent. Viewer-aware navigation, managed pages,
+rankings and participant pages follow those controls; provider callbacks can
+pass construction for an authorized superuser. Normal authentication, state,
+CSRF and feature validation remain. Privileged responses are private/no-store.
+Public and admin templates show the preview banner. Registration is form preview
+only while signed in; permitted feature actions otherwise can write real data.
+Workers, publication and approval services retain their public release gates.
+
+Migration: administration 0004, five false-default fields. Existing public
+switches are preserved. Local acceptance covers independent overrides, active
+superuser requirement, anonymous/member/staff blocking, immediate disable,
+navigation and managed pages, and simulated Google callback access without a
+token exchange. Eury's connection is not used in tests. Staging deployment
+receipt will follow; live remains untouched.
+
 ## Next: verify closed-site admin access on staging (29 November 2026)
 
 Owner agreed to record Google's production consent/picker demonstration during

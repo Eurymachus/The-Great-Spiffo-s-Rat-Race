@@ -11,6 +11,8 @@ CONTROLS = {
     "rr1_submissions": "RR1_SUBMISSIONS_ENABLED",
     "rr2": "RR2_ENABLED",
 }
+PREVIEW_FIELDS = tuple(f"{control}_admin_preview" for control in ("construction", *CONTROLS))
+
 MESSAGES = {
     "registration": "New account registration is currently closed. Existing accounts can still sign in.",
     "workshop_submissions": "New Workshop mod requests are currently closed. Published rulings remain available.",
@@ -60,7 +62,7 @@ def current_state():
 
     try:
         record = ReleaseConfiguration.objects.filter(pk=1).values(
-            "construction", *CONTROLS
+            "construction", *CONTROLS, *PREVIEW_FIELDS
         ).first()
     except (OperationalError, ProgrammingError):
         # An unavailable database must never open public access.
@@ -68,17 +70,28 @@ def current_state():
     return record if record is not None else environment_state()
 
 
-def enabled(control):
-    return current_state()[control] is True
+def admin_preview(control, user=None, state=None):
+    if not (user and user.is_authenticated and user.is_active and user.is_superuser):
+        return False
+    state = current_state() if state is None else state
+    closed = state[control] if control == "construction" else not state[control]
+    return closed and state.get(f"{control}_admin_preview", False) is True
 
 
-def release_state():
+def enabled(control, user=None):
     state = current_state()
-    return {control: state[control] for control in CONTROLS}
+    if control == "construction":
+        return state[control] is True and not admin_preview(control, user, state)
+    return state[control] is True or admin_preview(control, user, state)
 
 
-def model_available(label):
-    return enabled("rr2") or label.lower() not in RR2_MODELS
+def release_state(user=None):
+    state = current_state()
+    return {control: state[control] or admin_preview(control, user, state) for control in CONTROLS}
+
+
+def model_available(label, user=None):
+    return enabled("rr2", user) or label.lower() not in RR2_MODELS
 
 
 def route_control(match, method="GET"):
@@ -91,7 +104,7 @@ def route_control(match, method="GET"):
     return ROUTE_CONTROLS.get(match.view_name)
 
 
-def destination_available(destination):
+def destination_available(destination, user=None):
     """Filter known internal feature links without editing managed content."""
     parts = urlsplit(destination or "")
     if parts.netloc and parts.netloc != urlsplit(settings.SITE_PUBLIC_URL).netloc:
@@ -104,8 +117,8 @@ def destination_available(destination):
         return True
     control = route_control(match)
     if control:
-        return enabled(control)
-    if not enabled("rr2") and (
+        return enabled(control, user)
+    if not enabled("rr2", user) and (
         match.view_name == "registry:page" or match.func.__name__ == "media_page"
     ):
         from pages.models import Page

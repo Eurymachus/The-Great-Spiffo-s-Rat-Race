@@ -162,7 +162,7 @@ class Page(models.Model):
         if self.required_release:
             from config.release_controls import enabled
 
-            if not enabled(self.required_release):
+            if not enabled(self.required_release, user):
                 return False
         if self.audience == self.Audience.VISITORS:
             return not user.is_authenticated

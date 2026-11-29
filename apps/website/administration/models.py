@@ -88,6 +88,11 @@ class ReleaseConfiguration(models.Model):
     workshop_submissions = models.BooleanField(default=False, help_text="Allow new Workshop mod requests. Published rulings remain available.")
     rr1_submissions = models.BooleanField("RR1 claims and updates", default=False, help_text="Allow claims and updates for Rat Race 1.0.")
     rr2 = models.BooleanField("RR2 enabled", default=False, help_text="Open Rat Race 2.0 pages and actions. Enable only after its separate acceptance checks.")
+    construction_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
+    registration_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
+    workshop_submissions_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
+    rr1_submissions_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
+    rr2_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

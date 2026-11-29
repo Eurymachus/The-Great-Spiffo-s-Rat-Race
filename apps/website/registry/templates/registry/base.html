@@ -145,6 +145,7 @@
     {% block extra_head %}{% endblock %}
 </head>
 <body class="theme-background-{{ site_theme.background_style|default:'radial' }}{% if site_background_image_url %} has-brand-background{% endif %}">
+{% if admin_preview_controls %}<div role="status" style="padding:8px;text-align:center;background:#ffb12b;color:#171007;font-weight:bold">Admin preview: release closed ({{ admin_preview_controls|join:", " }}). Public access remains closed.</div>{% endif %}
     <a class="skip-link" href="#main-content">Skip to main content</a>
     {% if staging_environment %}
     <div class="staging-banner" role="status">

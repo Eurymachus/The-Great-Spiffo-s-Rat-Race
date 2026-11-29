@@ -8,7 +8,7 @@ from smtplib import SMTPException
 from urllib.error import URLError
 
 from django.conf import settings
-from config.release_controls import enabled
+from config.release_controls import enabled, admin_preview
 from config.staging_email import StagingEmailBlocked
 from operations.runtime_state import rate_limit_retry_at
 from django.contrib.auth.decorators import login_required
@@ -329,7 +329,8 @@ def register(request):
         and request.user.is_authenticated
         and request.user.has_perm("branding.change_websitetheme")
     )
-    if request.user.is_authenticated and not is_staff_theme_preview:
+    is_admin_registration_preview = request.method == "GET" and admin_preview("registration", request.user)
+    if request.user.is_authenticated and not (is_staff_theme_preview or is_admin_registration_preview):
         return redirect("registry:account")
     if request.method == "GET":
         is_age_gate_handoff = request.session.pop(AGE_ELIGIBILITY_HANDOFF_KEY, False)
@@ -351,7 +352,7 @@ def register(request):
             status=400,
         )
 
-    age_eligible = has_current_age_eligibility(request) or bool(is_staff_theme_preview)
+    age_eligible = has_current_age_eligibility(request) or bool(is_staff_theme_preview) or is_admin_registration_preview
     if not age_eligible:
         if request.method == "POST":
             return redirect("registry:register")
@@ -579,7 +580,7 @@ def account_dashboard_context(user):
     ).prefetch_related(
         "submissions__challenge_mode"
     )
-    if not enabled("rr2"):
+    if not enabled("rr2", user):
         runs = runs.none()
     legacy_run = user.claimed_legacy_runs.select_related(
         "current_submission", "best_submission"
@@ -621,7 +622,7 @@ def account_dashboard_context(user):
     pending_submissions = user.run_submissions.filter(
         status__in=RunSubmission.moderation_queue_statuses()
     ).select_related("run", "challenge_mode").order_by("run_id", "-submitted_at")
-    if not enabled("rr2"):
+    if not enabled("rr2", user):
         pending_submissions = pending_submissions.none()
     for submission in pending_submissions:
         pending_run = pending_by_run.get(submission.run_id)
@@ -671,7 +672,7 @@ def participant_profile(request, participant_id):
         status=ChallengeRun.Status.OFFICIAL,
         approved_submission__isnull=False,
     ).select_related("challenge_mode", "approved_submission")
-    if not enabled("rr2"):
+    if not enabled("rr2", request.user):
         runs = runs.none()
     legacy_run = participant.claimed_legacy_runs.select_related(
         "current_submission", "best_submission"
@@ -702,7 +703,7 @@ def participant_profile(request, participant_id):
             "legacy_run": legacy_run,
             "legacy_submission": legacy_submission,
             "journey_items": (
-                {"label": "Rankings", "url": reverse("registry:leaderboard")} if enabled("rr2") else {"label": "Home", "url": reverse("registry:home")},
+                {"label": "Rankings", "url": reverse("registry:leaderboard")} if enabled("rr2", request.user) else {"label": "Home", "url": reverse("registry:home")},
                 {"label": participant.nickname, "url": ""},
             ),
         },
