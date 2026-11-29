@@ -2,13 +2,20 @@
 
 Read-only inspection: 29 November 2026, OSWALD. No deployment, migration,
 backup capture, service restart, provider call or live configuration change was
-performed. This plan is prepared for review, not approved for execution.
+performed. Subsequently on 29 November, the owner explicitly approved execution of this
+admin-first rollout, including fresh database setup and brief interruption.
+Construction must remain on and all public intake/RR2 off. Passwords, provider
+keys and Steam Guard require owner participation when needed. Execution was attempted through the existing OSWALD task, but automatic approval
+review rejected the cutover command because it did not accept relayed owner
+approval as direct production authorization. The command never ran. Live remains
+ready on6582cc4 behind construction, staging ready oncc16cf5. No backup, schema,
+configuration or service change was made. Owner must approve directly in the
+OSWALD chat before that task can execute the cutover. No secrets belong in chat.
 
 ## Owner decision
 
 The existing live database does not need to be kept. No old application data
-migration or long-term retention is required. This does not authorize a reset
-now. A temporary coordinated checkpoint is recommended solely for cutover
+migration or long-term retention is required. The subsequent rollout approval authorizes the fresh setup described below. A temporary coordinated checkpoint is recommended solely for cutover
 rollback, and can be retired after acceptance under a separate cleanup action.
 Do not confuse disposable pre-launch data with future production data.
 
@@ -61,7 +68,7 @@ The earlier application824fe626 is superseded by this tested build.
    switching to the candidate. Current live has no accounts and its admin URL
    is behind construction. Candidate admin preview must not require public opening.
 
-## Proposed execution order, after separate approval
+## Approved execution order
 
 1. Recheck target identities and candidate/content checksums. Export the exact
    live task definitions and preserve old environment, Python environment and
@@ -145,6 +152,6 @@ in this read-only preflight.
 
 ## Recommended next action
 
-Process-matcher verification is complete. The owner can now review and separately
-authorize the live provisioning/cutover plan, including its remaining configuration,
-bootstrap, backup and maintenance tasks. No live changes were made.
+Process-matcher verification is complete. The owner authorized the rollout in the coordinating chat, but automatic approval
+review requires direct confirmation in the OSWALD execution chat. After that,
+resume the approved checkpoint and cutover sequence. No live changes were made.

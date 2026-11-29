@@ -1,5 +1,15 @@
 # Website: Current Focus
 
+## Live rollout approved, execution blocked (29 November 2026)
+
+Owner approved admin-first live installation, fresh database setup and brief
+interruption, with construction on and all public intake/RR2 off. Automatic
+approval review in the OSWALD execution task rejected the cutover command because
+relayed permission was not accepted as direct owner authorization. Command did
+not run: no backup or live changes; live6582cc4 and stagingcc16cf5 remain ready.
+Direct owner confirmation in that OSWALD chat is required to resume. No password,
+provider key or Steam Guard input has been requested yet.
+
 ## Read-only live preflight (29 November 2026)
 
 [Deployment and rollback plan](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md) records
