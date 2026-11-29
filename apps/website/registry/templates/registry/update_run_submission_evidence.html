@@ -71,7 +71,7 @@
           </div>
         {% endif %}
         <div class="submission-evidence-times">
-          <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<small>Seconds from the beginning of the broadcast.</small>{{ form.evidence_start_seconds.errors }}</div>
+          <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<small>HH:MM:SS from the beginning of the broadcast.</small>{{ form.evidence_start_seconds.errors }}</div>
           <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<small>Leave blank if the run continues to the end.</small>{{ form.evidence_end_seconds.errors }}</div>
           <div class="field submission-additional-broadcasts">{{ form.additional_vod_urls.label_tag }}{{ form.additional_vod_urls }}<small>{{ form.additional_vod_urls.help_text }}</small>{{ form.additional_vod_urls.errors }}</div>
         </div>

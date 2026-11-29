@@ -64,7 +64,9 @@
       <div class="submission-step-body">
         {{ form.evidence_provider }}
         <div data-field-errors="evidence_provider">{{ form.evidence_provider.errors }}</div>
-        {% if streaming_accounts %}
+        <div class="submission-evidence-row">
+          <div class="submission-evidence-channel">
+            {% if streaming_accounts %}
           <div class="submission-provider-selector" role="group" aria-label="Evidence channel">
             {% for account in streaming_accounts %}
               <button
@@ -80,6 +82,24 @@
               </button>
             {% endfor %}
           </div>
+            {% else %}
+
+            <div class="submission-connect-callout">
+              <div class="submission-provider-intro">
+                {% include "registry/includes/streaming_provider_icon.html" with provider="twitch" %}
+                <span>
+                  <strong>Connect a streaming channel for quicker submissions</strong>
+                  <span>Choose recent Twitch or YouTube media directly from your verified channel.</span>
+                </span>
+              </div>
+              <a class="dashboard-header-action streaming-provider-action" href="{% url 'registry:account_settings' %}">Connect a channel</a>
+            </div>
+            {% endif %}
+          </div>
+          <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<small>HH:MM:SS from the beginning.</small><div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
+          <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<small>Leave blank for the end of the video.</small><div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
+        </div>
+        {% if streaming_accounts %}
           <div class="submission-source-status">
               <span data-selected-channel>Recent media from the selected channel</span>
               <button class="submission-secondary-action" type="submit" form="refresh-streaming-media-form">Refresh media</button>
@@ -105,24 +125,8 @@
             <small>{{ form.evidence_video.help_text }}</small>
             <div data-field-errors="evidence_video">{{ form.evidence_video.errors }}</div>
           </div>
-        {% else %}
-            <div class="submission-connect-callout">
-              <div class="submission-provider-intro">
-                {% include "registry/includes/streaming_provider_icon.html" with provider="twitch" %}
-                <span>
-                  <strong>Connect a streaming channel for quicker submissions</strong>
-                  <span>Choose recent Twitch or YouTube media directly from your verified channel.</span>
-                </span>
-              </div>
-              <a class="dashboard-header-action streaming-provider-action" href="{% url 'registry:account_settings' %}">Connect a channel</a>
-            </div>
         {% endif %}
-
-        <div class="submission-evidence-times">
-          <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<small>Seconds from the beginning of the broadcast.</small><div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
-          <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<small>Leave blank if the run continues to the end.</small><div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
           <div class="field submission-additional-broadcasts">{{ form.additional_vod_urls.label_tag }}{{ form.additional_vod_urls }}<small>{{ form.additional_vod_urls.help_text }}</small><div data-field-errors="additional_vod_urls">{{ form.additional_vod_urls.errors }}</div></div>
-        </div>
         {% if streaming_accounts %}<div class="submission-supporting-clips" data-evidence-clips>
           <div><strong>Supporting clips</strong><small data-selected-clips-summary>No supporting clips selected.</small></div>
           <button class="submission-secondary-action" type="button" data-clips-open>Add</button>

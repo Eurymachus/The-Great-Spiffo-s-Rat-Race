@@ -1,4 +1,5 @@
 from copy import copy
+import re
 
 from django import forms
 from django.conf import settings
@@ -269,6 +270,37 @@ class AvatarUploadForm(forms.Form):
         return avatar
 
 
+class EvidenceDurationField(forms.IntegerField):
+    """Display elapsed time while keeping the existing seconds storage contract."""
+
+    widget = forms.TextInput
+
+    def __init__(self, **kwargs):
+        super().__init__(max_value=2147483647, **kwargs)
+        self.widget.attrs.update({
+            "placeholder": "00:00:00",
+            "pattern": r"[0-9]{2,}:[0-5][0-9]:[0-5][0-9]",
+            "title": "Enter hours, minutes and seconds (HH:MM:SS).",
+            "autocomplete": "off",
+            "data-duration-input": "",
+        })
+
+    def to_python(self, value):
+        if isinstance(value, str) and ":" in value:
+            match = re.fullmatch(r"([0-9]{2,}):([0-5][0-9]):([0-5][0-9])", value.strip())
+            if not match:
+                raise ValidationError("Enter a duration as HH:MM:SS, for example 01:23:45.")
+            hours, minutes, seconds = map(int, match.groups())
+            value = hours * 3600 + minutes * 60 + seconds
+        return super().to_python(value)
+
+    def prepare_value(self, value):
+        if isinstance(value, int) or (isinstance(value, str) and value.isascii() and value.isdigit()):
+            seconds = int(value)
+            return f"{seconds // 3600:02d}:{seconds // 60 % 60:02d}:{seconds % 60:02d}"
+        return value
+
+
 class RunSubmissionForm(forms.Form):
     additional_vod_urls = forms.CharField(
         label="Additional broadcasts", required=False, max_length=5000,
@@ -308,11 +340,11 @@ class RunSubmissionForm(forms.Form):
         choices=(),
         help_text="Choose recent media from your selected streaming channel.",
     )
-    evidence_start_seconds = forms.IntegerField(
-        label="Run starts at (seconds)", required=False, min_value=0
+    evidence_start_seconds = EvidenceDurationField(
+        label="Start time", required=False, min_value=0
     )
-    evidence_end_seconds = forms.IntegerField(
-        label="Run ends at (seconds)", required=False, min_value=1
+    evidence_end_seconds = EvidenceDurationField(
+        label="End time (optional)", required=False, min_value=1
     )
     evidence_clips = forms.MultipleChoiceField(
         label="Supporting clips",
