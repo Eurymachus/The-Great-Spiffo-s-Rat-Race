@@ -107,6 +107,11 @@ window.RatRacePages.register((pageSignal) => {
         let typingTimer;
         const revealError = (field) => {
             if (!field) return;
+            const panel = field.closest("[data-source-panel]");
+            if (panel?.hidden && sourceChoice) {
+                const choice = sourceChoice.querySelector(`input[value="${panel.dataset.sourcePanel}"]`);
+                if (choice) { choice.checked = true; choice.dispatchEvent(new Event("change", {bubbles: true})); }
+            }
             const details = field.closest("details");
             if (details) details.open = true;
             field.focus({preventScroll: true});
