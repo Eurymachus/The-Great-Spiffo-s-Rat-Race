@@ -8,6 +8,7 @@
         <strong>Before you continue</strong>
         <p>An administrator will review your challenge history and any moderation evidence before processing deletion. Records are only retained as anonymous history once identifying information has been removed. An active dispute or retention obligation may delay processing.</p>
     </div>
+    <p>Submitting this request disconnects YouTube and removes its cached channel and video information immediately. Google access revocation is queued for processing. Submitted evidence and challenge results remain subject to the review described above.</p>
     <form method="post" novalidate>
         {% csrf_token %}
         {% for error in form.non_field_errors %}<p class="error form-error" role="alert">{{ error }}</p>{% endfor %}

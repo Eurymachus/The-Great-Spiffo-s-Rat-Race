@@ -1,5 +1,44 @@
 # Live backup and isolated restore rehearsal
 
+## Mandatory YouTube recovery gate (29 November 2026)
+
+A backup contains historical credentials and deletion state. Do not start the
+web service, worker, scheduler or outbound provider access against restored
+configuration until the following offline steps are complete:
+
+1. Restore only into a new isolated target. Verify backup integrity and apply
+   the current schema using restore-only settings, including migration 0002.
+   Do not copy the active deployment's database target into those settings.
+2. Record and preserve current deletion requests and pending revocation work
+   from the pre-restore service in protected incident evidence. If that state
+   is unavailable, keep reopening blocked until recovery review resolves it.
+3. Preview `manage.py sanitize_restored_youtube`. Verify the database target
+   independently. Enable `YOUTUBE_RESTORE_SANITIZATION_ALLOWED=True` only in
+   that isolated settings module, then run the command with
+   `--apply --isolated-restore`. Remove the setting afterwards.
+4. Preview again and require zero restored YouTube connections, cached videos
+   and old revocation jobs. The command never calls Google. Participants must
+   reconnect after recovery; submitted video references and results survive.
+5. Reconcile the protected current deletion requests before reopening. Do not
+   blindly replay backup revocation jobs: they can revoke newer grants. Pending
+   current revocations require operator review and controlled requeue or manual
+   resolution against current Google grants. Do not discard unresolved requests.
+6. Reapply other account closures, evidence redactions and file deletions that
+   occurred after the backup. The YouTube sanitizer does not perform these.
+   Verify release gates and permit traffic only after the recovery review passes.
+
+This is an operator-enforced restore gate, not an automated deletion ledger.
+Simulated database tests passed; no fresh hosted restore was performed for
+this change. The earlier restore rehearsal predates this safeguard and does not
+prove these new steps. A future recovery rehearsal should use an isolated copy
+with outbound networking disabled. Never sanitize active staging or live.
+
+Backups expire after 30 days through `host_artifacts.py`; hold markers suppress
+expiry and therefore need explicit review. Downloaded participant exports are
+user-controlled copies. Neither a held backup nor a downloaded export should be
+represented as erased by ordinary connection cleanup.
+
+
 ## Executed coordinated staging restore, 26 November 2026
 
 The owner authorized an isolated restore of the existing staging package.

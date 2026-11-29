@@ -1,5 +1,5 @@
 <h2>Participant privacy notice</h2>
-<p><strong>Effective date:</strong> 20 September 2026 · <strong>Version:</strong> {{ privacy_notice_version }}</p>
+<p><strong>Effective date:</strong> 29 November 2026 · <strong>Version:</strong> {{ privacy_notice_version }}</p>
 <p>This notice explains how personal information is used to operate {{ site_full_title }}.</p>
 
 {% if staging_environment %}
@@ -53,6 +53,13 @@
 </ul>
 <p>We may also disclose information where required by law, or where reasonably necessary to establish, exercise or defend legal claims.</p>
 
+<h3>Connecting YouTube</h3>
+<p>This website uses YouTube API Services. Connecting YouTube is optional and uses Google identity and read-only YouTube access to show your channel and recent public or unlisted videos. We cannot upload, edit or delete your videos. See the <a href="https://policies.google.com/privacy">Google Privacy Policy</a> and <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>.</p>
+<p>We store your connected account and channel identifiers, granted permissions and encrypted access credentials. The video picker temporarily caches titles, thumbnail links, publication dates, durations and related metadata. Channel metadata is checked daily; cached metadata expires after 29 days if it has not been refreshed. Submitted evidence retains video identifiers, selected timestamps and your notes, with video links generated when needed.</p>
+<p>You can disconnect YouTube in account settings or revoke access through <a href="https://security.google.com/settings/security/permissions">Google Account permissions</a>. Disconnecting or requesting account closure removes the local YouTube connection and picker cache. If Google cannot complete revocation immediately, an encrypted token is retained solely for retrying that request and removed when it completes. A closure review or retention hold does not delay this local connection cleanup.</p>
+<p>Disconnecting does not withdraw evidence you have submitted or remove challenge results. Selected evidence links may be shared with reviewers and displayed with approved results; an unlisted video is accessible to anyone who has its link. Contact <a href="mailto:{{ site_privacy_email }}">{{ site_privacy_email }}</a> about removing submitted evidence or other account data.</p>
+<p>When a video is played through a YouTube embed, Google receives the request and may use its own cookies or similar technology. Our account-data export may include your connected-channel metadata. Copies you download remain under your control.</p>
+
 <h3>International processing</h3>
 <p>Some providers may process information outside the United Kingdom. Where UK data-protection law requires safeguards, we rely on an applicable UK adequacy regulation or contractual safeguards used by the provider, such as the UK International Data Transfer Agreement or the UK Addendum to approved standard contractual clauses. Contact us if you would like further information about the safeguard relevant to a particular provider.</p>
 
@@ -70,7 +77,7 @@
     <li>Challenge reports and results may be retained indefinitely after genuine anonymisation. Each retained run remains separate, its participant link is removed, and its public owner is displayed as {{ site_former_participant_label }}.</li>
     <li>Moderation notes and evidence are kept until two years after the relevant run, decision or account closure, unless an active dispute or legal obligation requires longer.</li>
     <li>Routine security and email-delivery logs are kept for up to 90 days, unless needed for an active investigation.</li>
-    <li>Backups are retained on a rolling 30-day schedule. Deleted personal information expires with those backups and is not intentionally restored to the live service.</li>
+    <li>Backups are retained on a rolling 30-day schedule. Backups are not used for normal service access. Recovery procedures remove restored YouTube connections, cached metadata and obsolete revocation jobs before the service is reopened; current deletion requests must also be reconciled. Participants reconnect YouTube after a recovery. Backup holds require separate review.</li>
     <li>Non-personal closure receipts containing only a random reference and timestamps may be kept indefinitely.</li>
 </ul>
 <p>{{ site_legal_name }} reviews this schedule at least annually and whenever the platform's purpose or processing changes. Development and test information may be deleted sooner.</p>

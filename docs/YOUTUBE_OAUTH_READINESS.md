@@ -50,7 +50,7 @@ This website uses YouTube API Services. See the
 [Google Privacy Policy](https://policies.google.com/privacy) and
 [YouTube Terms of Service](https://www.youtube.com/t/terms).
 
-Publication blocker: the retention and deletion paragraph must be completed after
+Historical publication blocker (superseded by the staging implementation at the end of this document): the retention and deletion paragraph must be completed after
 the implementation work below. Do not claim that disconnect deletes every copy,
 or apply the ordinary moderation-evidence retention period to API data. The
 current implementation does neither a complete API-data purge nor periodic
@@ -397,3 +397,35 @@ Final cutover drained and sealed both shutdown logs. No real consent was
 revoked. Live, production credentials and billing were untouched.
 
 Implementation reference: [Google OAuth token revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
+
+
+## YouTube closure and restore safeguards (29 November 2026)
+
+Account-closure requests now immediately disconnect YouTube and queue encrypted
+revocation work, even when account history needs review or is on hold. Direct
+participant deletion also queues revocation without a network call inside the
+delete transaction. Pending retry jobs no longer block account deletion and
+survive with their participant reference cleared. Rolled-back closures do not
+send revocation or leave queued jobs. Reconnect is blocked during pending closure.
+Eury is not part of the tests and must remain connected on staging.
+
+The new `sanitize_restored_youtube` command previews counts by default. In an
+isolated restored database only, `--apply --isolated-restore` additionally
+requires `YOUTUBE_RESTORE_SANITIZATION_ALLOWED=True` in restore-only settings.
+It removes all restored YouTube connections/cache and obsolete retry jobs, makes
+no Google requests and preserves submitted references/results. This prevents
+old credentials or revocation jobs from being reactivated after recovery.
+It is not an automatic reconciliation of newer deletion requests; follow the
+mandatory offline recovery checklist in `BACKUP_RESTORE_REHEARSAL.md` before
+reopening any restored service. Never run it on the active staging database.
+
+Privacy notice version 2026-11-29 describes API use, read-only access, metadata
+lifecycle, disconnection, closure, retry credentials, submitted references,
+unlisted evidence visibility, exports and Google's privacy/revocation/terms
+links. Closure confirmation explains the immediate YouTube disconnection.
+
+Validation: 65 isolated lifecycle/storage/retention/redaction tests passed.
+After adding closure POST acceptance, 23 focused lifecycle/privacy/closure tests
+passed. Restore tests cover preview, refusal without restore-only configuration,
+idempotent cleanup and no Google requests. No actual host restore or real
+Google revocation was performed. Live and Eury remain untouched.

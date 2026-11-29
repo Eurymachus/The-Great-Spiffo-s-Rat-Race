@@ -52,7 +52,7 @@ SITE_REGISTERED_OFFICE = os.environ.get(
 SITE_PRIVACY_EMAIL = os.environ.get(
     "SITE_PRIVACY_EMAIL", "support@tgsrr.com"
 )
-PRIVACY_NOTICE_VERSION = "2026-09-20"
+PRIVACY_NOTICE_VERSION = "2026-11-29"
 SITE_PUBLIC_URL = os.environ.get("SITE_PUBLIC_URL", "http://127.0.0.1:8000")
 SITE_MAINTENANCE_MODE = os.environ.get(
     "SITE_MAINTENANCE_MODE", "false"

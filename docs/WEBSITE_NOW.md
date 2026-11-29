@@ -1,5 +1,37 @@
 # Website: Current Focus
 
+## YouTube closure and restore safeguards (29 November 2026)
+
+Account-closure requests now immediately disconnect YouTube and queue encrypted
+revocation work, even when account history needs review or is on hold. Direct
+participant deletion also queues revocation without a network call inside the
+delete transaction. Pending retry jobs no longer block account deletion and
+survive with their participant reference cleared. Rolled-back closures do not
+send revocation or leave queued jobs. Reconnect is blocked during pending closure.
+Eury is not part of the tests and must remain connected on staging.
+
+The new `sanitize_restored_youtube` command previews counts by default. In an
+isolated restored database only, `--apply --isolated-restore` additionally
+requires `YOUTUBE_RESTORE_SANITIZATION_ALLOWED=True` in restore-only settings.
+It removes all restored YouTube connections/cache and obsolete retry jobs, makes
+no Google requests and preserves submitted references/results. This prevents
+old credentials or revocation jobs from being reactivated after recovery.
+It is not an automatic reconciliation of newer deletion requests; follow the
+mandatory offline recovery checklist in `BACKUP_RESTORE_REHEARSAL.md` before
+reopening any restored service. Never run it on the active staging database.
+
+Privacy notice version 2026-11-29 describes API use, read-only access, metadata
+lifecycle, disconnection, closure, retry credentials, submitted references,
+unlisted evidence visibility, exports and Google's privacy/revocation/terms
+links. Closure confirmation explains the immediate YouTube disconnection.
+
+Validation: 65 isolated lifecycle/storage/retention/redaction tests passed.
+After adding closure POST acceptance, 23 focused lifecycle/privacy/closure tests
+passed. Restore tests cover preview, refusal without restore-only configuration,
+idempotent cleanup and no Google requests. No actual host restore or real
+Google revocation was performed. Live and Eury remain untouched.
+
+
 ## YouTube lifecycle fixes deployed to staging (29 November 2026)
 
 User approved simulated Google testing instead of a disposable real account.

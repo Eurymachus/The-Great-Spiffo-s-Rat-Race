@@ -146,3 +146,83 @@ class YouTubeLifecycleTests(TestCase):
                                         next_attempt_at=timezone.now()+timedelta(hours=1))
         self.assertEqual(yt.maintain_youtube_accounts()["pending_revocations"], 1)
         request.assert_not_called()
+
+    @patch.object(yt, "_json_request")
+    def test_closure_request_cleanup_does_not_wait_for_history_review(self, request):
+        self.owner.retention_hold = True
+        self.owner.save(update_fields=("retention_hold",))
+        yt.disconnect_youtube_for_closure(self.owner)
+        self.assertFalse(StreamingAccount.objects.filter(pk=self.account.pk).exists())
+        self.assertEqual(YouTubeRevocation.objects.count(), 1)
+        request.assert_not_called()
+
+    @patch.object(yt, "_json_request")
+    def test_direct_account_deletion_queues_revocation_without_remote_side_effect(self, request):
+        self.owner.delete()
+        job = YouTubeRevocation.objects.get()
+        self.assertIsNone(job.participant_id)
+        self.assertEqual(decrypt_token(job.encrypted_token), "refresh")
+        request.assert_not_called()
+
+    def test_pending_revocation_does_not_block_account_deletion(self):
+        yt.disconnect_youtube_for_closure(self.owner)
+        self.owner.delete()
+        self.assertIsNone(YouTubeRevocation.objects.get().participant_id)
+
+    def test_rolled_back_closure_restores_connection_and_removes_job(self):
+        from django.db import transaction
+        try:
+            with transaction.atomic():
+                yt.disconnect_youtube_for_closure(self.owner)
+                raise ValueError("rollback")
+        except ValueError:
+            pass
+        self.assertTrue(StreamingAccount.objects.filter(pk=self.account.pk).exists())
+        self.assertFalse(YouTubeRevocation.objects.exists())
+
+    @patch.object(yt, "_json_request")
+    def test_restore_preview_guard_and_idempotent_cleanup(self, request):
+        from django.core.management import call_command, CommandError
+        from io import StringIO
+        yt.queue_youtube_revocation(self.account)
+        call_command("sanitize_restored_youtube", stdout=StringIO())
+        self.assertTrue(StreamingAccount.objects.filter(pk=self.account.pk).exists())
+        with self.assertRaises(CommandError):
+            call_command("sanitize_restored_youtube", apply=True, isolated_restore=True, stdout=StringIO())
+        with override_settings(YOUTUBE_RESTORE_SANITIZATION_ALLOWED=True):
+            for _ in range(2):
+                call_command("sanitize_restored_youtube", apply=True, isolated_restore=True, stdout=StringIO())
+        self.assertFalse(StreamingAccount.objects.filter(pk=self.account.pk).exists())
+        self.assertFalse(YouTubeRevocation.objects.exists())
+        request.assert_not_called()
+
+    def test_closure_post_disconnects_youtube_and_blocks_reconnect(self):
+        self.owner.set_password("Test-password-123!")
+        self.owner.save(update_fields=("password",))
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("registry:account_closure"),
+            {"current_password":"Test-password-123!", "confirm":True, "note":"Please close"})
+        self.assertEqual(response.status_code, 302)
+        self.owner.refresh_from_db()
+        self.assertIsNotNone(self.owner.deletion_requested_at)
+        self.assertFalse(StreamingAccount.objects.filter(pk=self.account.pk).exists())
+        self.assertEqual(YouTubeRevocation.objects.count(), 1)
+        with self.assertRaises(yt.YouTubeIntegrationError):
+            yt.begin_youtube_authorization(SimpleNamespace(user=self.owner))
+
+    @override_settings(YOUTUBE_RESTORE_SANITIZATION_ALLOWED=True)
+    def test_restore_cleanup_preserves_evidence_and_other_providers(self):
+        from django.core.management import call_command
+        from io import StringIO
+        from .models import LegacyRun, LegacyRunSubmission
+        run = LegacyRun.objects.create(source_key="restore-test", normalized_legacy_name="restored", legacy_participant_name="Restored")
+        evidence = LegacyRunSubmission.objects.create(run=run, source="participant", evidence_provider="youtube",
+            evidence_media_id="abcdefghijk", evidence_start_seconds=12, review_note="Preserve")
+        twitch = StreamingAccount.objects.create(participant=self.owner, provider="twitch",
+            provider_identity="other", channel_identity="other")
+        call_command("sanitize_restored_youtube", apply=True, isolated_restore=True, stdout=StringIO())
+        evidence.refresh_from_db()
+        self.assertEqual(evidence.evidence_media_id, "abcdefghijk")
+        self.assertEqual(evidence.evidence_start_seconds, 12)
+        self.assertEqual(evidence.review_note, "Preserve")
+        self.assertTrue(StreamingAccount.objects.filter(pk=twitch.pk).exists())

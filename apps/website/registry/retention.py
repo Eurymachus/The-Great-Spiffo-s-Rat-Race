@@ -48,7 +48,7 @@ def deletion_blockers(participant, *, reviewed_history=False):
         label = model._meta.label_lower
         if reviewed_history and (label, relation.field.name) in REVIEWABLE_RELATIONS:
             continue
-        if label in ACCOUNT_LOCAL_MODELS:
+        if label in ACCOUNT_LOCAL_MODELS or label == "registry.youtuberevocation":
             continue
         records = model._default_manager.using(participant._state.db).filter(
             **{relation.field.name: participant.pk}
@@ -70,6 +70,10 @@ def prepare_account_deletion(participant, using):
     """Called by pre_delete, including QuerySet.delete and cascade paths."""
     locked = Participant.objects.using(using).select_for_update().get(pk=participant.pk)
     ensure_account_deletable(locked)
+    from .youtube_integration import queue_youtube_revocation
+    for account in locked.streaming_accounts.select_for_update().filter(provider="youtube"):
+        # Collector already collected FK updates: create an independent job.
+        queue_youtube_revocation(account, retain_participant=False)
     for relation in Participant._meta.related_objects:
         if relation.related_model._meta.label_lower in SAVED_VIEW_MODELS:
             relation.related_model.objects.using(using).filter(owner=locked, shared=False).delete()

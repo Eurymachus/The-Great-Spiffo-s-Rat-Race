@@ -108,6 +108,8 @@ def _json_request(url, *, data=None, headers=None):
 
 def begin_youtube_authorization(request):
     from .models import YouTubeRevocation
+    if request.user.deletion_requested_at:
+        raise YouTubeIntegrationError("YouTube cannot be connected while account closure is pending.")
     if YouTubeRevocation.objects.filter(participant=request.user).exists():
         raise YouTubeIntegrationError("YouTube disconnection is still being completed. Please try again later.")
     credentials = _provider_credentials()
@@ -338,7 +340,9 @@ def _parse_youtube_datetime(value):
 
 def apply_youtube_credentials(account, token_data, identity, channel):
     from .models import Participant, StreamingAccount, YouTubeRevocation
-    Participant.objects.select_for_update().get(pk=account.participant_id)
+    owner = Participant.objects.select_for_update().get(pk=account.participant_id)
+    if owner.deletion_requested_at:
+        raise YouTubeIntegrationError("YouTube cannot be connected while account closure is pending.")
     if account.pk:
         current = StreamingAccount.objects.select_for_update().filter(pk=account.pk).first()
         if current:
@@ -364,14 +368,31 @@ def apply_youtube_credentials(account, token_data, identity, channel):
     account.save()
 
 
-def revoke_youtube_account(account):
+def queue_youtube_revocation(account, *, retain_participant=True):
     from .models import YouTubeRevocation
     encrypted = account.encrypted_refresh_token or account.encrypted_access_token
     if encrypted:
         job = YouTubeRevocation.objects.create(
-            participant=account.participant, encrypted_token=encrypted,
+            participant=account.participant if retain_participant else None, encrypted_token=encrypted,
         )
+        return job
+    return None
+
+
+def revoke_youtube_account(account):
+    job = queue_youtube_revocation(account)
+    if job:
         attempt_revocation(job)
+
+
+@transaction.atomic
+def disconnect_youtube_for_closure(participant):
+    from .models import Participant, StreamingAccount
+    Participant.objects.select_for_update().get(pk=participant.pk)
+    for account in StreamingAccount.objects.select_for_update().filter(participant=participant, provider="youtube"):
+        # The hourly worker sends this only after the closure request commits.
+        queue_youtube_revocation(account)
+        account.delete()
 
 
 def attempt_revocation(job):
