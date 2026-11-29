@@ -408,6 +408,10 @@ delete transaction. Pending retry jobs no longer block account deletion and
 survive with their participant reference cleared. Rolled-back closures do not
 send revocation or leave queued jobs. Reconnect is blocked during pending closure.
 Eury is not part of the tests and must remain connected on staging.
+Callback processing locks the participant and checks pending closure/revocation
+before exchanging an authorization code. Two regression tests cover an OAuth
+flow started before closure or disconnect. Final callback/lifecycle checks:
+23 tests passed locally on `061a1267`.
 
 The new `sanitize_restored_youtube` command previews counts by default. In an
 isolated restored database only, `--apply --isolated-restore` additionally
@@ -429,3 +433,14 @@ After adding closure POST acceptance, 23 focused lifecycle/privacy/closure tests
 passed. Restore tests cover preview, refusal without restore-only configuration,
 idempotent cleanup and no Google requests. No actual host restore or real
 Google revocation was performed. Live and Eury remain untouched.
+
+Staging deployment acceptance: `061a1267` deployed after verified rollback
+backup `backup-20261129T091752Z-392a3c25`. All 74 isolated tests passed on
+OSWALD. No migration was required. One web and one worker are ready; Eury
+remains connected with 20 cached videos, no pending revocations and RR2 off.
+Public privacy version 2026-11-29 and the closure warning were verified with
+read-only requests. Release switches and credentials were preserved. No hosted
+closure, disconnect, restore sanitizer or Google revocation was executed.
+Live and billing untouched. A new hosted restore rehearsal is still outstanding;
+operator reconciliation and Google production disclosures/demo remain open.
+
