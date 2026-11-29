@@ -944,7 +944,7 @@
 }
 .run-submission-header h2 { margin: .1rem 0 .35rem; }
 .run-submission-header p:last-child { max-width: 42rem; margin: 0; color: var(--theme-muted); }
-.run-submission-header .dashboard-header-action { flex: 0 0 auto; }
+.run-submission-header .dashboard-header-action { flex: 0 0 auto; align-self: flex-start; }
 .run-submission-card .stacked-form {
     display: grid;
     gap: 1rem;
