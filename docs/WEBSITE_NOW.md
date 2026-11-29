@@ -1,5 +1,17 @@
 # Website: Current Focus
 
+## Admin logo fix prepared, deployment blocked (29 November 2026)
+
+Owner confirmed live superuser creation and successful admin sign-in. The logo
+file is intact; construction intercepts its public media URL. Commit `33cc694f`
+adds `/admin/branding/logo/` behind the existing active-staff admin permission
+check, serving only the configured logo or favicon with private/no-store caching.
+Both admin logo locations use it. Four focused tests passed locally and on
+OSWALD. Owner approved deployment here, but automatic approval review rejected
+the live web/worker restart pending direct confirmation in the OSWALD chat.
+Live remains `cc16cf5`, construction on and public intake/RR2 off. Browser
+verification awaits deployment; staging unchanged.
+
 ## Live application deployed, owner bootstrap next (29 November 2026)
 
 Direct OSWALD approval unblocked execution. Live runs cc16cf5 with one web/worker

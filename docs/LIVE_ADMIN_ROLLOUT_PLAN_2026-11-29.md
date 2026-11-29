@@ -25,9 +25,11 @@ homepage text block; visible approved copy was preserved. Imported checksum:
 `ca19231d1db29cc74f9666f35b6fee5ef188140b89e3e9df05b4546bd04d53b0`.
 Original package remains retained as historical evidence.
 
-Next: owner runs interactive createsuperuser on OSWALD, entering their password
-only on the host. No prompt is currently open; live has zero accounts. Then
-verify owner login, configure/accept live providers, complete Steam Guard/game
+Owner has now created the superuser and confirmed successful live admin login.
+Admin logo repair `33cc694f` passed four focused tests locally and on OSWALD;
+deployment was blocked by automatic approval review requiring direct OSWALD
+authorization for the live restart. It is not deployed or browser-accepted yet.
+Next: deploy and verify that repair, configure/accept live providers, complete Steam Guard/game
 catalogue setup and establish recurring live backup/maintenance checks. Keep
 construction and public gates closed. Do not mark these remaining tasks complete
 from health readiness alone.
