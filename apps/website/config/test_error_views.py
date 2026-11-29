@@ -6,6 +6,36 @@ from django.urls import reverse
 from registry.models import Participant
 
 
+@override_settings(DEBUG=False, SITE_MAINTENANCE_MODE=False)
+class MissingPageTests(TestCase):
+    def setUp(self):
+        user = Participant.objects.create_user(
+            email="missing@example.test", nickname="MissingPageTester",
+            password="test-only", status="verified",
+        )
+        self.client.force_login(user)
+
+    def test_missing_routes_and_records_use_branded_404(self):
+        for path in (
+            "/participants/",
+            "/participants/00000000-0000-0000-0000-000000000000/",
+            "/missing-page",
+        ):
+            with self.subTest(path=path):
+                response = self.client.get(path, follow=True)
+                self.assertTemplateUsed(response, "404.html")
+                self.assertTemplateUsed(response, "registry/base.html")
+                self.assertContains(response, "Page not found", status_code=404)
+                self.assertContains(response, "Return to home", status_code=404)
+                self.assertEqual(response["Cache-Control"], "no-store")
+
+    @override_settings(SITE_MAINTENANCE_MODE=True)
+    def test_construction_still_hides_missing_public_pages(self):
+        response = self.client.get("/participants/")
+        self.assertEqual(response.status_code, 503)
+        self.assertTemplateUsed(response, "maintenance.html")
+
+
 @override_settings(DEBUG=False)
 class AdminPermissionPageTests(TestCase):
     def setUp(self):

@@ -22,6 +22,7 @@ from .media import persistent_media
 from .staging import robots_txt
 
 handler403 = "config.error_views.permission_denied"
+handler404 = "config.error_views.page_not_found"
 
 
 def admin_home(request):

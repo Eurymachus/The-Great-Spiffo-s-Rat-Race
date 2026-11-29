@@ -1,0 +1,10 @@
+{% extends "registry/base.html" %}
+{% block title_suffix %} | Page not found{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>Page not found</h2>
+  <p>We couldn't find that page. The link may be incorrect, or the page may have moved.</p>
+  <a class="dashboard-header-action journey-back-link" href="{% url 'registry:home' %}">Return to home</a>
+</section>
+{% endblock %}
+
