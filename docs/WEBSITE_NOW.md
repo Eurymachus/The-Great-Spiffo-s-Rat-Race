@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## Google domain verified and public copy prepared (29 November 2026)
+
+Owner-authorized Cloudflare root TXT addition succeeded. Google Search Console
+confirmed ownership of `tgsrr.com` for the production project account. Retain
+the verification record. Routing, mail, billing and website content were unchanged.
+`YOUTUBE_OAUTH_READINESS.md` now contains concrete homepage and YouTube privacy
+copy for review, branding values, and the outstanding policy/retention audit.
+Recommended next step: approve the copy and prepare it on staging before any
+separately authorized live publication. Construction and intake controls can remain
+in place while informational homepage/privacy content is made public.
+
 ## Production OAuth verification gaps (29 November 2026)
 
 Owner confirmed secure credential storage. Search Console has no properties

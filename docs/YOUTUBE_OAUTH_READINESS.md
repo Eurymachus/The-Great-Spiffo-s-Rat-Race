@@ -1,5 +1,72 @@
 # YouTube public OAuth readiness
 
+## Domain verification complete (29 November 2026)
+
+Added Google's verification TXT record at the `tgsrr.com` root in Cloudflare,
+DNS only, TTL Auto, after explicit owner approval. Search Console confirmed
+"Ownership verified" using Domain name provider for the production project
+account. Keep the TXT record to retain verification. Existing routing and mail
+records, billing and live website content were unchanged. This supersedes the
+earlier account inventory below.
+
+## Prepared public copy, not published
+
+Recommended minimum production change for review: retain the construction
+announcement, add the app description below to the homepage, and make the
+privacy notice reachable at `/privacy/` with a homepage link. This requires
+separate live deployment approval. It does not require opening registrations,
+submissions or RR2. Google makes the final verification decision.
+
+### Homepage description
+
+The Great Spiffo's Rat Race is an unofficial Project Zomboid community challenge
+operated by Sentinel Tech Ltd. The website supports participant accounts,
+challenge results and review of supporting evidence.
+
+Participants can optionally connect their YouTube channel to their Rat Race
+account. This lets them choose public or unlisted videos from their channel as
+challenge evidence. The connection uses read-only access and cannot upload,
+edit or delete YouTube videos. YouTube connection is optional and is separate
+from signing in to your Rat Race account.
+
+The website is being prepared for launch. Read our [privacy notice](/privacy/)
+for information about connected accounts and how we use participant data.
+
+### Proposed addition to the existing privacy notice
+
+#### Connecting YouTube
+
+If you choose Connect YouTube, we use Google to identify your connected account
+and YouTube channel. We request OpenID identity and read-only YouTube access to
+retrieve channel information and recent video metadata, so you can choose
+public or unlisted videos as challenge evidence. We store channel identifiers,
+video identifiers and links, titles, thumbnail links, publication times,
+durations and related metadata. Access and refresh credentials are encrypted
+in storage. We do not request permission to upload, edit or delete your videos.
+
+You can disconnect YouTube from your account settings or remove the app's access
+through your Google Account. Disconnecting does not automatically erase evidence
+already submitted for review; the retention and account-data request sections
+of this notice explain how to request removal and which records may be retained.
+
+Use this alongside the existing controller/contact, hosting/sharing, security,
+retention and rights sections, not as a replacement for the full notice. Before
+publishing, audit YouTube-specific retention, refresh, revocation and deletion
+requirements against the implementation. Do not attest to policy compliance
+solely because this wording has been prepared. Review unlisted evidence visibility
+so the notice accurately explains when selected links become visible to others.
+
+### Branding values ready for application
+
+- App name: `The Great Spiffo's Rat Race`.
+- Homepage: `https://tgsrr.com/`, after the description above is publicly served.
+- Privacy: `https://tgsrr.com/privacy/`, after the full notice is publicly served.
+- Authorised domain: `tgsrr.com`, now verified in Search Console.
+- Support and developer contacts: retain the configured addresses.
+- Logo: use the existing approved rat artwork, without redesigning it.
+- Keep Testing until the verification submission is ready. No branding publication,
+  credential installation or live deployment is included in this draft.
+
 ## Readiness check on 29 November 2026
 
 - Owner confirmed the production credentials are securely saved. Do not replace
@@ -92,7 +159,7 @@ OAuth onboarding and policy acceptance are complete. The app name is
 Production homepage and privacy links must describe the actual application and
 be publicly accessible. The live construction page is not evidence that these
 requirements are met. Verify domain ownership in Search Console with an Owner
-or Editor of the production Cloud project. The account check above found no property.
+or Editor of the production Cloud project. Domain ownership is now verified as above.
 The configured production callback uses `https://tgsrr.com` and the current
 application route `/account/streaming/youtube/callback/`.
 
