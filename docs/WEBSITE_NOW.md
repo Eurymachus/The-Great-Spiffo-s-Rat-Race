@@ -16,10 +16,21 @@ Migration: administration 0004, five false-default fields. Existing public
 switches are preserved. Local acceptance covers independent overrides, active
 superuser requirement, anonymous/member/staff blocking, immediate disable,
 navigation and managed pages, and simulated Google callback access without a
-token exchange. Eury's connection is not used in tests. Staging deployment
-receipt will follow; live remains untouched.
+token exchange. Eury's connection is not used in tests.
+
+Deployed `e5cbb500` to OSWALD staging after verified backup
+`backup-20261129T120444Z-45b13fd4`. Migration 0004 applied; all 80 isolated
+tests passed on the host. Read-only admin rendering confirmed five unchecked
+preview fields for an active superuser and no view/edit access for regular staff.
+All existing public values were preserved, including RR2 off. One web and one
+worker are ready; Eury remains connected with 20 cached videos. No real OAuth
+exchange or revocation was exercised. Live and billing untouched.
 
 ## Next: verify closed-site admin access on staging (29 November 2026)
+
+Historical plan, now implemented and covered by the isolated access tests and
+staging deployment receipt above. Actual production consent recording remains
+part of the separately authorized admin-first rollout.
 
 Owner agreed to record Google's production consent/picker demonstration during
 the admin-first live rollout, not in an additional demo environment. See

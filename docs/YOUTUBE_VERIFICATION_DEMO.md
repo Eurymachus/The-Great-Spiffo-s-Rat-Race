@@ -85,11 +85,13 @@ callback. No separate demo environment is needed, and staging credentials stay
 separate. Public construction, registration, submission and RR2 gates remain
 closed while the authorized admin previews the participant flow and picker.
 
-This admin preview is not yet verified. Next, inspect and test construction-mode
-access, the OAuth callback and the separate RR2 picker gate on staging. Prove
-the required admin access and continued anonymous/ordinary-participant blocking
-before relying on it for rollout. Preserve Eury's connection; simulated callback
-responses can establish access behavior without revoking or replacing it.
+Per-feature admin preview is now implemented with false-default database flags.
+An active signed-in superuser needs Construction's Allow admin preview flag and
+RR2's separate flag to reach the picker while both public gates remain closed.
+Isolated tests verify that flow, public blocking and callback validation without
+a Google token exchange. This is access-policy evidence, not a completed real
+production consent recording. Preserve Eury's staging connection and verify the
+deployed setup during the separately approved admin-first rollout.
 
 Public homepage/privacy publication, logo upload, full recording and actual
 verification submission remain outstanding. No verification readiness claim
