@@ -21,6 +21,8 @@ from . import health
 from .media import persistent_media
 from .staging import robots_txt
 
+handler400 = "config.error_views.bad_request"
+handler500 = "config.error_views.server_error"
 handler403 = "config.error_views.permission_denied"
 handler404 = "config.error_views.page_not_found"
 

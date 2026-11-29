@@ -64,3 +64,63 @@ class AdminPermissionPageTests(TestCase):
         self.client.logout()
         response = self.client.get(reverse("admin:registry_participant_changelist"))
         self.assertEqual(response.status_code, 302)
+
+
+# Isolated routes exercise Django's actual exception dispatch without exposing
+# deliberate failures on the deployed website.
+from django.core.exceptions import PermissionDenied, SuspiciousOperation
+from django.http import HttpResponse
+from django.test import Client, SimpleTestCase
+from django.urls import path
+from config.urls import handler400, handler403, handler404, handler500
+
+
+def denied(request):
+    raise PermissionDenied("private diagnostic")
+
+
+def broken(request):
+    raise RuntimeError("private diagnostic")
+
+
+def malformed(request):
+    raise SuspiciousOperation("private diagnostic")
+
+
+def form_target(request):
+    return HttpResponse("ok")
+
+
+urlpatterns = [path("denied/", denied), path("broken/", broken),
+               path("malformed/", malformed), path("form/", form_target)]
+
+
+@override_settings(DEBUG=False, SITE_MAINTENANCE_MODE=False)
+class OtherErrorPageTests(TestCase):
+    def test_public_permission_and_csrf_pages(self):
+        from config.error_views import permission_denied
+        from django.test import RequestFactory
+        from django.contrib.auth.models import AnonymousUser
+        request = RequestFactory().get("/private/")
+        request.user = AnonymousUser()
+        response = permission_denied(request, PermissionDenied("private diagnostic"))
+        self.assertContains(response, "Access denied", status_code=403)
+        self.assertNotContains(response, "private diagnostic", status_code=403)
+        response = Client(enforce_csrf_checks=True).post("/account/login/", {})
+        self.assertContains(response, "Please refresh and try again", status_code=403)
+        self.assertEqual(response["Cache-Control"], "no-store")
+
+
+@override_settings(DEBUG=False, ROOT_URLCONF=__name__, MIDDLEWARE=[])
+class StandaloneErrorPageTests(SimpleTestCase):
+    def test_server_and_bad_request_handlers_need_no_database(self):
+        client = Client(raise_request_exception=False)
+        for url, status, title in (("/broken/", 500, "Something went wrong"),
+                                   ("/malformed/", 400, "Request not understood")):
+            with self.subTest(status=status):
+                response = client.get(url)
+                self.assertContains(response, title, status_code=status)
+                self.assertContains(response, "Return to home", status_code=status)
+                self.assertContains(response, "The Great Spiffo", status_code=status)
+                self.assertNotContains(response, "private diagnostic", status_code=status)
+                self.assertEqual(response["Cache-Control"], "no-store")

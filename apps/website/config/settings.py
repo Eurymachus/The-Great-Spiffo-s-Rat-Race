@@ -337,3 +337,5 @@ PZ_DECOMPILATION_TIMEOUT_SECONDS = int(
 
 # Separate from participant token encryption. First key writes, remaining keys decrypt.
 PROVIDER_CONFIG_ENCRYPTION_KEYS = os.environ.get('PROVIDER_CONFIG_ENCRYPTION_KEYS', '')
+
+CSRF_FAILURE_VIEW = "config.error_views.csrf_failure"

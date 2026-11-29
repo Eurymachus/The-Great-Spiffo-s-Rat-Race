@@ -1,0 +1,9 @@
+{% extends "registry/base.html" %}
+{% block title_suffix %} | {{ error_title }}{% endblock %}
+{% block content %}
+<section class="card">
+  <h2>{{ error_title }}</h2>
+  <p>{{ error_message }}</p>
+  <a class="dashboard-header-action journey-back-link" href="{% url 'registry:home' %}">Return to home</a>
+</section>
+{% endblock %}
