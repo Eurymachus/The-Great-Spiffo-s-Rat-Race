@@ -20,14 +20,15 @@ function Get-RatRaceDeploymentProcessRoots {
     )
 
     $installationPath = [IO.Path]::GetFullPath($InstallationRoot).TrimEnd('\')
-    $pathPattern = [regex]::Escape($installationPath)
+    # Require a path token and a child-directory boundary, not a prefix sibling.
+    $pathPattern = '(?:^|[\s"''])' + [regex]::Escape($installationPath + '\')
     $processPattern = if ($Process -eq "Any") {
         "-Process\s+(Web|Worker)(?:\s|$)"
     } else {
         "-Process\s+$Process(?:\s|$)"
     }
     $pythonPattern = if ($PythonExecutable) {
-        [regex]::Escape([IO.Path]::GetFullPath($PythonExecutable))
+        '(?:^|[\s"''])' + [regex]::Escape([IO.Path]::GetFullPath($PythonExecutable)) + '(?=[\s"'']|$)'
     } else {
         "(?!)"
     }

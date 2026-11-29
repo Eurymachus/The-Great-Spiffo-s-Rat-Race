@@ -54,3 +54,33 @@ foreach ($scriptName in @('Install-RatRaceStagingStartup.ps1','New-RatRaceStagin
         throw "Incorrect staging root in $scriptName"
     }
 }
+
+# Both directions must isolate sibling installations, including orphan runtimes.
+$isolationProcesses = @(
+    [pscustomobject]@{ ProcessId=100; ParentProcessId=1; CommandLine='powershell -File "G:\RatRace\Start-RatRaceScheduledProcess.ps1" -Process Web' }
+    [pscustomobject]@{ ProcessId=101; ParentProcessId=100; CommandLine='python -m uvicorn config.asgi:application' }
+    [pscustomobject]@{ ProcessId=110; ParentProcessId=1; CommandLine='G:\RatRace\venv\Scripts\python.exe manage.py run_reference_update_worker' }
+    [pscustomobject]@{ ProcessId=200; ParentProcessId=1; CommandLine='powershell -File "G:\RatRace_Staging\Start-RatRaceScheduledProcess.ps1" -Process Web' }
+    [pscustomobject]@{ ProcessId=201; ParentProcessId=200; CommandLine='python -m uvicorn config.asgi:application' }
+    [pscustomobject]@{ ProcessId=210; ParentProcessId=1; CommandLine='"G:\RatRace_Staging\venv\Scripts\python.exe" manage.py run_reference_update_worker' }
+    [pscustomobject]@{ ProcessId=300; ParentProcessId=1; CommandLine='powershell -File G:\RatRace_Other\Start-RatRaceProcess.ps1 -Process Web' }
+    [pscustomobject]@{ ProcessId=310; ParentProcessId=1; CommandLine='"G:\RatRace\venv\Scripts\python.exe.other" manage.py run_reference_update_worker' }
+    [pscustomobject]@{ ProcessId=320; ParentProcessId=1; CommandLine='powershell -File X:\copy\G:\RatRace\Start-RatRaceProcess.ps1 -Process Web' }
+    [pscustomobject]@{ ProcessId=330; ParentProcessId=1; CommandLine=$null }
+)
+foreach ($case in @(
+    @{Root='g:\ratrace\'; Web=100; Worker=110; Child=101},
+    @{Root='G:\RatRace_Staging'; Web=200; Worker=210; Child=201}
+)) {
+    $python = Join-Path $case.Root 'venv\Scripts\python.exe'
+    foreach ($kind in 'Web','Worker','Any') {
+        $selected = @(Get-RatRaceDeploymentProcessRoots -Processes $isolationProcesses -InstallationRoot $case.Root -PythonExecutable $python -Process $kind)
+        $expected = if ($kind -eq 'Any') { @($case.Web,$case.Worker) } else { @($case[$kind]) }
+        Assert-Equal ($expected -join ',') (($selected.ProcessId | Sort-Object) -join ',') "Exact $kind roots for $($case.Root)"
+    }
+    $tree = @(Get-RatRaceProcessTreeIds -Processes $isolationProcesses -RootProcessIds @($case.Web,$case.Worker))
+    Assert-Equal ((@($case.Web,$case.Child,$case.Worker) | Sort-Object) -join ',') (($tree | Sort-Object) -join ',') 'Only selected descendants belong to the stop tree.'
+    $others = @($isolationProcesses | Where-Object { $_.ProcessId -notin @($case.Web,$case.Child,$case.Worker) })
+    Assert-RatRaceDeploymentStopped -Processes $others -InstallationRoot $case.Root -PythonExecutable $python
+}
+Write-Output 'Bidirectional live/staging process isolation tests passed.'
