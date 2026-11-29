@@ -1,5 +1,18 @@
 # Admin-first live preflight and rollout plan
 
+## Live Twitch application authentication, 29 November 2026
+
+The owner saved encrypted Twitch provider record 4. Offline validation passed
+and confirmed the intended non-staging client and exact callback
+`https://tgsrr.com/account/streaming/twitch/callback/`. Twitch issued an app
+token (HTTP 200), and its validation endpoint returned HTTP 200 with the expected
+client ID. Browser consent, callback and account linking remain pending. With
+separate approval, temporarily enable Construction admin preview and use
+Connect for Twitch in the signed-in live superuser's Account Settings. The
+callback saves an account link, so use an approved test identity. Restore the
+preview afterward. Construction stayed on. Public intake, RR2, publishing and
+all previews stayed off. Staging was untouched.
+
 ## Live OpenAI moderation adapter accepted, 29 November 2026
 
 The owner saved encrypted OpenAI moderation record 3 in live admin and reported

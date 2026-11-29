@@ -10,8 +10,9 @@ publishing and all admin previews are off.
 
 The owner saved a restricted live OpenAI moderation key in encrypted storage.
 Offline validation passed, and the deployed adapter approved a synthetic image
-after HTTP 200 from OpenAI. The avatar upload UI remains untested. Twitch,
-Discord, YouTube and Steam Web API still need live setup. See the
+after HTTP 200 from OpenAI. The avatar upload UI remains untested. Twitch
+app authentication passed. Browser OAuth acceptance is next. Discord, YouTube
+and Steam Web API still need live setup. See the
 [live rollout record](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md).
 
 ## Admin logo deployed and accepted (29 November 2026)
