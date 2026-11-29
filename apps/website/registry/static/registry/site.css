@@ -2690,7 +2690,8 @@ button:hover { background: var(--theme-accent-hover); }
   cursor: pointer;
 }
 .streaming-disconnect:hover { background: rgba(158, 75, 80, .18); }
-.submission-evidence-times { display: grid; gap: 1rem; grid-template-columns: 1fr 1fr; }
+.submission-evidence-times { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 15rem)) minmax(0, 1fr); }
+.submission-evidence-times input[type="number"] { width: 180px; max-width: 100%; box-sizing: border-box; }
 .submission-native-media-field { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .submission-media-list {
     display: grid;
