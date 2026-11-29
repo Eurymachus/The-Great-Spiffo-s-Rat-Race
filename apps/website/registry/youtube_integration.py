@@ -8,10 +8,11 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.db import transaction
 from django.utils import timezone
 
-from .streaming import decrypt_token, encrypt_token
+from .streaming import decrypt_token, encrypt_token, TwitchIntegrationError
 
 
 logger = logging.getLogger(__name__)
@@ -32,9 +33,10 @@ YOUTUBE_SCOPES = (
 
 
 class YouTubeIntegrationError(Exception):
-    def __init__(self, message, status=None):
+    def __init__(self, message, status=None, reason=""):
         super().__init__(message)
         self.status = status
+        self.reason = reason
 
 
 def youtube_is_configured():
@@ -67,7 +69,9 @@ def _json_request(url, *, data=None, headers=None):
         error_reason = ""
         try:
             error_payload = json.loads(exc.read().decode("utf-8"))
-            error_details = error_payload.get("error", {}).get("errors", [])
+            error = error_payload.get("error", {})
+            error_reason = error if isinstance(error, str) else ""
+            error_details = error.get("errors", []) if isinstance(error, dict) else []
             if error_details:
                 error_reason = error_details[0].get("reason", "")
         except (AttributeError, UnicodeDecodeError, ValueError):
@@ -94,6 +98,7 @@ def _json_request(url, *, data=None, headers=None):
         raise YouTubeIntegrationError(
             message,
             status=exc.code,
+            reason=error_reason,
         ) from exc
     except (URLError, TimeoutError, ValueError) as exc:
         raise YouTubeIntegrationError(
@@ -102,6 +107,9 @@ def _json_request(url, *, data=None, headers=None):
 
 
 def begin_youtube_authorization(request):
+    from .models import YouTubeRevocation
+    if YouTubeRevocation.objects.filter(participant=request.user).exists():
+        raise YouTubeIntegrationError("YouTube disconnection is still being completed. Please try again later.")
     credentials = _provider_credentials()
     if not youtube_is_configured():
         raise YouTubeIntegrationError("YouTube connection is not configured.")
@@ -182,7 +190,7 @@ def refresh_youtube_token(account):
     credentials = _provider_credentials(required=True)
     refresh_token = decrypt_token(account.encrypted_refresh_token)
     if not refresh_token:
-        raise YouTubeIntegrationError("Reconnect YouTube to renew access.", status=401)
+        raise YouTubeIntegrationError("Reconnect YouTube to renew access.", status=401, reason="invalid_grant")
     token_data = _json_request(
         YOUTUBE_TOKEN_URL,
         data={
@@ -240,7 +248,7 @@ def _youtube_duration_seconds(value):
     return total or None
 
 
-def refresh_youtube_media(account):
+def _refresh_youtube_media(account):
     from .models import StreamingMedia
 
     expire_youtube_picker_cache()
@@ -248,9 +256,11 @@ def refresh_youtube_media(account):
     channel_response = _youtube_api(
         YOUTUBE_CHANNELS_URL,
         token,
-        {"part": "contentDetails", "id": account.channel_identity, "maxResults": 1},
+        {"part": "snippet,contentDetails", "id": account.channel_identity, "maxResults": 1},
     )
     channels = channel_response.get("items") or []
+    if channels and channels[0].get("snippet", {}).get("title"):
+        save_channel_metadata(account, channels[0])
     uploads_id = (
         channels[0].get("contentDetails", {}).get("relatedPlaylists", {}).get("uploads")
         if channels
@@ -327,18 +337,20 @@ def _parse_youtube_datetime(value):
 
 
 def apply_youtube_credentials(account, token_data, identity, channel):
+    from .models import Participant, StreamingAccount, YouTubeRevocation
+    Participant.objects.select_for_update().get(pk=account.participant_id)
+    if account.pk:
+        current = StreamingAccount.objects.select_for_update().filter(pk=account.pk).first()
+        if current:
+            account.encrypted_refresh_token = current.encrypted_refresh_token
+    if YouTubeRevocation.objects.filter(participant=account.participant).exists():
+        raise YouTubeIntegrationError("YouTube disconnection is still being completed. Please try again later.")
     account.provider_identity = identity["sub"]
     account.channel_identity = channel["id"]
     account.display_name = channel["snippet"]["title"]
     account.channel_url = f"https://www.youtube.com/channel/{channel['id']}"
     account.granted_scopes = str(token_data.get("scope", "")).split()
-    account.provider_metadata = {
-        "google_identity": {
-            "sub": identity["sub"],
-            "email": identity.get("email", ""),
-        },
-        "channel": channel,
-    }
+    account.provider_metadata = {"channel": channel}
     account.encrypted_access_token = encrypt_token(token_data["access_token"])
     refresh_token = token_data.get("refresh_token")
     if refresh_token:
@@ -353,14 +365,127 @@ def apply_youtube_credentials(account, token_data, identity, channel):
 
 
 def revoke_youtube_account(account):
-    token = decrypt_token(
-        account.encrypted_refresh_token or account.encrypted_access_token
-    )
-    if token and youtube_is_configured():
+    from .models import YouTubeRevocation
+    encrypted = account.encrypted_refresh_token or account.encrypted_access_token
+    if encrypted:
+        job = YouTubeRevocation.objects.create(
+            participant=account.participant, encrypted_token=encrypted,
+        )
+        attempt_revocation(job)
+
+
+def attempt_revocation(job):
+    try:
+        _json_request(YOUTUBE_REVOKE_URL, data={"token": decrypt_token(job.encrypted_token)})
+    except (YouTubeIntegrationError, TwitchIntegrationError, ImproperlyConfigured) as exc:
+        if getattr(exc, "reason", "") == "invalid_token":
+            job.delete()
+            return
+        job.attempts += 1
+        job.last_status = getattr(exc, "status", None)
+        job.next_attempt_at = timezone.now() + timedelta(minutes=min(60, 2 ** min(job.attempts, 6)))
+        job.save(update_fields=("attempts", "last_status", "next_attempt_at"))
+        logger.warning("YouTube revocation pending: job=%s attempt=%s status=%s", job.pk, job.attempts, job.last_status)
+        return
+    job.delete()
+
+
+def clear_channel_metadata(account):
+    account.display_name = "YouTube"
+    account.channel_url = ""
+    account.provider_metadata = {}
+    account.refreshed_at = None
+    account.save(update_fields=("display_name", "channel_url", "provider_metadata", "refreshed_at"))
+    account.media.all().delete()
+
+
+def invalidate_youtube_consent(account):
+    from .models import Participant
+    clear_channel_metadata(account)
+    account.status = account.Status.RECONNECT_REQUIRED
+    account.encrypted_access_token = ""
+    account.encrypted_refresh_token = ""
+    account.token_expires_at = None
+    account.token_validated_at = None
+    account.granted_scopes = []
+    account.save(update_fields=("status", "encrypted_access_token", "encrypted_refresh_token",
+                                "token_expires_at", "token_validated_at", "granted_scopes"))
+    Participant.objects.filter(primary_streaming_account=account).update(primary_streaming_account=None)
+
+
+def save_channel_metadata(account, channel):
+    if channel.get("id") != account.channel_identity or not channel.get("snippet", {}).get("title"):
+        raise YouTubeIntegrationError("YouTube returned an unexpected channel identity.")
+    account.display_name = channel["snippet"]["title"]
+    account.channel_url = f"https://www.youtube.com/channel/{account.channel_identity}"
+    account.provider_metadata = {"channel": channel}
+    account.refreshed_at = timezone.now()
+    account.save(update_fields=("display_name", "channel_url", "provider_metadata", "refreshed_at"))
+
+
+def handle_consent_error(account, exc):
+    # An expired access token or client configuration error alone is not revoked consent.
+    if exc.reason == "invalid_grant":
+        invalidate_youtube_consent(account)
+
+
+def refresh_youtube_media(account):
+    from .models import StreamingAccount
+    with transaction.atomic():
+        current = StreamingAccount.objects.select_for_update().get(pk=account.pk)
+        if current.status != current.Status.CONNECTED:
+            raise YouTubeIntegrationError("Reconnect YouTube to restore access.")
         try:
-            _json_request(YOUTUBE_REVOKE_URL, data={"token": token})
-        except YouTubeIntegrationError:
-            pass
+            try:
+                return _refresh_youtube_media(current)
+            except YouTubeIntegrationError as exc:
+                if exc.status != 401 or exc.reason == "invalid_client":
+                    raise
+                refresh_youtube_token(current)
+                return _refresh_youtube_media(current)
+        except YouTubeIntegrationError as exc:
+            handle_consent_error(current, exc)
+            error = exc
+    # Raise outside the transaction so cleanup is committed.
+    raise error
+
+
+def maintain_youtube_accounts():
+    from django.db.models import Q
+    from .models import StreamingAccount, YouTubeRevocation
+    now = timezone.now()
+    counts = {"checked": 0, "failed": 0, "expired": 0, "pending_revocations": 0}
+    for pk in YouTubeRevocation.objects.filter(next_attempt_at__lte=now).values_list("pk", flat=True)[:50]:
+        with transaction.atomic():
+            job = YouTubeRevocation.objects.select_for_update().filter(pk=pk, next_attempt_at__lte=now).first()
+            if job:
+                attempt_revocation(job)
+    due = StreamingAccount.objects.filter(provider="youtube").filter(
+        Q(refreshed_at__isnull=True) | Q(refreshed_at__lte=now-timedelta(days=1)) |
+        Q(token_validated_at__isnull=True) | Q(token_validated_at__lte=now-timedelta(days=1))
+    )
+    for pk in due.values_list("pk", flat=True).iterator():
+        with transaction.atomic():
+            account = StreamingAccount.objects.select_for_update().filter(pk=pk).first()
+            if not account:
+                continue
+            if not account.refreshed_at or account.refreshed_at <= now-YOUTUBE_PICKER_CACHE_AGE:
+                clear_channel_metadata(account)
+                counts["expired"] += 1
+            if account.status != account.Status.CONNECTED:
+                continue
+            try:
+                token = refresh_youtube_token(account)
+                channel = fetch_youtube_channel(token)
+                save_channel_metadata(account, channel)
+                counts["checked"] += 1
+            except (YouTubeIntegrationError, TwitchIntegrationError, ImproperlyConfigured) as exc:
+                if isinstance(exc, YouTubeIntegrationError):
+                    handle_consent_error(account, exc)
+                counts["failed"] += 1
+                logger.warning("YouTube maintenance failed: status=%s reason=%s", getattr(exc, "status", None), getattr(exc, "reason", "") or "unknown")
+    counts["pending_revocations"] = YouTubeRevocation.objects.count()
+    return counts
 
 
 def _provider_credentials(required=False):

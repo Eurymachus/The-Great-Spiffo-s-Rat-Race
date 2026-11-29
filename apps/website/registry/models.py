@@ -1,3 +1,4 @@
+from django.utils import timezone
 from .evidence_storage import MinimalEvidenceMixin
 import uuid
 
@@ -221,6 +222,16 @@ class StreamingAccount(models.Model):
 
     def __str__(self):
         return f"{self.participant}: {self.get_provider_display()}"
+
+
+class YouTubeRevocation(models.Model):
+    """Encrypted retry outbox, independent of the deleted channel/cache."""
+    participant = models.ForeignKey(Participant, null=True, on_delete=models.SET_NULL)
+    encrypted_token = models.TextField(editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    next_attempt_at = models.DateTimeField(default=timezone.now, db_index=True)
+    attempts = models.PositiveIntegerField(default=0)
+    last_status = models.PositiveIntegerField(null=True)
 
 
 class StreamingMedia(models.Model):

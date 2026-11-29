@@ -1,5 +1,39 @@
 # Website: Current Focus
 
+## YouTube lifecycle fixes prepared (29 November 2026)
+
+User approved simulated Google testing instead of a disposable real account.
+Do not disconnect Eury. The worker now checks connected accounts daily (on its
+hourly lifecycle tick), refreshing tokens and actual channel metadata separately.
+At 29 days stale channel snapshots, display names/URLs and picker cache are
+cleared even if Google is unavailable. Submitted IDs, timestamps, participant
+notes and review/run outcomes are unchanged. Connection identifiers remain for
+reconnection; they are not picker metadata.
+
+Definitive invalid_grant removes credentials, scopes and cached metadata and
+requires reconnection. Access-token HTTP 401 gets one refresh/retry; client
+configuration errors, quota errors and outages do not imply revoked consent.
+Disconnect removes local channel/cache data immediately. Remote failures retain
+only an encrypted revocation token plus retry bookkeeping in a durable outbox.
+Successful or already-invalid-token revocation deletes that record. Pending
+retries block reconnect for that participant, preventing a later retry from
+revoking a newly connected grant. Outbox retries run hourly, up to 50 per tick;
+failures and pending counts appear in worker logs. Account deletion preserves
+queued revocations through a nullable participant reference.
+
+Migration: registry.0002_youtube_revocation_outbox. No hosted disconnect or
+synthetic failure injection is needed for deployment. Simulations cover expired
+consent, temporary failure, channel rename, stale inactive metadata, remote
+retry, already-invalid token, reconnect blocking and access-token refresh.
+Validation: 99 focused tests passed with one PostgreSQL-only skip; after adding
+three further lifecycle cases, all 24 lifecycle/storage tests passed. Isolated
+migration drift check reported no changes. Real Google revocation remains
+untested by owner choice. Backup/export deletion policies and final public
+OAuth disclosures/verification remain separate launch work.
+
+Prepared for staging only. Live, production credentials and billing untouched.
+
+
 ## YouTube picker accepted; remaining lifecycle checks (29 November 2026)
 
 Owner tested staging as Eury with the Eurymachus YouTube channel. Refresh

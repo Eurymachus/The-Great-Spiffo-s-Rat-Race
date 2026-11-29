@@ -1907,17 +1907,15 @@ def disconnect_twitch(request):
 @login_required
 @require_http_methods(["POST"])
 def disconnect_youtube(request):
-    account = get_object_or_404(
-        StreamingAccount,
-        participant=request.user,
-        provider=StreamingAccount.Provider.YOUTUBE,
-    )
-    try:
+    with transaction.atomic():
+        Participant.objects.select_for_update().get(pk=request.user.pk)
+        account = get_object_or_404(
+            StreamingAccount.objects.select_for_update(),
+            participant=request.user,
+            provider=StreamingAccount.Provider.YOUTUBE,
+        )
         revoke_youtube_account(account)
-    except YouTubeIntegrationError:
-        return _connection_error(request, "YouTube was not disconnected",
-                                 "YouTube connection configuration is unavailable. Please try again later.")
-    account.delete()
+        account.delete()
     notify(
         request.user,
         title="YouTube disconnected",
@@ -2050,7 +2048,7 @@ def refresh_streaming_media_view(request):
             video_count, clip_count = refresh_youtube_media(account)
             label = "YouTube"
     except (ImproperlyConfigured, TwitchIntegrationError, YouTubeIntegrationError) as exc:
-        if getattr(exc, "status", None) == 401:
+        if provider == StreamingAccount.Provider.TWITCH and getattr(exc, "status", None) == 401:
             account.status = StreamingAccount.Status.RECONNECT_REQUIRED
             account.save(update_fields=("status",))
             Participant.objects.filter(

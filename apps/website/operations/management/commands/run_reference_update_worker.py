@@ -128,9 +128,10 @@ class Command(BaseCommand):
         try:
             while not stop_requested():
                 if time.monotonic() >= next_picker_expiry:
-                    from registry.youtube_integration import expire_youtube_picker_cache
+                    from registry.youtube_integration import expire_youtube_picker_cache, maintain_youtube_accounts
                     expired = expire_youtube_picker_cache()
                     self.stdout.write(f"YouTube picker cache: expired {expired} records.")
+                    self.stdout.write(f"YouTube lifecycle: {maintain_youtube_accounts()}")
                     next_picker_expiry = time.monotonic() + 3600
                 job = claim_next_reference_update()
                 if job:
