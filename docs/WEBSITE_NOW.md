@@ -1,5 +1,18 @@
 # Website: Current Focus
 
+## Branded error responses (29 November 2026)
+
+Deployed `4c81ccf7` to staging. Public 403 and CSRF rejection pages use the site
+layout, safe explanatory copy and Return to home. Existing admin permission
+layout is preserved. HTTP 400 and 500 use a standalone construction-style brand
+shell without request context processors or database-backed navigation. Status
+codes are retained, responses are no-store and exception details are not shown.
+Six tests passed locally and on the staging host. Deployed handlers were rendered
+without deliberately failing the public service; 400 and 500 also passed with
+database access blocked. Anonymous construction remains HTTP 503. Initial drain
+timeout recovered, retry succeeded; one web and one worker ready. Release flags
+and provider connections preserved. Live untouched.
+
 ## Branded missing pages (29 November 2026)
 
 Deployed `ee115bbd` to staging. Missing pages now retain the site layout and
