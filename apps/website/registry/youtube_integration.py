@@ -430,8 +430,9 @@ def handle_consent_error(account, exc):
 
 
 def refresh_youtube_media(account):
-    from .models import StreamingAccount
+    from .models import Participant, StreamingAccount
     with transaction.atomic():
+        Participant.objects.select_for_update().get(pk=account.participant_id)
         current = StreamingAccount.objects.select_for_update().get(pk=account.pk)
         if current.status != current.Status.CONNECTED:
             raise YouTubeIntegrationError("Reconnect YouTube to restore access.")
@@ -452,7 +453,7 @@ def refresh_youtube_media(account):
 
 def maintain_youtube_accounts():
     from django.db.models import Q
-    from .models import StreamingAccount, YouTubeRevocation
+    from .models import Participant, StreamingAccount, YouTubeRevocation
     now = timezone.now()
     counts = {"checked": 0, "failed": 0, "expired": 0, "pending_revocations": 0}
     for pk in YouTubeRevocation.objects.filter(next_attempt_at__lte=now).values_list("pk", flat=True)[:50]:
@@ -464,8 +465,10 @@ def maintain_youtube_accounts():
         Q(refreshed_at__isnull=True) | Q(refreshed_at__lte=now-timedelta(days=1)) |
         Q(token_validated_at__isnull=True) | Q(token_validated_at__lte=now-timedelta(days=1))
     )
-    for pk in due.values_list("pk", flat=True).iterator():
+    for pk, participant_id in due.values_list("pk", "participant_id").iterator():
         with transaction.atomic():
+            if not Participant.objects.select_for_update().filter(pk=participant_id).first():
+                continue
             account = StreamingAccount.objects.select_for_update().filter(pk=pk).first()
             if not account:
                 continue
