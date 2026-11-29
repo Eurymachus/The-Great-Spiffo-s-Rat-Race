@@ -4178,5 +4178,5 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 @media (max-width: 700px) { .submission-evidence-row { grid-template-columns: minmax(0, 1fr) 44px; } }
 
 .submission-timing-tooltip { display: none; position: absolute; z-index: 26; right: 0; bottom: calc(100% + .5rem); width: max-content; max-width: calc(100vw - 5rem); padding: .5rem .7rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius-small); background: var(--theme-surface); font-size: .85rem; pointer-events: none; }
-.submission-timing-control:not([open]):has(> summary:hover) > .submission-timing-tooltip,
-.submission-timing-control:not([open]):has(> summary:focus-visible) > .submission-timing-tooltip { display: block; }
+.submission-timing-control:not([open]):has(> summary:hover) > summary > .submission-timing-tooltip,
+.submission-timing-control:not([open]):has(> summary:focus-visible) > summary > .submission-timing-tooltip { display: block; }

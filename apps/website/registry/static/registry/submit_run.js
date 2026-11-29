@@ -9,7 +9,7 @@ window.RatRacePages.register((pageSignal) => {
         tooltip.className = "submission-timing-tooltip";
         tooltip.id = "video-timing-summary";
         tooltip.setAttribute("role", "tooltip");
-        timing.append(tooltip);
+        trigger.append(tooltip);
         trigger.setAttribute("aria-describedby", tooltip.id);
         const update = () => {
             const [start, end] = inputs.map(input => input.value.trim());
