@@ -30,7 +30,7 @@
 }
 
 .release-controls-table thead th:not(:first-child) {
-    width: clamp(3.6rem, 18%, 9rem);
+    width: 8rem;
     text-align: center;
 }
 
@@ -50,4 +50,10 @@
     min-height: 44px;
     padding: 0;
     cursor: pointer;
+}
+
+@media (max-width: 600px) {
+    .release-controls-table thead th:not(:first-child) {
+        width: 4.25rem;
+    }
 }
