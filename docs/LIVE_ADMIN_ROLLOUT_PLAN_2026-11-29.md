@@ -3,7 +3,7 @@
 ## Executed application cutover, 29 November 2026
 
 Owner confirmed directly in OSWALD, superseding the earlier approval block below.
-Live now runs `cc16cf5fb4cb72dfeb6c876a41a3d74c581bc9df` with one ready web
+Initial cutover ran `cc16cf5fb4cb72dfeb6c876a41a3d74c581bc9df` with one ready web
 and worker tree, 32 applied migrations and none pending. Construction is on;
 registration, Workshop intake, RR1 intake, RR2, publishing and all five admin
 previews are off. Anonymous public routes return503; admin login is reachable.
@@ -26,10 +26,15 @@ homepage text block; visible approved copy was preserved. Imported checksum:
 Original package remains retained as historical evidence.
 
 Owner has now created the superuser and confirmed successful live admin login.
-Admin logo repair `33cc694f` passed four focused tests locally and on OSWALD;
-deployment was blocked by automatic approval review requiring direct OSWALD
-authorization for the live restart. It is not deployed or browser-accepted yet.
-Next: deploy and verify that repair, configure/accept live providers, complete Steam Guard/game
+Admin logo repair `33cc694f` passed four focused tests locally and on OSWALD.
+Direct owner authorization in OSWALD unblocked deployment; live now runs that
+build with web and worker ready. Staff-session verification returned the correct
+PNG with private/no-store caching; anonymous requests redirect to admin sign-in.
+The owner's live browser screenshot confirms the rendered logo and release.
+Construction remains on and registration, Workshop intake, RR1 intake and RR2
+remain off. No schema changes; staging untouched. Verified rollback backup:
+`backup-20261129T205214Z-41b0d8d9`.
+Next: configure/accept live providers, complete Steam Guard/game
 catalogue setup and establish recurring live backup/maintenance checks. Keep
 construction and public gates closed. Do not mark these remaining tasks complete
 from health readiness alone.
