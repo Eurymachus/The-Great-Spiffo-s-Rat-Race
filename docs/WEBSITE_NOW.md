@@ -2,6 +2,20 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Latest refinement deployed in `0374c018` (implementation `f696129b`): replaced
+Video timing card with a 44px stopwatch button beside the streaming channel.
+Click/tap opens an anchored popover with HH:MM:SS Start and optional End,
+Clear and Done. Values remain in the form; hover or keyboard focus shows the
+chosen range, and the button highlights when timing is set. Escape and outside
+click close it. Timing validation opens the popover for corrections.
+Browser checks at 1440x1000 and 390x844 confirmed desktop/mobile placement,
+range retention, keyboard-focus tooltip, Escape and Clear. Mobile popover stays
+inside the viewport without shifting the form. Five duration tests and JS syntax
+checks passed locally and on OSWALD. Authenticated staging preview returned 200;
+one web and one worker ready. Release flags and provider connections preserved.
+Rollback backup `backup-20261129T131816Z-b90f8247` verified. Live untouched.
+
+
 Compact-heading refinement deployed in `517f2e94`: headings now sit above the
 bordered card bodies. Replaced font glyphs and their extra circles with an 18px
 outline SVG info icon matching VELMA's Lucide Info style, retaining 44px hit
