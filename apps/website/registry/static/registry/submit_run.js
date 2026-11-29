@@ -1,6 +1,47 @@
 window.RatRacePages.register((pageSignal) => {
     "use strict";
 
+    const timing = document.querySelector("[data-timing-control]");
+    if (timing) {
+        const trigger = timing.querySelector("summary");
+        const inputs = [...timing.querySelectorAll("input")];
+        const tooltip = document.createElement("span");
+        tooltip.className = "submission-timing-tooltip";
+        tooltip.id = "video-timing-summary";
+        tooltip.setAttribute("role", "tooltip");
+        timing.append(tooltip);
+        trigger.setAttribute("aria-describedby", tooltip.id);
+        const update = () => {
+            const [start, end] = inputs.map(input => input.value.trim());
+            const set = Boolean(start || end);
+            const text = set ? `${start || "00:00:00"} to ${end || "end of video"}` : "Set video timing";
+            tooltip.textContent = text;
+            trigger.title = text;
+            timing.classList.toggle("is-set", set);
+        };
+        const close = () => { timing.open = false; trigger.focus(); };
+        inputs.forEach(input => {
+            input.addEventListener("input", update, {signal: pageSignal});
+            input.addEventListener("invalid", () => { timing.open = true; }, {signal: pageSignal});
+        });
+        timing.querySelector("[data-timing-done]").addEventListener("click", () => {
+            if (inputs.every(input => input.reportValidity())) close();
+        }, {signal: pageSignal});
+        timing.querySelector("[data-timing-clear]").addEventListener("click", () => {
+            inputs.forEach(input => { input.value = ""; input.dispatchEvent(new Event("input", {bubbles: true})); });
+            update();
+            close();
+        }, {signal: pageSignal});
+        timing.addEventListener("keydown", event => {
+            if (event.key === "Escape") { event.preventDefault(); close(); }
+        }, {signal: pageSignal});
+        document.addEventListener("pointerdown", event => {
+            if (!timing.contains(event.target)) timing.open = false;
+        }, {signal: pageSignal});
+        if ([...timing.querySelectorAll("[data-field-errors]")].some(node => node.textContent.trim())) timing.open = true;
+        update();
+    }
+
     const exportTextarea = document.querySelector("#id_run_export");
     const exportFileInput = document.querySelector("[data-export-file-input]");
     const exportDropzone = document.querySelector("[data-export-dropzone]");
@@ -70,6 +111,7 @@ window.RatRacePages.register((pageSignal) => {
                 })};
                 fieldHints.set(field, entry);
             }
+            if (timing?.contains(field)) timing.open = true;
             entry.label.textContent = message;
             field.setAttribute("aria-invalid", "true");
             entry.popup.show();
