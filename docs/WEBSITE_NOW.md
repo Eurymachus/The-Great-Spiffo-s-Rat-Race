@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## YouTube data lifecycle audit (29 November 2026)
+
+Source audit found outstanding API-data retention and deletion work. Local
+disconnect removes the linked account and video cache, but detached RR1/RR2
+evidence and revision copies remain. No periodic consent check or complete
+30-day metadata refresh/expiry mechanism was found. Existing two-year moderation
+retention and reviewed account closure do not establish YouTube compliance.
+
+`YOUTUBE_OAUTH_READINESS.md` records the source evidence and acceptance work.
+The privacy draft no longer suggests ordinary evidence retention justifies
+keeping API data after disconnect. Publication and Google verification remain
+blocked on implementation and acceptance. Next: a focused YouTube lifecycle
+change, beginning with a preview inventory and provenance of stored copies.
+No hosted data deletion, deployment, credential or live website changes occurred.
+
 ## Google domain verified and public copy prepared (29 November 2026)
 
 Owner-authorized Cloudflare root TXT addition succeeded. Google Search Console

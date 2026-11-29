@@ -45,9 +45,16 @@ durations and related metadata. Access and refresh credentials are encrypted
 in storage. We do not request permission to upload, edit or delete your videos.
 
 You can disconnect YouTube from your account settings or remove the app's access
-through your Google Account. Disconnecting does not automatically erase evidence
-already submitted for review; the retention and account-data request sections
-of this notice explain how to request removal and which records may be retained.
+through [Google Account permissions](https://security.google.com/settings/security/permissions).
+This website uses YouTube API Services. See the
+[Google Privacy Policy](https://policies.google.com/privacy) and
+[YouTube Terms of Service](https://www.youtube.com/t/terms).
+
+Publication blocker: the retention and deletion paragraph must be completed after
+the implementation work below. Do not claim that disconnect deletes every copy,
+or apply the ordinary moderation-evidence retention period to API data. The
+current implementation does neither a complete API-data purge nor periodic
+refresh of every stored copy. This note is for reviewers, not public copy.
 
 Use this alongside the existing controller/contact, hosting/sharing, security,
 retention and rights sections, not as a replacement for the full notice. Before
@@ -178,7 +185,7 @@ feature and privacy text before submission.
 
 1. Credential storage is confirmed complete. Credential installation remains
    separate from this configuration work.
-2. Verify domain ownership and prepare publicly accessible production app and
+2. Domain ownership is verified. Prepare publicly accessible production app and
    privacy pages, with any website changes separately authorized.
 3. Complete production branding, keeping credentials out of documentation and
    not installing them into live during this work. API and client creation are done.
@@ -198,4 +205,55 @@ establish an implementation fault. Recheck it against the final production clien
 
 - [Production OAuth policy compliance](https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance)
 - [Sensitive scope verification and demonstration requirements](https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification)
+- [YouTube API Services developer policies](https://developers.google.com/youtube/terms/developer-policies)
+
+## Retention and deletion implementation audit (29 November 2026)
+
+Source review only. No hosted records were deleted, no credentials changed and
+no staging or live deployment occurred. Public OAuth readiness remains blocked
+on the lifecycle work below; successful channel connection is not sufficient.
+
+Google's developer policies require applicable stored API data to be refreshed
+or deleted within 30 days. They also require consent checks, deletion after
+revocation, and deletion following a user's request within seven days. Consult
+the linked policy for the precise categories and deadlines. Ordinary account
+or moderation retention is not evidence of meeting those API requirements.
+
+### Findings
+
+| Area | Implementation evidence | Remaining gap |
+| --- | --- | --- |
+| Local disconnect | `registry/views.py:disconnect_youtube` deletes the linked account; `StreamingMedia` cascades with it. | Detached evidence copies are not covered. Remote revoke errors are swallowed in `youtube_integration.py:revoke_youtube_account`, without durable retry. |
+| Token validity | `youtube_integration.py:get_valid_youtube_token` and token refresh run during interactive use. | No periodic consent check found. Token refresh also advances account `refreshed_at`, despite not refreshing channel metadata. |
+| Video cache | `youtube_integration.py:refresh_youtube_media` refreshes up to 20 recent uploads on request. | No expiry job, complete cache refresh or removal of old/private/deleted cached videos found. An empty upload result leaves existing cache intact. |
+| Evidence copies | `registry/views.py` copies selected metadata into `LegacyRunSubmission` and `RunSubmission`; `submission_evidence.py` snapshots RR2 revisions. | IDs, titles, URLs and clip JSON can outlive the source cache. They need provenance and refresh/deletion coverage, including review/audit copies. |
+| Existing retention | `evidence_retention.py` uses a two-year moderation window with holds. `retention.py` closes accounts through reviewed redaction. | These mechanisms do not enforce the API deadlines. Holds and pending account review must not silently postpone API-data cleanup. |
+| Public disclosure | `templates/registry/_privacy_content.html` describes provider data and general retention. | Add explicit API use, Google privacy/revocation links, YouTube terms and accurate deletion behaviour after implementation. Check selected unlisted-video visibility. |
+
+Paths in this table are relative to `apps/website/` unless a filename is shown
+alone, in which case it is under `apps/website/registry/`. This audit traced
+source behaviour, not a fresh runtime acceptance or a complete inventory of
+hosted data, backups and exports.
+
+### Required implementation and acceptance
+
+1. Track actual metadata freshness separately from token validity. Cover all
+   retained channel/video metadata, not just the latest uploads. Expire stale
+   data when refresh cannot succeed; do not serve stale cached selections.
+2. Provide one provider-specific cleanup path for disconnect, revoked access,
+   explicit API-data deletion and account closure. Include submission copies,
+   revisions, relevant JSON and audit material. Distinguish participant-authored
+   results from API-derived content rather than deleting whole challenge results.
+3. Run monitored maintenance and durable revocation retries. Preserve deletion
+   decisions through backup restores and document backup/export handling. The
+   existing preview-only retention schedule does not implement this requirement.
+4. Test expiry boundaries, inactive users, permanent revocation versus temporary
+   network failure, removed/private videos, evidence revisions, repeat cleanup,
+   and retention holds. Prove cleanup in disposable data before hosted application.
+5. Update the actual privacy/terms pages and the draft above to match verified
+   behaviour, then perform staging acceptance before Google's declarations/demo.
+
+Recommended next action: implement this YouTube data lifecycle as one focused
+change, starting with a preview inventory and provenance of stored copies.
+No automatic deletion of existing hosted data is authorized by this audit.
 
