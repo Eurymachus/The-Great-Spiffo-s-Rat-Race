@@ -4218,3 +4218,5 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-source-toolbar .submission-timing-popover { top: calc(100% + .5rem); bottom: auto; }
 .submission-step:has(.submission-source-toolbar) { overflow: visible; }
 @media (max-width: 700px) { .submission-source-toolbar [role="tab"] { padding: .65rem .5rem; font-size: .85rem; } }
+
+.card.run-submission-card { overflow: visible; }
