@@ -130,7 +130,7 @@
                   <td><span class="run-review-list-badge finding-{{ submission.current_review.level }}" title="{{ submission.current_review.details }}">{{ submission.current_review.label }}</span></td>
                   <td>{{ submission.current_kills }}</td>
                   <td>{{ submission.event_sequence }}</td>
-                  <td>{% if submission.evidence_url %}<a href="{{ submission.evidence_url }}" target="_blank" rel="noopener noreferrer">Attached</a>{% else %}None{% endif %}</td>
+                  <td>{% if submission.resolved_evidence_url %}<a href="{{ submission.resolved_evidence_url }}" target="_blank" rel="noopener noreferrer">Attached</a>{% else %}None{% endif %}</td>
                   <td>{% if submission.status in pending_statuses %}{% if submission.pk == next_review_id %}<a class="run-context-button" href="{% url 'admin:registry_runsubmission_change' submission.pk %}?return_to_run=1&amp;run_tab=submissions">Review</a>{% else %}<span class="run-waiting-review">Waiting for earlier review</span>{% endif %}{% else %}<a class="run-context-button" href="{% url 'admin:registry_runsubmission_change' submission.pk %}?return_to_run=1&amp;run_tab=submissions">View</a>{% endif %}</td>
                 </tr>
               {% empty %}

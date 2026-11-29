@@ -8,6 +8,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from .streaming import decrypt_token, encrypt_token
@@ -199,14 +200,12 @@ def refresh_youtube_token(account):
         seconds=int(token_data.get("expires_in", 0))
     )
     account.token_validated_at = timezone.now()
-    account.refreshed_at = timezone.now()
     account.status = account.Status.CONNECTED
     account.save(
         update_fields=(
             "encrypted_access_token",
             "token_expires_at",
             "token_validated_at",
-            "refreshed_at",
             "status",
         )
     )
@@ -244,6 +243,7 @@ def _youtube_duration_seconds(value):
 def refresh_youtube_media(account):
     from .models import StreamingMedia
 
+    expire_youtube_picker_cache()
     token = get_valid_youtube_token(account)
     channel_response = _youtube_api(
         YOUTUBE_CHANNELS_URL,
@@ -274,6 +274,7 @@ def refresh_youtube_media(account):
     ]
     video_ids = [value for value in video_ids if value]
     if not video_ids:
+        StreamingMedia.objects.filter(account=account).delete()
         return 0, 0
 
     response = _youtube_api(
@@ -289,26 +290,30 @@ def refresh_youtube_media(account):
         item for item in response.get("items") or []
         if item.get("status", {}).get("privacyStatus") in {"public", "unlisted"}
     ]
-    for item in videos:
-        snippet = item.get("snippet", {})
-        thumbnails = snippet.get("thumbnails", {})
-        thumbnail = thumbnails.get("medium") or thumbnails.get("default") or {}
-        StreamingMedia.objects.update_or_create(
-            account=account,
-            kind=StreamingMedia.Kind.VIDEO,
-            provider_media_id=item["id"],
-            defaults={
-                "parent_media_id": "",
-                "title": snippet.get("title", ""),
-                "canonical_url": f"https://www.youtube.com/watch?v={item['id']}",
-                "thumbnail_url": thumbnail.get("url", ""),
-                "published_at": _parse_youtube_datetime(snippet.get("publishedAt")),
-                "duration_seconds": _youtube_duration_seconds(
-                    item.get("contentDetails", {}).get("duration")
-                ),
-                "metadata_snapshot": item,
-            },
-        )
+    with transaction.atomic():
+        for item in videos:
+            snippet = item.get("snippet", {})
+            thumbnails = snippet.get("thumbnails", {})
+            thumbnail = thumbnails.get("medium") or thumbnails.get("default") or {}
+            StreamingMedia.objects.update_or_create(
+                account=account,
+                kind=StreamingMedia.Kind.VIDEO,
+                provider_media_id=item["id"],
+                defaults={
+                    "parent_media_id": "",
+                    "title": snippet.get("title", ""),
+                    "canonical_url": f"https://www.youtube.com/watch?v={item['id']}",
+                    "thumbnail_url": thumbnail.get("url", ""),
+                    "published_at": _parse_youtube_datetime(snippet.get("publishedAt")),
+                    "duration_seconds": _youtube_duration_seconds(
+                        item.get("contentDetails", {}).get("duration")
+                    ),
+                    "metadata_snapshot": item,
+                },
+            )
+        StreamingMedia.objects.filter(account=account).exclude(
+            provider_media_id__in=[item["id"] for item in videos]
+        ).delete()
     return len(videos), 0
 
 
@@ -366,3 +371,16 @@ def _provider_credentials(required=False):
         return credentials
     except ProviderConfigurationError:
         raise YouTubeIntegrationError("Youtube connection configuration is unavailable.") from None
+
+
+# Expire before the 30-day limit, allowing room for an hourly worker tick.
+YOUTUBE_PICKER_CACHE_AGE = timedelta(days=29)
+
+
+def expire_youtube_picker_cache(*, now=None):
+    from .models import StreamingMedia
+    cutoff = (now or timezone.now()) - YOUTUBE_PICKER_CACHE_AGE
+    count, _ = StreamingMedia.objects.filter(
+        account__provider="youtube", refreshed_at__lte=cutoff,
+    ).delete()
+    return count

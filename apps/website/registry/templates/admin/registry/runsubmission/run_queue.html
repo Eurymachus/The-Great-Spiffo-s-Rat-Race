@@ -28,7 +28,7 @@
           <tr{% if submission.is_next_pending %} class="is-next-review"{% endif %}>
             <td>{{ submission.submitted_at|date:"j M Y, H:i" }}{% if submission.is_next_pending %}<small>Next to review</small>{% endif %}</td>
             <td>{{ submission.status_badge }}{% for reason in submission.routing_reasons %}<small>{{ reason }}</small>{% endfor %}</td>
-            <td>{% if submission.evidence_url %}<a href="{{ submission.evidence_url }}" target="_blank" rel="noopener noreferrer">Open VOD</a>{% else %}<span class="run-management-missing">Not supplied</span>{% endif %}</td>
+            <td>{% if submission.resolved_evidence_url %}<a href="{{ submission.resolved_evidence_url }}" target="_blank" rel="noopener noreferrer">Open VOD</a>{% else %}<span class="run-management-missing">Not supplied</span>{% endif %}</td>
             <td>{{ submission.event_sequence }}</td>
             <td>{{ submission.current_kills }}</td>
             <td class="run-management-actions">

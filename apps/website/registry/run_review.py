@@ -347,7 +347,7 @@ def build_run_review(current_submission):
         )
 
     evidence_mode = current_submission.run.challenge_mode or current_submission.challenge_mode
-    if not current_submission.evidence_url and (not evidence_mode or evidence_mode.evidence_required):
+    if not current_submission.resolved_evidence_url and (not evidence_mode or evidence_mode.evidence_required):
         findings.append(
             {
                 "level": "warning",
@@ -642,7 +642,7 @@ def current_review_reasons(submission, review=None):
         reasons.insert(0, "First approval for this run")
     evidence = current_evidence_finding(submission)
     mode = submission.run.challenge_mode or submission.challenge_mode
-    if evidence and (submission.evidence_url or mode is None or mode.evidence_required):
+    if evidence and (submission.resolved_evidence_url or mode is None or mode.evidence_required):
         reasons.append(evidence)
     return list(dict.fromkeys(reasons))
 

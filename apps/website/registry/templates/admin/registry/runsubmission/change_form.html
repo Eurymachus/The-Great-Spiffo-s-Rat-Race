@@ -98,7 +98,7 @@
 
       <section class="run-review-panel run-stream-evidence">
         <header><div><p class="run-review-kicker">Stream evidence</p><h3>Broadcast and clips</h3></div></header>
-        {% if original.evidence_url %}
+        {% if original.resolved_evidence_url %}
         <div class="run-evidence-notice run-section-finding {% if original.evidence_check.state == 'valid' and not vod.expired %}finding-pass{% else %}finding-warning{% endif %}">
           <span class="finding-icon" aria-hidden="true">{% if original.evidence_check.state == 'valid' and not vod.expired %}✓{% else %}△{% endif %}</span>
           <div><strong>{% if vod.expired %}Audit window elapsed{% elif original.evidence_check.state == 'valid' %}Video link verified{% else %}Evidence needs checking{% endif %}</strong><p>{{ vod.reason }}</p>
@@ -113,16 +113,16 @@
         <script src="{% static 'registry/admin_submission_video.js' %}"></script>
         {% endif %}
         {% with evidence=original %}
-          {% if evidence and evidence.evidence_url %}
+          {% if evidence and evidence.resolved_evidence_url %}
             <dl class="run-review-comparison">
               <div><dt>Provider</dt><dd>{{ evidence.evidence_provider|default:"Manual link"|title }}</dd></div>
-              <div><dt>Broadcast</dt><dd><a href="{{ evidence.evidence_url }}" target="_blank" rel="noopener noreferrer">{{ evidence.evidence_title|default:evidence.evidence_url }}</a></dd></div>
+              <div><dt>Broadcast</dt><dd><a href="{{ evidence.resolved_evidence_url }}" target="_blank" rel="noopener noreferrer">{{ evidence.evidence_title|default:evidence.resolved_evidence_url }}</a></dd></div>
               <div><dt>Start</dt><dd>{% if evidence.evidence_start_seconds is not None %}{{ evidence.evidence_start_seconds }} seconds{% else %}Not supplied{% endif %}</dd></div>
               <div><dt>End</dt><dd>{% if evidence.evidence_end_seconds is not None %}{{ evidence.evidence_end_seconds }} seconds{% else %}Not supplied{% endif %}</dd></div>
             </dl>
-            {% if evidence.evidence_clips %}
+            {% if evidence.resolved_evidence_clips %}
               <div class="run-event-counts">
-                {% for clip in evidence.evidence_clips %}
+                {% for clip in evidence.resolved_evidence_clips %}
                   <div><strong>{% if clip.kind == "video" %}Broadcast{% else %}Clip{% endif %}</strong><a href="{{ clip.url }}" target="_blank" rel="noopener noreferrer">{{ clip.title|default:clip.media_id }}</a><small>{% if clip.vod_offset_seconds is not None %}VOD offset {{ clip.vod_offset_seconds }} seconds{% endif %}</small></div>
                 {% endfor %}
               </div>
@@ -138,7 +138,7 @@
               <summary>Evidence revision history</summary>
               <dl>
                 {% for revision in original.evidence_revisions.all %}
-                  <div><dt>{{ revision.created_at|date:"j M Y, H:i" }} · {{ revision.get_source_display }}</dt><dd>{% if revision.evidence_url %}<a href="{{ revision.evidence_url }}" target="_blank" rel="noopener noreferrer">{{ revision.evidence_title|default:revision.evidence_url }}</a>{% else %}No broadcast URL{% endif %}</dd></div>
+                  <div><dt>{{ revision.created_at|date:"j M Y, H:i" }} · {{ revision.get_source_display }}</dt><dd>{% if revision.resolved_evidence_url %}<a href="{{ revision.resolved_evidence_url }}" target="_blank" rel="noopener noreferrer">{{ revision.evidence_title|default:revision.resolved_evidence_url }}</a>{% else %}No broadcast URL{% endif %}</dd></div>
                 {% endfor %}
               </dl>
             </details>

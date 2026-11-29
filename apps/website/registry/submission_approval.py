@@ -31,7 +31,7 @@ def approve_submission(submission_id, reviewer=None, *, automatic=False):
     if run.lifecycle_status == ChallengeRun.Lifecycle.INVALIDATED:
         raise ApprovalBlocked(f'This run is {run.get_lifecycle_status_display().lower()} and cannot accept approvals.')
     from .vod_evidence import parse_vod_url
-    if (not run.challenge_mode or run.challenge_mode.evidence_required) and (not parse_vod_url(submission.evidence_url) or submission.evidence_check.get('state') == 'missing'):
+    if (not run.challenge_mode or run.challenge_mode.evidence_required) and (not parse_vod_url(submission.resolved_evidence_url) or submission.evidence_check.get('state') == 'missing'):
         raise ApprovalBlocked('Supply valid VOD evidence before approval.')
     from .run_review import build_run_review
     if build_run_review(submission)['severity'] == 'danger':
@@ -44,10 +44,10 @@ def approve_submission(submission_id, reviewer=None, *, automatic=False):
             or not submission.evidence_checked_at
             or submission.evidence_checked_at < timezone.now() - timedelta(minutes=15)
             or submission.evidence_check.get('baseline_id') != str(run.approved_submission_id)
-            or submission.evidence_check.get('url') != submission.evidence_url
+            or submission.evidence_check.get('url') != submission.resolved_evidence_url
             or submission.evidence_check.get('start') != submission.evidence_start_seconds
             or submission.evidence_check.get('end') != submission.evidence_end_seconds
-            or submission.evidence_check.get('clips') != submission.evidence_clips):
+            or submission.evidence_check.get('clips') != submission.resolved_evidence_clips):
             raise ApprovalBlocked('This submission requires human review or evidence.')
     if submission.status != RunSubmission.Status.RECEIVED:
         raise ApprovalBlocked('This submission has already been reviewed.')
@@ -186,8 +186,8 @@ def route_run(run_id):
             break
         evidence = check_vod(submission)
         evidence.update(baseline_id=str(submission.run.approved_submission_id),
-            url=submission.evidence_url, start=submission.evidence_start_seconds,
-            end=submission.evidence_end_seconds, clips=submission.evidence_clips)
+            url=submission.resolved_evidence_url, start=submission.evidence_start_seconds,
+            end=submission.evidence_end_seconds, clips=submission.resolved_evidence_clips)
         try:
             reasons = review_triggers(submission)
         except InvalidRunExport as exc:
@@ -198,10 +198,10 @@ def route_run(run_id):
             run = ChallengeRun.objects.select_for_update().get(pk=run_id)
             locked = RunSubmission.objects.select_for_update().get(pk=submission.pk)
             if (locked.status != RunSubmission.Status.RECEIVED
-                or locked.evidence_url != submission.evidence_url
+                or locked.resolved_evidence_url != submission.resolved_evidence_url
                 or locked.evidence_start_seconds != submission.evidence_start_seconds
                 or locked.evidence_end_seconds != submission.evidence_end_seconds
-                or locked.evidence_clips != submission.evidence_clips
+                or locked.resolved_evidence_clips != submission.resolved_evidence_clips
                 or run.approved_submission_id != submission.run.approved_submission_id):
                 break
             locked.evidence_check = evidence

@@ -124,8 +124,14 @@ class Command(BaseCommand):
         heartbeat = WorkerHeartbeat()
         heartbeat.start()
         self.stdout.write("Reference update worker ready.")
+        next_picker_expiry = 0
         try:
             while not stop_requested():
+                if time.monotonic() >= next_picker_expiry:
+                    from registry.youtube_integration import expire_youtube_picker_cache
+                    expired = expire_youtube_picker_cache()
+                    self.stdout.write(f"YouTube picker cache: expired {expired} records.")
+                    next_picker_expiry = time.monotonic() + 3600
                 job = claim_next_reference_update()
                 if job:
                     self.stdout.write(f"Processing reference update #{job.pk}.")

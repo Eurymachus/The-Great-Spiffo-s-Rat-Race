@@ -1,5 +1,35 @@
 # Website: Current Focus
 
+## Minimal YouTube evidence implemented locally (29 November 2026)
+
+RR1, RR2 and revision saves now strip redundant YouTube titles/URLs and retain
+video IDs and selected timestamps. Watch URLs are generated for display, review
+and approval. Additional YouTube references are normalized too; participant
+notes and run results are preserved. Pasted URL timestamps are retained.
+
+Picker cache expires after 29 days, checked hourly by the existing worker and
+before picker use/refresh. Successful refresh replaces the recent-video cache,
+removing older/private/missing entries; temporary API failure preserves fresh
+cache. Token refresh no longer pretends channel metadata was refreshed.
+
+`normalize_youtube_evidence` previews existing submission/revision conversion;
+`--apply` applies it transactionally after a staging backup. No schema migration.
+Staging deployment and conversion remain pending: OSWALD did not resolve over
+SSH from this host. No hosted records or live website were changed. Broader
+consent/revocation and channel-metadata lifecycle work remains separate.
+
+
+Validation: 86 focused tests passed (one PostgreSQL-only skip), including 11 new
+storage/cache tests. Broader registry run: 471 tests, OK with two PostgreSQL-only
+skips, using a fast test password hasher. Four exclusions were explicit:
+`test_blocked_staging_delivery_is_generic_and_never_calls_provider` failed its
+warning-log assertion; `test_verified_run_is_player_facing_after_sign_in` failed
+its "Back to RatRacer" text assertion; both notification-stream tests were
+excluded after the broad run stopped progressing around them. These checks
+remain outstanding, not reported as passing. No migration changes detected
+against an isolated in-memory database. The normal local database has a prior
+migration-history inconsistency and was not repaired or modified for this task.
+
 ## YouTube evidence storage decision (29 November 2026)
 
 Owner agreed to separate the temporary picker cache from submitted evidence.

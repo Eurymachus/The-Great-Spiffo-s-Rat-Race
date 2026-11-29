@@ -614,7 +614,7 @@ def account_dashboard_context(user):
     past_runs = list(runs.exclude(lifecycle_status=ChallengeRun.Lifecycle.ACTIVE))
     for dashboard_run in [*active_runs, *past_runs]:
         dashboard_run.evidence_missing = any(
-            not submission.evidence_url and (not dashboard_run.challenge_mode or dashboard_run.challenge_mode.evidence_required) and submission.status in RunSubmission.moderation_queue_statuses()
+            not submission.resolved_evidence_url and (not dashboard_run.challenge_mode or dashboard_run.challenge_mode.evidence_required) and submission.status in RunSubmission.moderation_queue_statuses()
             for submission in dashboard_run.submissions.all()
         )
     pending_by_run = {}
@@ -1389,9 +1389,9 @@ def update_run_submission_evidence(request, submission_id):
     initial = {
         "evidence_provider": selected_provider,
         "manual_evidence_url": (
-            submission.evidence_url if not submission.evidence_media_id else ""
+            submission.resolved_evidence_url
         ),
-        "additional_vod_urls": "\n".join(item["url"] for item in submission.evidence_clips if item.get("kind") == "video"),
+        "additional_vod_urls": "\n".join(item["url"] for item in submission.resolved_evidence_clips if item.get("kind") == "video"),
         "evidence_start_seconds": submission.evidence_start_seconds,
         "evidence_end_seconds": submission.evidence_end_seconds,
     }
@@ -1412,9 +1412,10 @@ def update_run_submission_evidence(request, submission_id):
         )
         if selected_media:
             form.initial["evidence_video"] = str(selected_media.pk)
+            form.initial["manual_evidence_url"] = ""
         clip_media_ids = {
             clip.get("media_id")
-            for clip in submission.evidence_clips
+            for clip in submission.resolved_evidence_clips
             if isinstance(clip, dict)
         }
         form.initial["evidence_clips"] = [

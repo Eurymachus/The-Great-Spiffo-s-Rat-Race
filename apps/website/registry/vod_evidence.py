@@ -36,9 +36,9 @@ def parse_vod_url(value):
 
 
 def _check_one_vod(submission):
-    parsed = parse_vod_url(submission.evidence_url)
+    parsed = parse_vod_url(submission.resolved_evidence_url)
     if not parsed:
-        return {"state": "missing", "reason": "No URL or VOD provided" if not submission.evidence_url else "VOD link invalid or unavailable"}
+        return {"state": "missing", "reason": "No URL or VOD provided" if not submission.resolved_evidence_url else "VOD link invalid or unavailable"}
     provider, media_id = parsed
     account = StreamingAccount.objects.filter(
         participant_id=submission.submitter_id, provider=provider,
@@ -76,11 +76,11 @@ def _check_one_vod(submission):
         return {**result, "state": "uncertain", "reason": "Review the video's channel ownership or availability as a completed VOD."}
     # Reusing a video must identify a fresh interval rather than silently covering new gameplay.
     previous = submission.run.submissions.filter(status="approved").exclude(pk=submission.pk)
-    for earlier in previous.only("evidence_url", "evidence_end_seconds", "evidence_clips"):
+    for earlier in previous.only("evidence_provider", "evidence_media_id", "evidence_url", "evidence_end_seconds", "evidence_clips"):
         if any(parse_vod_url(clip.get("url", "")) == parsed
-               for clip in earlier.evidence_clips if clip.get("kind") == "video"):
+               for clip in earlier.resolved_evidence_clips if clip.get("kind") == "video"):
             return {**result, "state": "uncertain", "reason": "This broadcast was used before without a bounded interval. Review the new gameplay coverage."}
-        if parse_vod_url(earlier.evidence_url) == parsed and (
+        if parse_vod_url(earlier.resolved_evidence_url) == parsed and (
             submission.evidence_start_seconds is None or earlier.evidence_end_seconds is None
             or submission.evidence_start_seconds < earlier.evidence_end_seconds
         ):
@@ -91,10 +91,12 @@ def _check_one_vod(submission):
 def check_vod(submission):
     primary = _check_one_vod(submission)
     checks = [primary]
-    for item in submission.evidence_clips:
+    for item in submission.resolved_evidence_clips:
         if item.get("kind") != "video":
             continue
         extra = copy(submission)
+        extra.evidence_provider = item.get("provider", "")
+        extra.evidence_media_id = item.get("media_id", "")
         extra.evidence_url = item["url"]
         extra.evidence_start_seconds = None
         extra.evidence_end_seconds = None
@@ -106,7 +108,7 @@ def check_vod(submission):
 
 
 def evidence_presentation(submission, host):
-    parsed = parse_vod_url(submission.evidence_url)
+    parsed = parse_vod_url(submission.resolved_evidence_url)
     embed = ""
     if parsed:
         provider, media_id = parsed
@@ -125,8 +127,8 @@ def evidence_presentation(submission, host):
 
 
 def current_evidence_finding(submission):
-    if not submission.evidence_url:
+    if not submission.resolved_evidence_url:
         return "No URL or VOD provided"
-    if not parse_vod_url(submission.evidence_url) or submission.evidence_check.get("state") == "missing":
+    if not parse_vod_url(submission.resolved_evidence_url) or submission.evidence_check.get("state") == "missing":
         return "VOD link invalid or unavailable"
     return ""

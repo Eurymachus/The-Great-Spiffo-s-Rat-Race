@@ -1,3 +1,4 @@
+from .evidence_storage import MinimalEvidenceMixin
 import uuid
 
 from django.contrib.auth.base_user import BaseUserManager
@@ -1249,7 +1250,7 @@ class LegacyRun(models.Model):
         return self.claimed_participant.nickname if self.claimed_participant_id else self.legacy_participant_name
 
 
-class LegacyRunSubmission(models.Model):
+class LegacyRunSubmission(MinimalEvidenceMixin, models.Model):
     class Status(models.TextChoices):
         RECEIVED = "received", "Received"
         APPROVED = "approved", "Approved"
@@ -1376,7 +1377,7 @@ class LegacyRunClaim(models.Model):
         return f"{self.participant.nickname}: {self.run.legacy_participant_name}"
 
 
-class RunSubmission(models.Model):
+class RunSubmission(MinimalEvidenceMixin, models.Model):
     class ApprovalMethod(models.TextChoices):
         HUMAN = "human", "Moderator approved"
         AUTOMATIC = "automatic", "Auto-Approved"
@@ -1530,7 +1531,7 @@ class SubmissionAuditEntry(models.Model):
         ordering = ("-created_at", "-pk")
 
 
-class RunSubmissionEvidenceRevision(models.Model):
+class RunSubmissionEvidenceRevision(MinimalEvidenceMixin, models.Model):
     class Source(models.TextChoices):
         INITIAL = "initial", "Initial submission"
         PARTICIPANT = "participant", "Participant update"

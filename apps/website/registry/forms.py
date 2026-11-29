@@ -349,6 +349,8 @@ class RunSubmissionForm(forms.Form):
             )
         self.selected_provider = requested_provider
         self.initial["evidence_provider"] = requested_provider
+        from .youtube_integration import expire_youtube_picker_cache
+        expire_youtube_picker_cache()
         media = StreamingMedia.objects.filter(
             account__participant=participant,
             account__status="connected",

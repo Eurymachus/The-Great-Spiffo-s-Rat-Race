@@ -264,3 +264,34 @@ Recommended next action: implement this YouTube data lifecycle as one focused
 change, starting with a preview inventory and provenance of stored copies.
 No automatic deletion of existing hosted data is authorized by this audit.
 
+
+## Minimal evidence implementation prepared (29 November 2026)
+
+Implemented the owner-approved separation locally. Model saves normalize RR1,
+RR2 and evidence revisions; display, embed and review readers generate URLs.
+Existing submissions can be converted with `normalize_youtube_evidence`
+(preview) and `normalize_youtube_evidence --apply` after backup. The conversion
+preserves IDs, times, notes, results and review outcomes. It does not expire IDs.
+
+Picker expiry runs at 29 days before use and hourly in the existing worker.
+Successful refresh replaces its recent-upload cache, including an empty result;
+private/missing entries are omitted. Fresh cache survives temporary failure.
+This does not complete separate account-consent, remote-revocation retry,
+channel-metadata, backup or public-disclosure acceptance work above.
+
+Staging deployment is pending host access. OSWALD could not be resolved by SSH
+from this host; no deployment or hosted conversion was performed. On staging:
+back up, deploy the candidate through the existing release procedure, preview
+conversion counts, apply, check idempotence, and verify generated evidence links
+and the picker. Preserve release controls and credentials. Live stays untouched.
+
+Validation: 86 focused tests passed (one PostgreSQL-only skip), including 11 new
+storage/cache tests. Broader registry run: 471 tests, OK with two PostgreSQL-only
+skips, using a fast test password hasher. Four exclusions were explicit:
+`test_blocked_staging_delivery_is_generic_and_never_calls_provider` failed its
+warning-log assertion; `test_verified_run_is_player_facing_after_sign_in` failed
+its "Back to RatRacer" text assertion; both notification-stream tests were
+excluded after the broad run stopped progressing around them. These checks
+remain outstanding, not reported as passing. No migration changes detected
+against an isolated in-memory database. The normal local database has a prior
+migration-history inconsistency and was not repaired or modified for this task.
