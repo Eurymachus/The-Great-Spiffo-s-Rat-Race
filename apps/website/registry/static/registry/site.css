@@ -4188,7 +4188,7 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-timing-control:not([open]):has(> summary:hover) > summary > .submission-timing-tooltip,
 .submission-timing-control:not([open]):has(> summary:focus-visible) > summary > .submission-timing-tooltip { display: block; }
 
-.submission-source-choice { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.submission-source-choice { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0; padding: 0; border: 0; }
 .submission-source-choice[hidden], .submission-source-panel[hidden] { display: none; }
 .submission-source-choice legend { margin-bottom: .6rem; font-weight: bold; }
 .submission-source-choice label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
