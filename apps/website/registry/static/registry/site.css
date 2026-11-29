@@ -4202,3 +4202,6 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-supporting-clips > button { justify-self: end; width: auto; }
 .submission-shared-timing { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: 1rem; font-weight: bold; }
 .submission-shared-timing .submission-timing-control { margin: 0; }
+
+.submission-shared-timing .submission-timing-popover { top: auto; bottom: calc(100% + .5rem); }
+.submission-source-choice legend { float: left; width: 100%; margin: 0 0 .6rem; padding: 0; }
