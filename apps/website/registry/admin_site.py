@@ -3,7 +3,9 @@ from django.contrib.admin.apps import AdminConfig
 from django.shortcuts import redirect
 from django.apps import apps
 from django.conf import settings
-from django.urls import reverse
+from django.urls import path, reverse
+from django.http import FileResponse, Http404
+from django.views.decorators.http import require_safe
 from urllib.parse import urlencode
 from config.release_controls import model_available
 
@@ -13,6 +15,32 @@ class RatRaceAdminConfig(AdminConfig):
 
 
 class RatRaceAdminSite(AdminSite):
+    def get_urls(self):
+        return [
+            path("branding/logo/", self.admin_view(require_safe(self.branding_logo)), name="branding_logo"),
+        ] + super().get_urls()
+
+    def branding_logo(self, request):
+        """Serve only the configured admin logo behind the admin permission check."""
+        from branding.models import SiteBranding
+
+        brand = SiteBranding.current()
+        if brand:
+            for field in ("header_logo", "favicon"):
+                if not getattr(brand, f"enable_{field}"):
+                    continue
+                asset = getattr(brand, f"{field}_asset")
+                image = asset.image if asset else getattr(brand, field)
+                if image:
+                    try:
+                        response = FileResponse(image.open("rb"))
+                    except (FileNotFoundError, OSError):
+                        raise Http404 from None
+                    response["Cache-Control"] = "private, no-store"
+                    response["X-Content-Type-Options"] = "nosniff"
+                    return response
+        raise Http404
+
     def each_context(self, request):
         context = super().each_context(request)
         if request.user.is_authenticated and request.user.is_staff:

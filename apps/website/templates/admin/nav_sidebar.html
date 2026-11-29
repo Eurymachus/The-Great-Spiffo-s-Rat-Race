@@ -1,7 +1,7 @@
 {% load i18n %}
 <button type="button" class="admin-menu-backdrop" aria-label="Close navigation" hidden tabindex="-1"></button>
 <nav class="sticky" id="nav-sidebar" aria-label="Administration menu" data-menu-user="{{ request.user.pk }}">
-  <div class="admin-menu-drawer-heading"><span class="admin-drawer-brand">{% if site_header_logo_url %}<img src="{{ site_header_logo_url }}" alt="">{% elif site_favicon_url %}<img src="{{ site_favicon_url }}" alt="">{% endif %}<strong>Rat Race Admin</strong></span><button type="button" id="admin-menu-close" aria-label="Close navigation">&times;</button></div>
+  <div class="admin-menu-drawer-heading"><span class="admin-drawer-brand">{% if site_header_logo_url %}<img src="{% url 'admin:branding_logo' %}" alt="">{% elif site_favicon_url %}<img src="{% url 'admin:branding_logo' %}" alt="">{% endif %}<strong>Rat Race Admin</strong></span><button type="button" id="admin-menu-close" aria-label="Close navigation">&times;</button></div>
   <div class="admin-menu">
     <a class="admin-sidebar-home" href="{% url 'admin:index' %}"{% if admin_home_current %} aria-current="page"{% endif %}><span class="admin-menu-icon" aria-hidden="true">{% include 'admin/menu_icon.html' with icon='home' %}</span><span>Dashboard</span></a>
     {% for section in admin_menu %}
