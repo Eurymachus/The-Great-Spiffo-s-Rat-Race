@@ -349,7 +349,7 @@ storage. Real Google consent revocation remains unverified. No hosted records,
 release controls or credentials were changed by these checks.
 
 
-## YouTube lifecycle fixes prepared (29 November 2026)
+## YouTube lifecycle fixes deployed to staging (29 November 2026)
 
 User approved simulated Google testing instead of a disposable real account.
 Do not disconnect Eury. The worker now checks connected accounts daily (on its
@@ -380,6 +380,20 @@ migration drift check reported no changes. Real Google revocation remains
 untested by owner choice. Backup/export deletion policies and final public
 OAuth disclosures/verification remain separate launch work.
 
-Prepared for staging only. Live, production credentials and billing untouched.
+Final release candidate `2b0827f3` passed all 28 focused tests on OSWALD.
+Pre-cutover checks found one connected account, 20 cached videos and no
+accounts due for maintenance. Consistent participant-before-channel locking
+protects concurrent callback, disconnect and maintenance operations.
+Deployed `2b0827f3` to staging with migration
+`registry.0002_youtube_revocation_outbox` applied. Ready with one web and one
+worker; RR2 remains off. Eury is still connected with all 20 cached videos.
+The worker lifecycle tick reported no accounts due, failures, expirations or
+pending revocations. All release controls and credentials were preserved.
+
+Verified rollback package `backup-20261129T025503Z-8a4bf7ed` contained 5,161
+manifest entries. The first backup attempt timed out during web shutdown;
+staging recovered and the retry verified successfully before deployment.
+Final cutover drained and sealed both shutdown logs. No real consent was
+revoked. Live, production credentials and billing were untouched.
 
 Implementation reference: [Google OAuth token revocation](https://developers.google.com/identity/protocols/oauth2/web-server#tokenrevoke).
