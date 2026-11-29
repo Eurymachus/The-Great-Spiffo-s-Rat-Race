@@ -64,6 +64,12 @@
       <div class="submission-step-body">
         {{ form.evidence_provider }}
         <div data-field-errors="evidence_provider">{{ form.evidence_provider.errors }}</div>
+        <fieldset class="submission-source-choice" data-source-choice hidden>
+          <legend>Choose your broadcast source</legend>
+          <label><input type="radio" name="evidence_source_ui" value="channel" checked> Choose from channel</label>
+          <label><input type="radio" name="evidence_source_ui" value="url"> Paste a broadcast URL</label>
+        </fieldset>
+        <div class="submission-source-panel" data-source-panel="channel">
         <div class="submission-evidence-row">
           <section class="submission-evidence-card submission-evidence-channel" aria-labelledby="evidence-channel-heading">
             <header class="submission-evidence-card-heading">
@@ -104,20 +110,7 @@
             {% endif %}
             </div>
           </section>
-          <details class="submission-timing-control" data-timing-control>
-            <summary aria-label="Set video timing" title="Set video timing" aria-controls="video-timing-popover">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6M12 2v3M19 5l-2 2"/><circle cx="12" cy="14" r="8"/><path d="M12 10v4l2 2"/></svg>
-            </summary>
-            <div class="submission-timing-popover" id="video-timing-popover" role="group" aria-label="Video timing">
-              <strong>Video timing</strong>
-              <p>Use HH:MM:SS. Leave Start blank for the beginning and End blank for the end of the video. Hours can exceed 24.</p>
-              <div class="submission-timing-fields">
-                <div class="field"><label for="{{ form.evidence_start_seconds.id_for_label }}">Start</label>{{ form.evidence_start_seconds }}<div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
-                <div class="field"><label for="{{ form.evidence_end_seconds.id_for_label }}">End</label>{{ form.evidence_end_seconds }}<div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
-              </div>
-              <div class="submission-timing-actions"><button type="button" data-timing-clear>Clear</button><button type="button" data-timing-done>Done</button></div>
-            </div>
-          </details>
+
         </div>
         {% if streaming_accounts %}
           <div class="submission-source-status">
@@ -146,16 +139,17 @@
             <div data-field-errors="evidence_video">{{ form.evidence_video.errors }}</div>
           </div>
         {% endif %}
-          <div class="field submission-additional-broadcasts">{{ form.additional_vod_urls.label_tag }}{{ form.additional_vod_urls }}<small>{{ form.additional_vod_urls.help_text }}</small><div data-field-errors="additional_vod_urls">{{ form.additional_vod_urls.errors }}</div></div>
+
         {% if streaming_accounts %}<div class="submission-supporting-clips" data-evidence-clips>
           <div><strong>Supporting clips</strong><small data-selected-clips-summary>No supporting clips selected.</small></div>
-          <button class="submission-secondary-action" type="button" data-clips-open>Add</button>
+          <button class="submission-secondary-action" type="button" data-clips-open>Add clips</button>
           <div data-field-errors="evidence_clips">{{ form.evidence_clips.errors }}</div>
         </div>{% endif %}
-        <div class="submission-manual-evidence">
-          <span class="submission-divider-label">{% if streaming_accounts %}Media not listed?{% else %}Broadcast link{% endif %}</span>
+        </div>
+        <div class="submission-manual-evidence submission-source-panel" data-source-panel="url">
+          <h4>Broadcast link</h4>
           <div class="field">
-            {{ form.manual_evidence_url.label_tag }}
+            <label for="{{ form.manual_evidence_url.id_for_label }}">Twitch or YouTube URL</label>
             {{ form.manual_evidence_url }}
             <div id="vod-validation-helper" class="anchored-hint" data-vod-helper aria-live="polite"{% if not form.manual_evidence_url.errors %} hidden{% endif %}>
               <div>
@@ -166,6 +160,24 @@
             </div>
             <small>{{ form.manual_evidence_url.help_text }}</small>
           </div>
+        </div>
+        <div class="submission-shared-timing"><span>Video timing</span>
+          <details class="submission-timing-control" data-timing-control>
+            <summary aria-label="Set video timing" title="Set video timing" aria-controls="video-timing-popover">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2h6M12 2v3M19 5l-2 2"/><circle cx="12" cy="14" r="8"/><path d="M12 10v4l2 2"/></svg>
+            </summary>
+            <div class="submission-timing-popover" id="video-timing-popover" role="group" aria-label="Video timing">
+              <header class="submission-timing-header"><p class="dashboard-panel-kicker">Stream evidence</p><h4>Video timing</h4></header>
+              <div class="submission-timing-content">
+              <p>Use HH:MM:SS. Leave Start blank for the beginning and End blank for the end of the video. Hours can exceed 24.</p>
+              <div class="submission-timing-fields">
+                <div class="field"><label for="{{ form.evidence_start_seconds.id_for_label }}">Start</label>{{ form.evidence_start_seconds }}<div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
+                <div class="field"><label for="{{ form.evidence_end_seconds.id_for_label }}">End</label>{{ form.evidence_end_seconds }}<div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
+              </div>
+              </div>
+              <footer class="submission-timing-actions"><button class="submission-secondary-action" type="button" data-timing-clear>Clear</button><button type="button" data-timing-done>Done</button></footer>
+            </div>
+          </details>
         </div>
       </div>
     </section>

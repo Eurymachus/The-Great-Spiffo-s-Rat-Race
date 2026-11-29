@@ -4170,13 +4170,35 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-timing-control > summary::-webkit-details-marker { display: none; }
 .submission-timing-control.is-set > summary, .submission-timing-control[open] > summary { color: var(--theme-accent); border-color: var(--theme-accent); }
 .submission-timing-control > summary:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
-.submission-timing-popover { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 25; width: min(20rem, calc(100vw - 5rem)); padding: 1rem; box-sizing: border-box; border: 1px solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); box-shadow: 0 4px 16px #0008; }
+.submission-timing-popover { position: absolute; right: 0; top: calc(100% + .5rem); z-index: 25; width: min(22rem, calc(100vw - 5rem)); padding: 0; overflow: hidden; box-sizing: border-box; border: 1px solid var(--theme-accent); border-radius: var(--theme-radius); background: var(--theme-surface); box-shadow: 0 4px 16px #0008; }
 .submission-timing-popover p { font-size: .85rem; line-height: 1.4; }
 .submission-timing-popover .submission-timing-fields { flex-direction: column; gap: .6rem; }
 .submission-timing-popover .submission-timing-fields > .field { flex-basis: auto; }
-.submission-timing-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1rem; }
+.submission-timing-header, .submission-timing-actions { padding: .85rem 1rem; background: var(--theme-surface-alt); }
+.submission-timing-header { border-bottom: 1px solid var(--theme-border); }
+.submission-timing-header h4 { margin: .15rem 0 0; font-family: var(--theme-heading-font); font-size: 1.25rem; }
+.submission-timing-header .dashboard-panel-kicker { margin: 0; font-size: .75rem; }
+.submission-timing-content { padding: 1rem; }
+.submission-timing-content > p { margin: 0 0 1rem; color: var(--theme-muted); }
+.submission-timing-actions { display: flex; justify-content: flex-end; gap: .5rem; border-top: 1px solid var(--theme-border); }
+.submission-timing-actions button { width: auto; min-width: 5rem; }
 @media (max-width: 700px) { .submission-evidence-row { grid-template-columns: minmax(0, 1fr) 44px; } }
 
 .submission-timing-tooltip { display: none; position: absolute; z-index: 26; right: 0; bottom: calc(100% + .5rem); width: max-content; max-width: calc(100vw - 5rem); padding: .5rem .7rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius-small); background: var(--theme-surface); font-size: .85rem; pointer-events: none; }
 .submission-timing-control:not([open]):has(> summary:hover) > summary > .submission-timing-tooltip,
 .submission-timing-control:not([open]):has(> summary:focus-visible) > summary > .submission-timing-tooltip { display: block; }
+
+.submission-source-choice { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 0 0 1rem; padding: 0; border: 0; }
+.submission-source-choice[hidden], .submission-source-panel[hidden] { display: none; }
+.submission-source-choice legend { margin-bottom: .6rem; font-weight: bold; }
+.submission-source-choice label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
+.submission-source-choice input { width: auto; margin: 0; }
+.submission-source-panel { padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); }
+.submission-source-panel .submission-evidence-row { display: block; margin-top: 0; }
+.submission-source-panel h4 { margin: 0 0 .65rem; }
+.submission-supporting-clips { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.submission-supporting-clips > [data-field-errors] { grid-column: 1 / -1; }
+.submission-supporting-clips > [data-field-errors]:empty { display: none; }
+.submission-supporting-clips > button { justify-self: end; width: auto; }
+.submission-shared-timing { display: flex; justify-content: flex-end; align-items: center; gap: .6rem; margin-top: 1rem; font-weight: bold; }
+.submission-shared-timing .submission-timing-control { margin: 0; }

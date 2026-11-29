@@ -42,6 +42,29 @@ window.RatRacePages.register((pageSignal) => {
         update();
     }
 
+    const sourceChoice = document.querySelector("[data-source-choice]");
+    if (sourceChoice) {
+        const panels = [...document.querySelectorAll("[data-source-panel]")];
+        const urlInput = document.querySelector("#id_manual_evidence_url");
+        const choices = [...sourceChoice.querySelectorAll("input")];
+        const syncSource = () => {
+            const selected = choices.find(input => input.checked).value;
+            panels.forEach(panel => {
+                const inactive = panel.dataset.sourcePanel !== selected;
+                panel.hidden = inactive;
+                panel.querySelectorAll("input, select, textarea").forEach(input => { input.disabled = inactive; });
+            });
+            document.querySelectorAll('[data-clips-picker] input').forEach(input => { input.disabled = selected !== "channel"; });
+        };
+        const initial = urlInput?.value || !document.querySelector("[data-video-picker]") ? "url" : "channel";
+        choices.forEach(input => {
+            input.checked = input.value === initial;
+            input.addEventListener("change", syncSource, {signal: pageSignal});
+        });
+        sourceChoice.hidden = false;
+        syncSource();
+    }
+
     const exportTextarea = document.querySelector("#id_run_export");
     const exportFileInput = document.querySelector("[data-export-file-input]");
     const exportDropzone = document.querySelector("[data-export-dropzone]");
@@ -152,6 +175,7 @@ window.RatRacePages.register((pageSignal) => {
         };
         const validateVod = () => {
             clearTimeout(typingTimer);
+            if (vodInput.disabled) { popup.hide(); return true; }
             const invalid = Boolean(vodInput.value.trim()) && !isVodUrl(vodInput.value);
             const serverErrors = vodHelper.querySelector("[data-vod-server-errors]");
             const hasServerError = Boolean(serverErrors?.textContent.trim());
@@ -167,6 +191,7 @@ window.RatRacePages.register((pageSignal) => {
             typingTimer = setTimeout(validateVod, 500);
         });
         vodInput.addEventListener("blur", validateVod);
+        sourceChoice?.addEventListener("change", validateVod, {signal: pageSignal});
         // Handle native constraints ourselves so hidden export fields can be revealed.
         submissionForm.noValidate = true;
         submissionForm.addEventListener("submit", (event) => {
