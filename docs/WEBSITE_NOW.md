@@ -2,6 +2,23 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Evidence-source refinement deployed in `283ae2ce`: channel picker and manual
+broadcast URL are separate alternative panels. Source switches disable inactive
+inputs and supporting clips, including clips returned by an in-flight refresh.
+Existing server validation still rejects conflicting sources. Removed Additional
+broadcasts from this submission UI. Supporting clips now uses a two-column row
+with Add clips aligned at the right and errors on their own row.
+Shared Video timing sits beneath both sources. Its stopwatch opens upward to
+avoid section clipping, with a styled header, content body and footer matching
+the site's dialogs. Clear is secondary and Done primary. Browser checks at
+1440x1000 and 390x844 verified source isolation, clips opening/selection, shared
+timing retained across switches, focus tooltip and no mobile horizontal overflow.
+No run was submitted. All 51 focused duration/submission tests passed locally.
+Staging final assets and connected preview verified, one web/one worker ready;
+release flags and provider connections preserved. Earlier drain timed out and
+recovered before final clean cutover. Live untouched.
+
+
 Latest refinement deployed in `0374c018` (implementation `f696129b`): replaced
 Video timing card with a 44px stopwatch button beside the streaming channel.
 Click/tap opens an anchored popover with HH:MM:SS Start and optional End,
