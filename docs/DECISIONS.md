@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-11-29 - Record Google consent during admin-first production rollout
+
+- Use the production Google client on live during the separately authorized
+  admin-first rollout to record the consent flow and YouTube picker for review.
+- Do not create a separate demo environment or replace staging credentials
+  merely to record production verification evidence.
+- Keep the public construction page and public registration/submission/RR2
+  gates closed. An authorized admin needs restricted access to the participant
+  flow, picker and OAuth callback for the recording.
+- That admin access is an intended rollout requirement, not verified current
+  behavior. First inspect and test construction-mode access and the callback on
+  staging, including rejection of anonymous and ordinary participant access.
+  Check the separate RR2 gate as well; admin access must not imply public intake.
+- Public app-description/privacy disclosures required for Google remain a
+  separate limited publication step. No live change is authorized by this note.
+- Keep Eury's existing staging connection intact during these checks.
+
 ## 2026-11-29 - Separate YouTube picker cache from submitted evidence
 
 - Refresh or expire titles, thumbnails and other API metadata in the picker

@@ -79,11 +79,17 @@ consent. Do not revoke Eury's existing grant for this demonstration.
 
 ## Outstanding dependencies
 
-The production client currently has only the live callback. Live is untouched
-and staging uses its separate client. A full production consent demonstration
-therefore needs an approved working route before recording. Prefer a dedicated
-isolated demo environment if live must remain untouched, rather than replacing
-Eury's staging credentials. That environment and its redirect are not yet set up.
+Owner decision, 29 November: record on live during the separately authorized
+admin-first production rollout, using the production client and existing live
+callback. No separate demo environment is needed, and staging credentials stay
+separate. Public construction, registration, submission and RR2 gates remain
+closed while the authorized admin previews the participant flow and picker.
+
+This admin preview is not yet verified. Next, inspect and test construction-mode
+access, the OAuth callback and the separate RR2 picker gate on staging. Prove
+the required admin access and continued anonymous/ordinary-participant blocking
+before relying on it for rollout. Preserve Eury's connection; simulated callback
+responses can establish access behavior without revoking or replacing it.
 
 Public homepage/privacy publication, logo upload, full recording and actual
 verification submission remain outstanding. No verification readiness claim

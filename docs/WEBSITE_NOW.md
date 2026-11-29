@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## Next: verify closed-site admin access on staging (29 November 2026)
+
+Owner agreed to record Google's production consent/picker demonstration during
+the admin-first live rollout, not in an additional demo environment. See
+`DECISIONS.md` and `YOUTUBE_VERIFICATION_DEMO.md`. Live rollout remains separately
+authorized; this documentation changes no provider configuration or release gate.
+
+The immediate remaining check is whether construction mode permits the authorized
+admin participant flow and Google callback while keeping public access blocked.
+Also check the separate RR2 gate protecting the picker. This bypass has not yet
+been verified and must not be assumed. Inspect the implementation and test admin,
+ordinary-participant and anonymous behavior on staging, preserving Eury's
+connection. Only then rely on that setup for production recording. Public app
+description/privacy disclosures remain a separate Google publication dependency.
+
 ## Restore rehearsal and Google preparation (29 November 2026)
 
 Fresh isolated hosted restore passed for the active application schema:
