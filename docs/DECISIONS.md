@@ -14,8 +14,8 @@
 - This is the owner's agreed implementation design, not a claim of explicit
   approval or an ID-specific exemption from Google. Earlier audit wording that
   treated submitted IDs as necessarily requiring refresh/deletion is superseded.
-- Documentation only at this point. Implementation and staging acceptance are
-  still required; no hosted deletion or live website changes were made.
+- Implemented and verified on staging in `58e66c99`. Staging had no
+  submitted evidence to normalize. Live deployment remains separate.
 
 ## 2026-11-28 - Workshop reviewer ownership at launch
 

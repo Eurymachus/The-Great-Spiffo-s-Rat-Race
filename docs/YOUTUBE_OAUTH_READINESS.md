@@ -279,11 +279,15 @@ private/missing entries are omitted. Fresh cache survives temporary failure.
 This does not complete separate account-consent, remote-revocation retry,
 channel-metadata, backup or public-disclosure acceptance work above.
 
-Staging deployment is pending host access. OSWALD could not be resolved by SSH
-from this host; no deployment or hosted conversion was performed. On staging:
-back up, deploy the candidate through the existing release procedure, preview
-conversion counts, apply, check idempotence, and verify generated evidence links
-and the picker. Preserve release controls and credentials. Live stays untouched.
+OSWALD deployed `58e66c99` to staging on 29 November. Verified rollback package
+`backup-20261129T013659Z-3b9b5d65` before applying the normalizer. Staging had
+zero RR1 submissions, RR2 submissions and evidence revisions. Preview, apply
+and repeat preview each reported zero across all three tables. The matching
+worker ran picker expiry and expired zero rows. An unsaved synthetic reference
+passed watch-link and timestamped embed generation with the deployed code.
+Isolated tests covered refresh replacement, expired selections and API failure.
+No signed-in picker refresh or provider connection change was performed.
+Staging controls and credentials were preserved. Live was untouched.
 
 Validation: 86 focused tests passed (one PostgreSQL-only skip), including 11 new
 storage/cache tests. Broader registry run: 471 tests, OK with two PostgreSQL-only

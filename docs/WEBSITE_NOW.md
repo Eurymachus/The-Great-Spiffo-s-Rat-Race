@@ -1,6 +1,6 @@
 # Website: Current Focus
 
-## Minimal YouTube evidence implemented locally (29 November 2026)
+## Minimal YouTube evidence deployed to staging (29 November 2026)
 
 RR1, RR2 and revision saves now strip redundant YouTube titles/URLs and retain
 video IDs and selected timestamps. Watch URLs are generated for display, review
@@ -14,13 +14,25 @@ cache. Token refresh no longer pretends channel metadata was refreshed.
 
 `normalize_youtube_evidence` previews existing submission/revision conversion;
 `--apply` applies it transactionally after a staging backup. No schema migration.
-Staging deployment and conversion remain pending: OSWALD did not resolve over
-SSH from this host. No hosted records or live website were changed. Broader
-consent/revocation and channel-metadata lifecycle work remains separate.
+OSWALD deployed `58e66c99` after verifying fresh rollback package
+`backup-20261129T013659Z-3b9b5d65` (5,161 manifest entries and seven provider
+secrets decryptable offline). The first backup attempt timed out during web
+shutdown. The original release was recovered and the backup retry succeeded.
+On staging, all three evidence tables were empty. Preview, apply and repeat
+preview each returned zero for RR1, RR2 and evidence revisions.
+
+The new release is ready with one web and one worker, both prior shutdown
+logs sealed, external admin login reachable and release switches preserved.
+The worker ran expiry and found zero expired rows. The deployed watch-link
+and timestamped embed helpers passed with unsaved synthetic evidence. Picker
+refresh and expiry were checked with isolated fixtures. No signed-in picker
+refresh was performed. Live, production credentials and billing were untouched.
+Consent, revocation and channel-metadata lifecycle work remains separate.
 
 
-Validation: 86 focused tests passed (one PostgreSQL-only skip), including 11 new
-storage/cache tests. Broader registry run: 471 tests, OK with two PostgreSQL-only
+Validation on OSWALD and in the earlier local run: 86 focused tests ran with
+one PostgreSQL-only skip, including 11 new storage/cache tests. The earlier
+broader registry run reported 471 tests, OK with two PostgreSQL-only
 skips, using a fast test password hasher. Four exclusions were explicit:
 `test_blocked_staging_delivery_is_generic_and_never_calls_provider` failed its
 warning-log assertion; `test_verified_run_is_player_facing_after_sign_in` failed
