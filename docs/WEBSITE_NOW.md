@@ -2,6 +2,20 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Final owner clarification implemented in `e526f632` and `e7a072d2`: channel
+connection/selector, start time and optional end time share one desktop row;
+all three stack below 700px. The picker remains below the row when connected.
+Inputs now use HH:MM:SS durations, including hours above 24, with seconds retained
+internally. Existing seconds-based callers remain compatible. Shared RR1 and
+evidence-edit form hints also use the duration format. Blank end means through
+the end of the video. Invalid ranges and oversized pasted values produce field
+errors, including safe redisplay. All 51 focused tests passed on OSWALD.
+Deployed `e7a072d2` after verified rollback backup below; initial web drain timed
+out, recovery and retry completed. Browser checks at 1440x1000 and 390x844
+confirmed the three-column row, mobile stack and valid 27:00:01/blank-end input.
+No run submitted. One web and one worker ready, flags and connections preserved.
+Live untouched. This supersedes the earlier separate timestamp-row layout.
+
 Timestamp follow-up: deployed `18a715d8` with 180px timestamp inputs grouped
 on the left on desktop and stacked below 700px. Help text remains beneath each
 field; additional broadcasts retains full width. Browser measurements confirmed
