@@ -1,5 +1,13 @@
 # Website: Current Focus
 
+## Release controls layout awaiting staging review (29 November 2026)
+
+The Release controls admin form displays the existing switches in a table with
+Enabled and Admin preview columns. Row descriptions sit under their names, with
+one expandable explanation for admin preview. The existing form and release
+policy continue to own validation, persistence and permissions. Live deployment
+requires owner review of staging.
+
 ## Live provider acceptance (29 November 2026)
 
 OSWALD runs `33cc694f`. The owner signed in and accepted the admin logo.

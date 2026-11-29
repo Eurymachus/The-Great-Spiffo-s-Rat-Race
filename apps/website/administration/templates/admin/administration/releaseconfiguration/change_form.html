@@ -1,0 +1,61 @@
+{% extends "admin/change_form.html" %}
+{% load static %}
+
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'administration/release_controls.css' %}">
+{% endblock %}
+
+{% block field_sets %}
+  <fieldset class="module aligned release-controls">
+    <details class="release-controls-help">
+      <summary>How admin preview works</summary>
+      <p id="release-preview-help">Signed-in active superusers can use the selected feature while public access is closed. Other permissions still apply. Permitted actions can write real data.</p>
+    </details>
+    <table class="release-controls-table">
+      <thead>
+        <tr>
+          <th scope="col">Release control</th>
+          <th scope="col">Enabled</th>
+          <th scope="col">Admin preview</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for enabled, preview in release_control_rows %}
+          <tr>
+            <th scope="row">
+              {% if enabled.name == "rr2" %}RR2{% else %}{{ enabled.label }}{% endif %}
+              <div class="release-controls-description" id="{{ enabled.auto_id }}_helptext">{{ enabled.help_text }}</div>
+            </th>
+            <td>
+              {{ enabled.errors }}
+              <label class="release-controls-toggle">
+                {{ enabled }}
+                <span class="visually-hidden">{% if enabled.name == "rr2" %}RR2{% else %}{{ enabled.label }}{% endif %} enabled</span>
+              </label>
+            </td>
+            <td>
+              {{ preview.errors }}
+              <label class="release-controls-toggle">
+                {{ preview }}
+                <span class="visually-hidden">{% if enabled.name == "rr2" %}RR2{% else %}{{ enabled.label }}{% endif %} admin preview</span>
+              </label>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% for fieldset in adminform %}
+      {% for line in fieldset %}
+        {% for field in line %}
+          {% if field.is_readonly %}
+            <div class="form-row">
+              {{ field.label_tag }}
+              <div class="readonly">{{ field.contents }}</div>
+            </div>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    {% endfor %}
+  </fieldset>
+{% endblock %}

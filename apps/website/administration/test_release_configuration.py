@@ -56,6 +56,24 @@ class ReleaseConfigurationTests(TestCase):
             self.assertEqual(self.client.post(url, {"rr2":"on"}).status_code, 403)
         self.assertFalse(enabled("rr2"))
 
+    def test_release_table_renders_persisted_checkbox_values(self):
+        ReleaseConfiguration.objects.create(construction=True, rr1_submissions_admin_preview=True)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(self.change)
+
+        self.assertContains(response, '<th scope="col">Enabled</th>', html=True)
+        self.assertContains(response, '<th scope="col">Admin preview</th>', html=True)
+        self.assertContains(response, 'id="release-preview-help"', count=1)
+        for name, value in current_state().items():
+            pattern = rf'<input\b[^>]*\bname="{name}"[^>]*>'
+            self.assertRegex(response.content.decode(), pattern)
+            checked_pattern = pattern[:-1] + r'\bchecked\b[^>]*>'
+            if value:
+                self.assertRegex(response.content.decode(), checked_pattern)
+            else:
+                self.assertNotRegex(response.content.decode(), checked_pattern)
+
     def test_anonymous_and_csrf_are_rejected(self):
         self.assertEqual(self.client.post(self.url, {"rr2":"on"}).status_code, 302)
         client = Client(enforce_csrf_checks=True)

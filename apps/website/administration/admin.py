@@ -116,6 +116,15 @@ class ReleaseConfigurationAdmin(admin.ModelAdmin):
     readonly_fields = ("updated_at",)
     actions = None
 
+    def render_change_form(self, request, context, *args, **kwargs):
+        form = context["adminform"].form
+        context["release_control_rows"] = [
+            (form[enabled], form[preview]) for enabled, preview in self.fields[:-1]
+        ]
+        for _, preview in context["release_control_rows"]:
+            preview.field.widget.attrs["aria-describedby"] = "release-preview-help"
+        return super().render_change_form(request, context, *args, **kwargs)
+
     def has_module_permission(self, request):
         return request.user.is_active and request.user.is_superuser
 

@@ -1,0 +1,53 @@
+.release-controls-help {
+    padding: 0.5rem 0.75rem;
+}
+
+.release-controls-help summary {
+    width: fit-content;
+    min-height: 2rem;
+    align-content: center;
+    cursor: pointer;
+    color: var(--link-fg);
+}
+
+.release-controls-help p {
+    margin: 0 0 0.5rem;
+}
+
+.release-controls-table {
+    width: 100%;
+    table-layout: fixed;
+}
+
+.release-controls-table :is(th, td) {
+    padding: 0.5rem;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+.release-controls-table thead th {
+    white-space: normal;
+}
+
+.release-controls-table thead th:not(:first-child) {
+    width: clamp(3.6rem, 18%, 9rem);
+    text-align: center;
+}
+
+.release-controls-description {
+    margin-top: 0.25rem;
+    color: var(--body-quiet-color);
+    font-size: 0.8125rem;
+    font-weight: normal;
+}
+
+.release-controls .release-controls-toggle {
+    display: grid;
+    place-items: center;
+    float: none;
+    width: auto;
+    max-width: none;
+    min-height: 44px;
+    padding: 0;
+    cursor: pointer;
+}
