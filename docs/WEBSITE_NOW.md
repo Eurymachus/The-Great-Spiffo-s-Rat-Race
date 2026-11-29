@@ -1,5 +1,32 @@
 # Website: Current Focus
 
+## YouTube picker accepted; remaining lifecycle checks (29 November 2026)
+
+Owner tested staging as Eury with the Eurymachus YouTube channel. Refresh
+returned 20 recent videos with titles, thumbnails, publication dates and
+durations; selecting a video displayed its highlighted Selected state. No run
+was submitted. RR2 was temporarily enabled for this test; the owner confirmed
+it was switched off afterwards.
+
+Local focused authorization, callback, disconnect and evidence/cache checks:
+14 tests passed. Synthetic failure probes confirmed that OAuth `invalid_grant`
+remains a generic HTTP 400, and remote revocation HTTP 503 is silently ignored.
+Source inspection found no periodic consent maintenance or channel-metadata
+refresh/expiry. A media refresh requests channel contentDetails only; it does
+not refresh the stored title or channel snapshot. Interactive HTTP 401 marks
+reconnection required but leaves credentials and cached metadata in storage.
+
+Next: implement monitored consent/channel maintenance, definitive-revocation
+cleanup and durable remote-revocation retries, with disposable-data acceptance.
+Preserve submitted video IDs, timestamps, notes and run/review outcomes. These
+checks do not establish complete Google production readiness. No real consent
+was revoked and no live website, credential or billing changes were made.
+Hosted verification confirmed staging `58e66c99`, RR2 off, one connected
+YouTube account, 20 fresh cached videos and zero expired rows. All 15 isolated
+staging tests passed. No hosted records or configuration were changed.
+See `YOUTUBE_OAUTH_READINESS.md` for the current checklist and evidence.
+
+
 ## Minimal YouTube evidence deployed to staging (29 November 2026)
 
 RR1, RR2 and revision saves now strip redundant YouTube titles/URLs and retain
@@ -25,8 +52,8 @@ The new release is ready with one web and one worker, both prior shutdown
 logs sealed, external admin login reachable and release switches preserved.
 The worker ran expiry and found zero expired rows. The deployed watch-link
 and timestamped embed helpers passed with unsaved synthetic evidence. Picker
-refresh and expiry were checked with isolated fixtures. No signed-in picker
-refresh was performed. Live, production credentials and billing were untouched.
+refresh and expiry were checked with isolated fixtures. At deployment, no signed-in picker
+refresh was performed; owner acceptance is recorded above. Live, production credentials and billing were untouched.
 Consent, revocation and channel-metadata lifecycle work remains separate.
 
 

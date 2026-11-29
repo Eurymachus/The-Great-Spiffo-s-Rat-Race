@@ -219,7 +219,10 @@ revocation, and deletion following a user's request within seven days. Consult
 the linked policy for the precise categories and deadlines. Ordinary account
 or moderation retention is not evidence of meeting those API requirements.
 
-### Findings
+### Historical findings before the minimal-evidence release
+
+The table below records the initial audit. The implementation and current
+acceptance sections below supersede its resolved cache/evidence findings.
 
 Owner decision following this audit: picker metadata is temporary; submitted
 evidence keeps video ID, selected timestamps and participant notes only. Build
@@ -299,3 +302,48 @@ excluded after the broad run stopped progressing around them. These checks
 remain outstanding, not reported as passing. No migration changes detected
 against an isolated in-memory database. The normal local database has a prior
 migration-history inconsistency and was not repaired or modified for this task.
+
+
+## Picker acceptance and remaining lifecycle checks (29 November 2026)
+
+### Accepted on staging by the owner
+
+- Signed in as Eury, correct YouTube channel Eurymachus.
+- Refresh displayed 20 recent videos, with titles, thumbnails, dates and durations.
+- Selecting a video produced the highlighted Selected state.
+- No run submitted. Owner confirmed RR2 off again after temporarily enabling it.
+- These observations establish picker UI acceptance, not production OAuth approval.
+
+### Current consent/revocation/channel findings
+
+| Check | Evidence and result | Remaining work |
+| --- | --- | --- |
+| Authorization and callback | Existing isolated tests pass for state-protected authorization, read-only scope, correct channel association and encrypted tokens. Earlier owner acceptance established the correct real channel. | Record the production consent demonstration separately. |
+| Local disconnect | Existing test passes for remote revoke invocation and primary-channel clearing. Storage tests preserve minimal evidence after cache/account deletion. | A synthetic HTTP 503 probe confirms remote revoke errors are swallowed; add durable retry and visible operational failure tracking. |
+| Revoked grant | Synthetic token-endpoint `invalid_grant` HTTP 400 becomes generic HTTP 400 with unknown reason. | Recognize definitive revoked/expired grants separately from temporary/provider-configuration errors; clean credentials and cached API metadata appropriately. |
+| Interactive 401 | Source marks the connection reconnect-required and clears primary selection. It does not clear credentials/cache. | Test and implement provider-specific cleanup without deleting submitted references or run outcomes. |
+| Inactive account consent | Tokens checked/refreshed during interactive use only. Hourly maintenance expires video cache only. | Add monitored periodic consent maintenance and failure handling. |
+| Channel metadata | Stored at connection in display_name, channel_url and provider_metadata. Media refresh requests contentDetails only; token refresh correctly no longer advances metadata freshness. | Refresh actual channel data and expire stale metadata when refresh cannot succeed, including inactive accounts. |
+| Submitted references | Minimal video IDs/timestamps/notes retained; URLs derived. Cache expiry and disconnect preservation tests pass. | No automatic submitted-ID expiry or revalidation, per owner decision. |
+
+Local validation: 14 focused tests passed using config.settings_test and an
+isolated test database (three existing authorization/callback/disconnect tests
+plus 11 evidence/cache tests). Two additional mocked failure probes reproduced
+the invalid_grant classification and swallowed revoke failure. These probes
+made no Google requests and touched no hosted records. Source inspection is
+not a successful real revocation or renamed-channel acceptance test.
+
+Recommended next implementation: consent/channel maintenance and durable
+revocation handling, then exercise revoked consent, temporary outage, changed
+channel metadata and stale inactive-account data using a disposable connection.
+Do not revoke the owner's accepted connection to manufacture audit evidence.
+Backup/export deletion handling and accurate public disclosures remain open.
+Live website, production credentials and billing remain untouched.
+
+Hosted read-only verification on OSWALD: staging ready on `58e66c99`, RR2
+confirmed off, one connected YouTube account and 20 cached videos refreshed
+at 01:53 GMT on 29 November. All have titles, thumbnails, publication dates and
+durations; zero were past the 29-day cutoff. All 15 isolated staging tests
+passed, covering authorization, callback, disconnect, picker refresh and evidence
+storage. Real Google consent revocation remains unverified. No hosted records,
+release controls or credentials were changed by these checks.
