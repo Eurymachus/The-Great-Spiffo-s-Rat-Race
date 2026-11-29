@@ -1,5 +1,17 @@
 # First release rollout and readiness audit
 
+## Current handover checkpoint (29 November 2026)
+
+See [the final staging handover record](RELEASE_HANDOVER_2026-11-29.md) for the
+pinned `4c81ccf7` application, verified presentation export and current settings:
+construction on, public intake/RR2 off, all five admin previews on. Approved
+copy/policy/reviewer ownership is complete; older outstanding wording below is
+historical. Microsoft mailbox review found no reply after the 28 November 14:18
+escalation. A missed 17:15 scheduled check remains an operational follow-up despite
+successful manual backup verification. No deployment or settings change was made;
+live untouched. Live provisioning and public opening remain separately authorized.
+
+
 Agreed 25 November 2026, with the admin-first live phase added 27 November.
 This document is the current rollout plan for the
 community launch, RR 1.0 handover and later RR 2 activation.
