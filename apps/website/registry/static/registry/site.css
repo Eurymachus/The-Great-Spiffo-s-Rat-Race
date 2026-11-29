@@ -4208,3 +4208,13 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 
 
 .submission-source-panel { border-top: 0; border-radius: 0 0 var(--theme-radius) var(--theme-radius); margin-top: 0; }
+
+/* Match the outlined, compact tabs used by admin record pages. */
+.submission-source-toolbar { display: flex; align-items: flex-end; gap: .5rem; margin-top: 1rem; border-bottom: 1px solid var(--theme-border); }
+.submission-source-toolbar .submission-source-choice { flex: 0 1 auto; min-width: 0; gap: 4px; margin: 0 0 -1px; border: 0; }
+.submission-source-toolbar [role="tab"] { flex: 0 1 auto; min-width: 0; padding: .75rem 1rem; border: 1px solid var(--theme-border); border-radius: 6px 6px 0 0; background: var(--theme-surface-alt); }
+.submission-source-toolbar [aria-selected="true"] { background: var(--theme-surface); border-bottom-color: var(--theme-surface); box-shadow: inset 0 3px var(--theme-accent); }
+.submission-source-toolbar .submission-shared-timing { flex: none; margin: 0 0 .3rem auto; }
+.submission-source-toolbar .submission-timing-popover { top: calc(100% + .5rem); bottom: auto; }
+.submission-step:has(.submission-source-toolbar) { overflow: visible; }
+@media (max-width: 700px) { .submission-source-toolbar [role="tab"] { padding: .65rem .5rem; font-size: .85rem; } }
