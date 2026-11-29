@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-11-29 - Separate YouTube picker cache from submitted evidence
+
+- Refresh or expire titles, thumbnails and other API metadata in the picker
+  cache as required. Do not copy that metadata permanently into submissions.
+- Submitted YouTube evidence retains only the video ID, participant-selected
+  start/end timestamps and participant notes. Construct watch/embed URLs when
+  needed rather than storing duplicate URLs. Apply this to revision snapshots too.
+- Do not add automatic expiry or periodic revalidation of submitted video IDs.
+  Treat them as submitted evidence references, separate from the picker cache.
+- Preserve run results and review outcomes when cleaning picker data. Existing
+  account-data requests and evidence-retention rules remain separate concerns.
+- This is the owner's agreed implementation design, not a claim of explicit
+  approval or an ID-specific exemption from Google. Earlier audit wording that
+  treated submitted IDs as necessarily requiring refresh/deletion is superseded.
+- Documentation only at this point. Implementation and staging acceptance are
+  still required; no hosted deletion or live website changes were made.
+
 ## 2026-11-28 - Workshop reviewer ownership at launch
 
 - Eurymachus will handle Workshop mod reviews initially.

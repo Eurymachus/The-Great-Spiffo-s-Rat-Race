@@ -221,12 +221,18 @@ or moderation retention is not evidence of meeting those API requirements.
 
 ### Findings
 
+Owner decision following this audit: picker metadata is temporary; submitted
+evidence keeps video ID, selected timestamps and participant notes only. Build
+URLs when needed. Do not add automatic expiry or periodic revalidation of
+submitted IDs. This is the agreed design, not a statement of Google approval.
+The audit did not establish an ID-specific revalidation requirement.
+
 | Area | Implementation evidence | Remaining gap |
 | --- | --- | --- |
 | Local disconnect | `registry/views.py:disconnect_youtube` deletes the linked account; `StreamingMedia` cascades with it. | Detached evidence copies are not covered. Remote revoke errors are swallowed in `youtube_integration.py:revoke_youtube_account`, without durable retry. |
 | Token validity | `youtube_integration.py:get_valid_youtube_token` and token refresh run during interactive use. | No periodic consent check found. Token refresh also advances account `refreshed_at`, despite not refreshing channel metadata. |
 | Video cache | `youtube_integration.py:refresh_youtube_media` refreshes up to 20 recent uploads on request. | No expiry job, complete cache refresh or removal of old/private/deleted cached videos found. An empty upload result leaves existing cache intact. |
-| Evidence copies | `registry/views.py` copies selected metadata into `LegacyRunSubmission` and `RunSubmission`; `submission_evidence.py` snapshots RR2 revisions. | IDs, titles, URLs and clip JSON can outlive the source cache. They need provenance and refresh/deletion coverage, including review/audit copies. |
+| Evidence copies | `registry/views.py` copies selected metadata into `LegacyRunSubmission` and `RunSubmission`; `submission_evidence.py` snapshots RR2 revisions. | Remove unnecessary copied titles and other picker metadata from submissions/revisions. Keep video ID, selected timestamps and participant notes; derive URLs. No automatic expiry or revalidation of submitted IDs. |
 | Existing retention | `evidence_retention.py` uses a two-year moderation window with holds. `retention.py` closes accounts through reviewed redaction. | These mechanisms do not enforce the API deadlines. Holds and pending account review must not silently postpone API-data cleanup. |
 | Public disclosure | `templates/registry/_privacy_content.html` describes provider data and general retention. | Add explicit API use, Google privacy/revocation links, YouTube terms and accurate deletion behaviour after implementation. Check selected unlisted-video visibility. |
 
@@ -240,10 +246,11 @@ hosted data, backups and exports.
 1. Track actual metadata freshness separately from token validity. Cover all
    retained channel/video metadata, not just the latest uploads. Expire stale
    data when refresh cannot succeed; do not serve stale cached selections.
-2. Provide one provider-specific cleanup path for disconnect, revoked access,
-   explicit API-data deletion and account closure. Include submission copies,
-   revisions, relevant JSON and audit material. Distinguish participant-authored
-   results from API-derived content rather than deleting whole challenge results.
+2. Separate minimal submitted evidence references from the picker cache,
+   including revision JSON. Remove unnecessary copied picker metadata. Provide
+   provider-specific cleanup for cached metadata and credentials on disconnect,
+   revoked access and applicable deletion requests. Do not automatically expire
+   or revalidate submitted video IDs or delete run results with the picker cache.
 3. Run monitored maintenance and durable revocation retries. Preserve deletion
    decisions through backup restores and document backup/export handling. The
    existing preview-only retention schedule does not implement this requirement.

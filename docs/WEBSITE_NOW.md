@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## YouTube evidence storage decision (29 November 2026)
+
+Owner agreed to separate the temporary picker cache from submitted evidence.
+Refresh/expire picker metadata; retain only video ID, selected start/end times
+and participant notes in submissions and revisions. Build URLs when needed.
+Do not automatically expire or revalidate submitted IDs. This supersedes the
+audit's blanket treatment of those references as metadata needing cleanup.
+See `DECISIONS.md` and `YOUTUBE_OAUTH_READINESS.md` for the agreed scope.
+Next: implement this separation and picker lifecycle, then test on staging.
+Only documentation changed; live and hosted data remain untouched.
+
 ## YouTube data lifecycle audit (29 November 2026)
 
 Source audit found outstanding API-data retention and deletion work. Local
