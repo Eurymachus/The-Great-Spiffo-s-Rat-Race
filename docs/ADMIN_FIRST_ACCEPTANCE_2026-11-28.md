@@ -7,8 +7,9 @@ pinned `4c81ccf7` application, verified presentation export and current settings
 construction on, public intake/RR2 off, all five admin previews on. Approved
 copy/policy/reviewer ownership is complete; older outstanding wording below is
 historical. Microsoft mailbox review found no reply after the 28 November 14:18
-escalation. A missed 17:15 scheduled check remains an operational follow-up despite
-successful manual backup verification. No deployment or settings change was made;
+escalation. The 18:15 GMT unattended backup check passed (exit 0, event 4100),
+closing the 17:15 missed-check follow-up; all 5,161 entries also passed independent
+verification. No repair, manual task launch, deployment or settings change was made;
 live untouched. Live provisioning and public opening remain separately authorized.
 
 

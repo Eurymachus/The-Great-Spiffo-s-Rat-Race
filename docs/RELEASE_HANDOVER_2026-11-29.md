@@ -64,8 +64,14 @@ The 17:15 scheduled checker exited 1 and logged event 4101; its prior 16:15 succ
 receipt remained unchanged. Timing and the installed runner strongly suggest a
 collision with the deployment's shared lock, but the generic event does not prove
 the cause. Record this as a missed scheduled check, not proven backup corruption.
-The next scheduled run had not completed at review time. Confirm unattended
-checking resumes before treating this operational item as closed.
+Follow-up: the next unattended run passed on 29 November at 18:15 GMT.
+Task started 18:15:01 and exited 0; success receipt written 18:15:05.451 and
+Application event 4100 logged 18:15:05.490. Receipt:
+`G:\RatRace_Staging\backup-operations\check-status.json`.
+Independent verification also passed all 5,161 entries. The 17:15 miss did not
+recur, so the unattended-check follow-up is closed. No manual task launch, repair,
+service change or live access was needed. The earlier lock-collision explanation
+remains an inference, not a confirmed root cause.
 
 ## Microsoft escalation checked
 
@@ -77,7 +83,6 @@ Successful verification/reset from Junk does not close this acceptance item.
 
 ## Remaining boundaries
 
-- Confirm the next unattended checker succeeds, or resolve its recurring failure.
 - Await or explicitly disposition Outlook inbox placement before public opening.
 - Complete Google production branding/public links, consent recording and
   verification during separately authorized admin-first live setup.
