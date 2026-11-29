@@ -1,5 +1,38 @@
 # Live backup and isolated restore rehearsal
 
+## Executed isolated YouTube recovery rehearsal, 29 November 2026
+
+Passed for the active application schema using current recovery code. Source
+backup `backup-20261129T091752Z-392a3c25` contains release `2b0827f` data.
+Protected receipt on OSWALD:
+`G:\RatRace_Staging_YoutubeRestore_20261129-092615_ee54d63e\receipt.txt`.
+
+- All 5,161 manifest entries verified; database and files restored separately
+  from active staging into `ratrace_youtube_restore`, loopback port 55440.
+- Restored schemas: `public` and inactive `rr_staging_prebaseline_570ca25`.
+- In `public`, the restored snapshot contained 1 YouTube account, 20 cached
+  videos and 0 revocation jobs. A clearly synthetic job was added only inside
+  the isolated copy. Preview before apply: 1 account, 20 videos, 1 job.
+  Preview after guarded apply: zero for all three counts.
+- 191 data integrity checks matched. A synthetic approved RR1 submission
+  retained its video ID, offsets, review note and result after sanitization.
+- Provider calls were blocked and none attempted. No application service or
+  worker was launched against the restored data. Restore-only permission was
+  removed, and temporary PostgreSQL process/listener absence was verified.
+- Current staging inventory before/after: zero pending closure requests and
+  zero revocation jobs. Eury stayed connected with 20 cached videos, RR2 off,
+  and staging ready on `061a1267`. Live and billing untouched.
+
+Limitation: the inactive rollback schema still contains one historical YouTube
+connection outside the sanitizer's configured `public` scope. It remains inert
+in the stopped copy. Exclude or reconcile it before any recovery that activates
+that schema. Original database owners/grants were outside this rehearsal.
+This is evidence for isolated recovery and the sanitizer, not authorization to
+reopen a restored service or proof of an automatic deletion-reconciliation ledger.
+
+The first isolated launcher waited after database startup; that cluster was
+stopped and the successful rehearsal used a fresh protected destination.
+
 ## Mandatory YouTube recovery gate (29 November 2026)
 
 A backup contains historical credentials and deletion state. Do not start the
@@ -26,12 +59,15 @@ configuration until the following offline steps are complete:
 6. Reapply other account closures, evidence redactions and file deletions that
    occurred after the backup. The YouTube sanitizer does not perform these.
    Verify release gates and permit traffic only after the recovery review passes.
+7. Inventory every restored schema, including inactive rollback schemas. The
+   sanitizer uses the configured application schema; it does not sanitize all
+   schemas in a PostgreSQL dump. Keep historical schemas inaccessible to the
+   application, and exclude or reconcile their credentials before any activation.
 
 This is an operator-enforced restore gate, not an automated deletion ledger.
-Simulated database tests passed; no fresh hosted restore was performed for
-this change. The earlier restore rehearsal predates this safeguard and does not
-prove these new steps. A future recovery rehearsal should use an isolated copy
-with outbound networking disabled. Never sanitize active staging or live.
+The 29 November hosted rehearsal below exercised the safeguard in an isolated
+copy with provider calls blocked. Its inactive rollback-schema caveat remains
+part of the recovery gate. Never sanitize active staging or live.
 
 Backups expire after 30 days through `host_artifacts.py`; hold markers suppress
 expiry and therefore need explicit review. Downloaded participant exports are

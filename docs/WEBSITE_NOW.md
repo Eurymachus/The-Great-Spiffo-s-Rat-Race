@@ -1,5 +1,27 @@
 # Website: Current Focus
 
+## Restore rehearsal and Google preparation (29 November 2026)
+
+Fresh isolated hosted restore passed for the active application schema:
+5,161 manifest entries verified, 191 integrity checks matched, and restored
+YouTube credentials/cache/retry jobs reduced to zero. Synthetic submitted
+references, offsets, review note and result survived. Provider calls were blocked;
+the temporary database was stopped and its listener/process absence verified.
+See `BACKUP_RESTORE_REHEARSAL.md` for the receipt and exact counts.
+
+An inactive rollback schema contains one historical connection outside the
+sanitizer's configured schema. Keep it offline and exclude or reconcile it before
+activation. Original owners/grants were not tested. Current staging has no
+pending closure/revocation jobs; Eury remains connected with 20 videos and RR2
+off. Live and billing untouched.
+
+Google production branding was inspected without changes. Homepage/privacy
+links and logo remain blank; the production client has only the live callback.
+`YOUTUBE_VERIFICATION_DEMO.md` contains the concrete field inventory, existing
+rat asset and recording script. Remaining Google work requires public app/privacy
+pages and a working production-client demo route, followed by recording and
+verification submission. These were prepared, not published or submitted.
+
 ## YouTube closure and restore safeguards (29 November 2026)
 
 Account-closure requests now immediately disconnect YouTube and queue encrypted
@@ -42,7 +64,7 @@ remains connected with 20 cached videos, no pending revocations and RR2 off.
 Public privacy version 2026-11-29 and the closure warning were verified with
 read-only requests. Release switches and credentials were preserved. No hosted
 closure, disconnect, restore sanitizer or Google revocation was executed.
-Live and billing untouched. A new hosted restore rehearsal is still outstanding;
+Live and billing untouched. The fresh hosted rehearsal is now recorded above;
 operator reconciliation and Google production disclosures/demo remain open.
 
 

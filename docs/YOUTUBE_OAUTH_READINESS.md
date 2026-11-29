@@ -1,5 +1,16 @@
 # YouTube public OAuth readiness
 
+## Production branding and demo preparation (29 November 2026)
+
+Read-only Google console inspection confirms Testing status, the correct app
+name and authorized domain, but blank homepage/privacy/terms links and logo.
+The production web client has only the live callback. No settings were changed.
+See [the prepared branding inventory and recording script](YOUTUBE_VERIFICATION_DEMO.md).
+This supersedes earlier suggestions that a staging picker recording alone could
+complete production consent evidence. A working production-client demo route,
+public app description/privacy notice, recording and verification submission
+remain outstanding. Live website and billing remain untouched.
+
 ## Domain verification complete (29 November 2026)
 
 Added Google's verification TXT record at the `tgsrr.com` root in Cloudflare,
