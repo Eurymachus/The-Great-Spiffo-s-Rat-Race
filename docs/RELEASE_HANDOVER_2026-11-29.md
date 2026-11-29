@@ -2,24 +2,31 @@
 
 ## Selected candidate and boundary
 
-Application build: `4c81ccf73b8244e2aebb0d083c6222fd392a5401`.
-Running release on OSWALD: `G:\RatRace_Staging\releases\4c81ccf`.
+Application build: `824fe626336f98c0da6e361ef558404ffb20e298`.
+Running release on OSWALD: `G:\RatRace_Staging\releases\824fe62`.
 This is the selected staging application candidate, not authorization to deploy
 or open live. Documentation commits after this build do not change its code.
 One web and one matching worker are ready; 32 migrations applied, none pending.
 
 Protected handover artifact on OSWALD:
-`G:\RatRace_Staging\handover-20261129T181049Z-4c81ccf`.
+`G:\RatRace_Staging\handover-20261129T184012Z-824fe62`.
 The receipt and presentation export contain no provider credentials or participant
-records. All 12 artifact file hashes verified. The application is pinned by its
+records. All 11 artifact file hashes verified. The application is pinned by its
 Git SHA and existing immutable release directory, not a cloned staging database.
 
 | Artifact | SHA-256 |
 | --- | --- |
-| SHA256SUMS.txt | `0305e1111cec14dab0f3a2788cdf1a631d447c70f65898fceed564e9f7e826f7` |
-| receipt.json | `fbadbe3b8d062bc6ddab526b8845bee784ab1d3e2a532d715fa87ab27657ebad` |
+| SHA256SUMS.txt | `f4dec2f0a8a7e1dc9876eaef323848bbf6d306c07534107b4b69ae9d0367e1b7` |
+| receipt.json | `bcd90e7f3737607971a43f69f6bcceef8ebf6a62ff13f3d82e97eb1c7fdc0781` |
 | site-presentation/manifest.json | `e6035510439a217b039a2c3ae782e32f90beb3a7f219f7b9166e7497076ce1db` |
 | Exported presentation.json | `9b750b1c66ec2bd10304c5d42962ff02ebe1af26938dbda86e3164e1f42a33ee` |
+
+The previous handover `handover-20261129T181049Z-4c81ccf` is retained.
+This refresh adds the approved Junk or Spam guidance to signup, resend-verification
+and password-reset confirmations. Read-only staging renders verified all three;
+no emails sent. Django system checks passed. One web and worker are ready with
+no pending migrations. An initial web-drain timeout recovered and retry succeeded.
+Approved presentation export, controls and provider connections are unchanged.
 
 ## Approved content
 

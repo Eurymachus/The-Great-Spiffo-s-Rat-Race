@@ -3,7 +3,7 @@
 ## Current handover checkpoint (29 November 2026)
 
 See [the final staging handover record](RELEASE_HANDOVER_2026-11-29.md) for the
-pinned `4c81ccf7` application, verified presentation export and current settings:
+pinned `824fe626` application, verified presentation export and current settings:
 construction on, public intake/RR2 off, all five admin previews on. Approved
 copy/policy/reviewer ownership is complete; older outstanding wording below is
 historical. Microsoft mailbox review found no reply after the 28 November 14:18
