@@ -2,6 +2,17 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Presentation refinement deployed in `0d01c8b2`: two equal-width, equal-height
+desktop cards, Streaming channel and Video timing, replace the three-column
+row below. Both duration fields are grouped in the timing card. Shortened
+channel copy and moved guidance into floating native details disclosures with
+44px labelled controls. Cards stack below 700px; timing fields wrap when needed.
+Browser review at 1440x1000 and 390x844 confirmed card alignment, mobile stacking,
+help placement, click toggling and keyboard Enter toggling. Five duration tests
+passed locally and on OSWALD. No form submitted or provider changed. Deployment
+recovered from the initial web-drain timeout and completed on retry with the
+verified rollback backup below. Flags and connections preserved, live untouched.
+
 Final owner clarification implemented in `e526f632` and `e7a072d2`: channel
 connection/selector, start time and optional end time share one desktop row;
 all three stack below 700px. The picker remains below the row when connected.
