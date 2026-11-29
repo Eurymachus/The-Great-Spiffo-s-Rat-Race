@@ -4188,11 +4188,12 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-timing-control:not([open]):has(> summary:hover) > summary > .submission-timing-tooltip,
 .submission-timing-control:not([open]):has(> summary:focus-visible) > summary > .submission-timing-tooltip { display: block; }
 
-.submission-source-choice { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 1rem 0; padding: 0; border: 0; }
+.submission-source-choice { display: flex; margin: 1rem 0 0; border-bottom: 1px solid var(--theme-border); }
 .submission-source-choice[hidden], .submission-source-panel[hidden] { display: none; }
-.submission-source-choice legend { margin-bottom: .6rem; font-weight: bold; }
-.submission-source-choice label { display: flex; align-items: center; gap: .5rem; min-height: 44px; cursor: pointer; }
-.submission-source-choice input { width: auto; margin: 0; }
+.submission-source-choice > [role="tab"] { flex: 1; width: auto; min-height: 48px; padding: .8rem 1rem; border: 0; border-bottom: 3px solid transparent; border-radius: var(--theme-radius) var(--theme-radius) 0 0; background: transparent; color: var(--theme-muted); }
+.submission-source-choice > [aria-selected="true"] { border-bottom-color: var(--theme-accent); background: var(--theme-surface-alt); color: var(--theme-accent); }
+.submission-source-choice > [role="tab"]:hover { color: var(--theme-accent); }
+.submission-source-choice > [role="tab"]:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: -4px; }
 .submission-source-panel { padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); }
 .submission-source-panel .submission-evidence-row { display: block; margin-top: 0; }
 .submission-source-panel h4 { margin: 0 0 .65rem; }
@@ -4204,4 +4205,6 @@ dialog.run-breakdown-dialog > .run-outpost-dialog-content { flex: 0 1 auto; min-
 .submission-shared-timing .submission-timing-control { margin: 0; }
 
 .submission-shared-timing .submission-timing-popover { top: auto; bottom: calc(100% + .5rem); }
-.submission-source-choice legend { float: left; width: 100%; margin: 0 0 .6rem; padding: 0; }
+
+
+.submission-source-panel { border-top: 0; border-radius: 0 0 var(--theme-radius) var(--theme-radius); margin-top: 0; }

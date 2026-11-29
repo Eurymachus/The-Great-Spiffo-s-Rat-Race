@@ -46,23 +46,35 @@ window.RatRacePages.register((pageSignal) => {
     if (sourceChoice) {
         const panels = [...document.querySelectorAll("[data-source-panel]")];
         const urlInput = document.querySelector("#id_manual_evidence_url");
-        const choices = [...sourceChoice.querySelectorAll("input")];
-        const syncSource = () => {
-            const selected = choices.find(input => input.checked).value;
+        const choices = [...sourceChoice.querySelectorAll('[role="tab"]')];
+        const selectSource = (selected, focus = false) => {
+            choices.forEach(tab => {
+                const active = tab.dataset.source === selected;
+                tab.setAttribute("aria-selected", String(active));
+                tab.tabIndex = active ? 0 : -1;
+                if (active && focus) tab.focus();
+            });
             panels.forEach(panel => {
                 const inactive = panel.dataset.sourcePanel !== selected;
                 panel.hidden = inactive;
                 panel.querySelectorAll("input, select, textarea").forEach(input => { input.disabled = inactive; });
             });
             document.querySelectorAll('[data-clips-picker] input').forEach(input => { input.disabled = selected !== "channel"; });
+            sourceChoice.dispatchEvent(new Event("change", {bubbles: true}));
         };
-        const initial = urlInput?.value || !document.querySelector("[data-video-picker]") ? "url" : "channel";
-        choices.forEach(input => {
-            input.checked = input.value === initial;
-            input.addEventListener("change", syncSource, {signal: pageSignal});
+        choices.forEach((tab, index) => {
+            tab.addEventListener("click", () => selectSource(tab.dataset.source), {signal: pageSignal});
+            tab.addEventListener("keydown", event => {
+                let target;
+                if (event.key === "ArrowRight") target = (index + 1) % choices.length;
+                if (event.key === "ArrowLeft") target = (index + choices.length - 1) % choices.length;
+                if (event.key === "Home") target = 0;
+                if (event.key === "End") target = choices.length - 1;
+                if (target !== undefined) { event.preventDefault(); selectSource(choices[target].dataset.source, true); }
+            }, {signal: pageSignal});
         });
         sourceChoice.hidden = false;
-        syncSource();
+        selectSource(urlInput?.value || !document.querySelector("[data-video-picker]") ? "url" : "channel");
     }
 
     const exportTextarea = document.querySelector("#id_run_export");
@@ -109,8 +121,8 @@ window.RatRacePages.register((pageSignal) => {
             if (!field) return;
             const panel = field.closest("[data-source-panel]");
             if (panel?.hidden && sourceChoice) {
-                const choice = sourceChoice.querySelector(`input[value="${panel.dataset.sourcePanel}"]`);
-                if (choice) { choice.checked = true; choice.dispatchEvent(new Event("change", {bubbles: true})); }
+                const choice = sourceChoice.querySelector(`[data-source="${panel.dataset.sourcePanel}"]`);
+                if (choice) choice.click();
             }
             const details = field.closest("details");
             if (details) details.open = true;
@@ -510,7 +522,7 @@ window.RatRacePages.register((pageSignal) => {
             const checkbox = document.createElement("input");
             checkbox.type = "checkbox";
             checkbox.name = "evidence_clips";
-            checkbox.disabled = Boolean(sourceChoice?.querySelector('input[value="url"]:checked'));
+            checkbox.disabled = Boolean(sourceChoice?.querySelector('[data-source="url"][aria-selected="true"]'));
             checkbox.value = item.value;
             checkbox.checked = selectedValues.has(item.value);
             const selected = document.createElement("span");

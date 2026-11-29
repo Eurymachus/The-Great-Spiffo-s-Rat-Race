@@ -64,12 +64,11 @@
       <div class="submission-step-body">
         {{ form.evidence_provider }}
         <div data-field-errors="evidence_provider">{{ form.evidence_provider.errors }}</div>
-        <fieldset class="submission-source-choice" data-source-choice hidden>
-          <legend>Choose your broadcast source</legend>
-          <label><input type="radio" name="evidence_source_ui" value="channel" checked> Choose from channel</label>
-          <label><input type="radio" name="evidence_source_ui" value="url"> Paste a broadcast URL</label>
-        </fieldset>
-        <div class="submission-source-panel" data-source-panel="channel">
+        <div class="submission-source-choice" data-source-choice role="tablist" aria-label="Broadcast source" hidden>
+          <button type="button" role="tab" id="source-channel-tab" aria-controls="source-channel-panel" aria-selected="true" data-source="channel">From my channel</button>
+          <button type="button" role="tab" id="source-url-tab" aria-controls="source-url-panel" aria-selected="false" tabindex="-1" data-source="url">Paste a video link</button>
+        </div>
+        <div class="submission-source-panel" data-source-panel="channel" id="source-channel-panel" role="tabpanel" aria-labelledby="source-channel-tab">
         <div class="submission-evidence-row">
           <section class="submission-evidence-card submission-evidence-channel" aria-labelledby="evidence-channel-heading">
             <header class="submission-evidence-card-heading">
@@ -146,7 +145,7 @@
           <div data-field-errors="evidence_clips">{{ form.evidence_clips.errors }}</div>
         </div>{% endif %}
         </div>
-        <div class="submission-manual-evidence submission-source-panel" data-source-panel="url">
+        <div class="submission-manual-evidence submission-source-panel" data-source-panel="url" id="source-url-panel" role="tabpanel" aria-labelledby="source-url-tab">
           <h4>Broadcast link</h4>
           <div class="field">
             <label for="{{ form.manual_evidence_url.id_for_label }}">Twitch or YouTube URL</label>
