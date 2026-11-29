@@ -113,8 +113,8 @@
               </details>
             </header>
             <div class="submission-evidence-card-body submission-timing-fields">
-              <div class="field">{{ form.evidence_start_seconds.label_tag }}{{ form.evidence_start_seconds }}<div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
-              <div class="field">{{ form.evidence_end_seconds.label_tag }}{{ form.evidence_end_seconds }}<div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
+              <div class="field"><label for="{{ form.evidence_start_seconds.id_for_label }}">Start</label>{{ form.evidence_start_seconds }}<div data-field-errors="evidence_start_seconds">{{ form.evidence_start_seconds.errors }}</div></div>
+              <div class="field"><label for="{{ form.evidence_end_seconds.id_for_label }}">End</label>{{ form.evidence_end_seconds }}<div data-field-errors="evidence_end_seconds">{{ form.evidence_end_seconds.errors }}</div></div>
             </div>
           </section>
         </div>
