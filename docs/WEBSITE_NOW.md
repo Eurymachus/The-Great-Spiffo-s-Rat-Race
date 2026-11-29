@@ -2,6 +2,15 @@
 
 ## Submission presentation alignment (29 November 2026)
 
+Desktop follow-up: `2b4fbf09` top-aligns the submission Return to dashboard
+action with the header content, matching the profile action. Bumped the CSS
+version to refresh cached styling. Deployed to staging using the verified
+rollback backup below; the first web drain timed out, staging recovered and
+the retry completed. In-app browser checks at 1440x1000 and 390x844 confirmed
+desktop top alignment and the retained mobile action below the description.
+No form submitted. Release flags and provider connections preserved; one web
+and one worker ready, anonymous construction response still 503. Live untouched.
+
 Owner chose a dedicated submission page using the profile page's spacing and
 navigation, not a modal. Fixed a CSS cascade conflict where the generic card
 padding added a second inset around the submission sections. The submission
