@@ -443,4 +443,3 @@ read-only requests. Release switches and credentials were preserved. No hosted
 closure, disconnect, restore sanitizer or Google revocation was executed.
 Live and billing untouched. A new hosted restore rehearsal is still outstanding;
 operator reconciliation and Google production disclosures/demo remain open.
-
