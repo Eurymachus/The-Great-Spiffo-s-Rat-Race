@@ -1,5 +1,17 @@
 # Website: Current Focus
 
+## Branded missing pages (29 November 2026)
+
+Deployed `ee115bbd` to staging. Missing pages now retain the site layout and
+show Page not found with a Return to home link, HTTP 404 and no-store caching.
+`/participants/` is not a participant directory; individual profile routes remain
+unchanged. Four error-view tests passed locally and on staging, covering missing
+routes, missing profiles, construction protection and existing admin permission
+behaviour. Read-only admin preview confirmed the branded 404; anonymous visitors
+still receive construction with HTTP 503. Initial web drain timed out, recovery
+and retry succeeded. One web and one worker ready; release flags and provider
+connections preserved. Live untouched.
+
 ## Submission presentation alignment (29 November 2026)
 
 Toolbar refinement deployed in `c9e8701d` (layout `ed4c544f`): compact source
