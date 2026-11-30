@@ -1,6 +1,6 @@
-<dialog class="privacy-modal" data-about-dialog{% if about_auto_open %} open data-about-auto-open{% endif %} aria-labelledby="about-modal-title">
+<dialog class="privacy-modal about-modal" data-about-dialog{% if about_auto_open %} open data-about-auto-open{% endif %} aria-labelledby="about-modal-title">
     <header class="privacy-modal-header">
-        <strong id="about-modal-title">About the Rat Race</strong>
+        <div><p class="about-modal-kicker">Community challenge</p><h2 id="about-modal-title">About the Rat Race</h2></div>
         <a href="{% url 'registry:home' %}" class="privacy-modal-close" data-about-close aria-label="Close About the Rat Race">Close</a>
     </header>
     <div class="policy-copy privacy-modal-content">

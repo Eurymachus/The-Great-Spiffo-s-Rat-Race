@@ -19,6 +19,33 @@
 .privacy-modal [data-privacy-close], .privacy-modal [data-about-close] { display: inline-block; padding: .55rem .85rem; border: 1px solid #ffad32; border-radius: 6px; text-decoration: none; }
 .privacy-modal h2, .privacy-modal h3 { line-height: 1.3; }
 .privacy-modal:not(:modal)[open] { position: relative; margin: 2rem auto; max-height: none; }
+/* Match the mod-submission dialog in both public shells. */
+.about-modal {
+    width: min(94vw, 52rem); max-height: calc(100dvh - 2rem);
+    border: 1px solid var(--theme-border, #586746);
+    border-radius: var(--theme-radius, 6px);
+    background: var(--theme-surface, #191f15); color: var(--theme-text, #f6f2df);
+    box-shadow: var(--theme-shadow, 0 1rem 2.5rem #0004);
+    font-family: var(--theme-body-font, Verdana, Tahoma, sans-serif);
+    font-size: 1rem; line-height: 1.5;
+}
+.about-modal .privacy-modal-header {
+    padding: 1rem 1.2rem; background: var(--theme-surface-alt, #0f130d);
+    border-color: var(--theme-border, #586746);
+}
+.about-modal .about-modal-kicker {
+    margin: 0; color: var(--theme-accent, #f2a33a); font-size: .8rem;
+    font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.about-modal h2 { margin: .15rem 0 0; font: 700 1.5rem/1.2 var(--theme-body-font, Verdana, Tahoma, sans-serif); }
+.about-modal .privacy-modal-content { padding: 1.2rem; min-height: 0; color: var(--theme-muted, #c8cdbd); }
+.about-modal .privacy-modal-content > p:first-child { margin-top: 0; }
+.about-modal .privacy-modal-content > p:last-child { margin-bottom: 0; }
+.about-modal [data-about-close] {
+    flex-shrink: 0; padding: .75rem 1rem; font-weight: 700;
+    border-color: var(--theme-accent, #f2a33a); color: var(--theme-accent-hover, #f4ad53);
+}
+.about-modal [data-about-close]:hover { background: var(--theme-accent, #f2a33a); color: var(--theme-accent-text, #10150c); }
 @media (max-width: 36rem) {
     .privacy-modal { width: calc(100vw - 1rem); max-height: 92dvh; }
     .privacy-modal .privacy-modal-content { padding: 1rem; }
