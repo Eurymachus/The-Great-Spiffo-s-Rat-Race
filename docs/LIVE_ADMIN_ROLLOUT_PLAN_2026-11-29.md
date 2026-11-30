@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging privacy modal review, 30 November 2026
+
+OSWALD deployed `07f8d4de29bd1d181d2b9399a5b6f26e16bd942e` to staging after a
+successful backup integrity check. Readiness returned HTTP 200 with one web
+and one worker. No migrations applied. Staging switches matched the baseline,
+including the existing Construction admin preview.
+
+Anonymous privacy GET and HEAD returned HTTP 200. The response contained the
+construction shell and an open dialog with the complete policy, without the
+primary menu. Both versioned modal assets returned HTTP 200. The construction
+homepage still linked to privacy, and home, signup, Workshop, RR1 and RR2 entry
+routes returned HTTP 503. Live stayed on `4114051` with identical process IDs
+and release switches, and its privacy URL continued to return HTTP 503. Owner
+review is pending before live deployment.
+
 ## Staging privacy and notification review, 30 November 2026
 
 OSWALD deployed `85441b567621beb7261f0365a872e7225d0f5e01` to staging using the

@@ -1,5 +1,6 @@
 # Website: Current Focus
-## URL-addressable privacy modal (30 November 2026)
+
+## Privacy modal ready for staging review (30 November 2026)
 
 The privacy URL now renders a homepage backdrop and automatically opens the
 shared privacy dialog. Construction uses the independent construction shell,
@@ -12,7 +13,10 @@ with `/`; linked opening supports Back and Forward. Policy copy is unchanged.
 
 Seven maintenance/privacy tests and JavaScript syntax checks passed. Isolated
 browser checks covered desktop, 390px mobile, close, reopen, Back and Forward.
-Staging deployment is pending; live remains untouched.
+Staging runs `07f8d4de` and returns readiness HTTP 200. Anonymous privacy GET
+and HEAD return HTTP 200 with the full policy over construction and no primary
+menu. The shared modal CSS and script are served. Live still returns construction
+HTTP 503 for privacy pending owner review.
 
 ## Privacy and notification presentation ready for staging review (30 November 2026)
 
