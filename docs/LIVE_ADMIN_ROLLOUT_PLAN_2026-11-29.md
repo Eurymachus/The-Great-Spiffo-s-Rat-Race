@@ -1,5 +1,24 @@
 # Admin-first live preflight and rollout plan
 
+## Live clarified YouTube evidence policy, 30 November 2026
+
+After owner approval, OSWALD promoted
+`668389ece31f55676db68ab338de94e31514614b` from live `57a8fd74`. Rollback
+checkpoint `backup-20261130T195733Z-cbc3e1ea` passed all 15 manifest checks.
+The protected parent `G:\RatRace\backups\youtube-evidence-20261130T195730`
+contains the original web and worker task definitions and capture receipt.
+
+Readiness returned HTTP 200 with one live web and one worker. No migrations
+applied. Existing switches, previews, owner, provider records and connections
+matched the baseline. Staging remained on `668389ec` with identical process IDs.
+Construction remained on, and anonymous intake, RR2 and YouTube Connect and
+Callback returned HTTP 503. Publishing and both YouTube switches remained off.
+
+The live privacy notice returned HTTP 200 and described the public-only picker
+and deliberately pasted unlisted links. Picker discovery can receive upload
+metadata before filtering, and only public items are offered or cached. Google
+configuration and verification submission were outside this deployment.
+
 ## Live construction homepage HTTP success, 30 November 2026
 
 After owner approval, OSWALD promoted

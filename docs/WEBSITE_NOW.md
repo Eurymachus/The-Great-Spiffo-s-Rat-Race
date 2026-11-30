@@ -11,10 +11,10 @@ OSWALD deployed `668389ec` to staging after verifying all 5,161 entries in
 `backup-20261130T194919Z-12faf525`. All 55 focused tests passed. Readiness
 returned HTTP 200 with one web and one worker. No migrations applied. The
 privacy notice served the revised wording and public gates remained closed.
-Switches, previews, providers and connections matched the baseline. Live
-stayed on `57a8fd74` with the same process IDs and settings. Discovery
-receives upload metadata before applying the public-only picker filter.
-Google verification remains unsubmitted and its saved wording awaits correction.
+Switches, previews, providers and connections matched the baseline. After owner
+approval, OSWALD promoted the same build to live and verified readiness, public
+privacy wording and closed intake. Discovery receives upload metadata before
+applying the public-only picker filter. Google verification remains unsubmitted.
 
 ## Public-only YouTube evidence (30 November 2026)
 
