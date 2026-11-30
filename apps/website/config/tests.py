@@ -27,20 +27,32 @@ class MaintenanceModeMiddlewareTests(DjangoTestCase):
             lambda request: HttpResponse("application")
         )
 
-    def test_public_request_receives_temporary_maintenance_page(self):
+    def test_public_homepage_receives_successful_construction_page(self):
         response = self.middleware(
             self.requests.get("/", HTTP_HOST="tgsrr.com")
         )
         response.render()
 
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response["Retry-After"], "3600")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Retry-After", response)
         self.assertEqual(response["Cache-Control"], "no-store, max-age=0")
         self.assertContains(
             response,
             "We're preparing the starting line.",
-            status_code=503,
+            status_code=200,
         )
+
+    def test_only_safe_homepage_requests_return_success(self):
+        for method, path, expected in (
+            ("head", "/", 200), ("get", "/?review=google", 200),
+            ("post", "/", 503), ("get", "/account/submit/", 503),
+            ("get", "/account/streaming/youtube/connect/", 503),
+        ):
+            with self.subTest(method=method, path=path):
+                response = self.middleware(getattr(self.requests, method)(path, HTTP_HOST="tgsrr.com"))
+                self.assertEqual(response.status_code, expected)
+                self.assertEqual("Retry-After" in response, expected == 503)
+                self.assertContains(response, "We're preparing the starting line.", status_code=expected)
 
     def test_local_request_reaches_application(self):
         response = self.middleware(
@@ -63,7 +75,7 @@ class MaintenanceModeMiddlewareTests(DjangoTestCase):
 class PublicHostMaintenanceAdminTests(DjangoTestCase):
     def test_about_is_readable_without_script_and_does_not_open_other_routes(self):
         response = self.client.get("/", HTTP_HOST="dev.tgsrr.com")
-        self.assertContains(response, 'data-about-modal', status_code=503)
+        self.assertContains(response, 'data-about-modal', status_code=200)
         response = self.client.get("/about/", HTTP_HOST="dev.tgsrr.com")
         self.assertContains(response, "open data-about-auto-open")
         self.assertContains(response, "Twitch and YouTube access is read-only")
@@ -85,7 +97,7 @@ class PublicHostMaintenanceAdminTests(DjangoTestCase):
 
     def test_privacy_is_public_during_construction_but_other_routes_are_closed(self):
         response = self.client.get("/", HTTP_HOST="dev.tgsrr.com")
-        self.assertContains(response, 'href="/privacy/"', status_code=503)
+        self.assertContains(response, 'href="/privacy/"', status_code=200)
         response = self.client.get("/privacy/", HTTP_HOST="dev.tgsrr.com")
         self.assertContains(response, "Participant privacy notice")
         self.assertContains(response, "Who is responsible for your information")
@@ -128,7 +140,7 @@ class PublicHostMaintenanceAdminTests(DjangoTestCase):
         for path in ("/", "/account/", "/administrator/", "/admin-other/"):
             with self.subTest(path=path):
                 response = self.client.get(path, HTTP_HOST="dev.tgsrr.com")
-                self.assertContains(response, "We're preparing the starting line.", status_code=503)
+                self.assertContains(response, "We're preparing the starting line.", status_code=200 if path == "/" else 503)
 
 
 class StagingIsolationTests(SimpleTestCase):

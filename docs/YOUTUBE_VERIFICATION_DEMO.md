@@ -1,5 +1,86 @@
 # Google production verification preparation
 
+## Production audience and branding check, 30 November 2026
+
+Owner approved switching the Google audience to Production. Console confirms
+In production, External, 1/100 user cap. Website release settings were untouched.
+Data-access preparation remains disabled until branding is verified/published.
+The agent clicked Verify branding expecting a preparation step, but this
+immediately started a branding verification attempt before the requested final
+confirmation. It finished with issues before cancellation could complete.
+No sensitive-scope review or additional-review request was submitted.
+
+Google reported the homepage unresponsive, behind login, missing app-purpose
+information and an app-name mismatch. These are Google's check results, not
+independently established causes. The known construction HTTP 503 is a likely
+contributor. The issue panel offers fixed-issues reverification or additional
+review; neither was selected. Correct homepage accessibility before retrying,
+preserving construction and closed public intake. Obtain owner confirmation
+before any further verification attempt.
+
+## Recording uploaded, publication approval pending
+
+30 November 2026: owner authorised upload to Eurymachus as Unlisted. Uploaded
+the chosen recording with title `The Great Spiffo's Rat Race - YouTube OAuth
+verification demo` and the prepared description. YouTube confirmed Video
+published; the channel Content page explicitly shows Unlisted, duration 38
+seconds. Copyright check reported no issues; higher-resolution processing was
+still underway at the publish step.
+
+Reviewer video: https://youtu.be/UKT1K-61iFE
+
+Google Verification centre still offers no submission while Testing. Opened
+Audience > Publish app to inspect the confirmation, but did not confirm.
+The dialog says the app will be available to any user with a Google Account
+and will need verification for its logo/sensitive scope. Owner approval is
+pending for this audience change. Final verification submission also remains
+unapproved and unsent. Website controls and existing connections were untouched.
+Use the proposed scope justification and reviewer context below, with this
+video URL, once the actual submission form becomes available.
+
+## Google branding saved, 30 November 2026
+
+With explicit owner approval, uploaded the approved full-body square raccoon
+logo and saved homepage `https://tgsrr.com/` and privacy policy
+`https://tgsrr.com/privacy/` in production project `top-vial-516118-f2`.
+Google displayed `Branding changes saved.`, the Current app logo, and both
+saved URL values. The approved source is retained at
+`docs/assets/google-app-raccoon-approved.png` (789655 bytes).
+App name, contacts, authorised domain and optional blank terms link were
+preserved. Audience remains Testing. Verification was not submitted, and the
+demo recording was not uploaded. Owner confirmation remains required before
+verification submission. Website release controls were not changed.
+
+## Approval package refreshed, 30 November 2026
+
+Read-only Google branding inspection confirms the production project is still
+Testing. Homepage, privacy, terms and logo remain blank. App name, support
+email, developer contact and authorised domain match the inventory below.
+No verification request has been submitted and no recording has been uploaded
+by this preparation.
+
+The About description and privacy modal are now live in application build
+`3621cd32`. This supersedes the earlier note that the construction shell lacks
+the app description. The homepage still returned HTTP 503 in the deployment
+receipt; About and Privacy returned HTTP 200. Homepage review readiness must
+not be represented as confirmed merely because the modal is available.
+
+Proposed next approval:
+
+- Save homepage `https://tgsrr.com/` and privacy `https://tgsrr.com/privacy/`
+  in production Google branding, preserving the existing identity and contacts.
+- Upload the chosen `Screen Recording 2026-11-30 014935.mp4` to the currently
+  signed-in Eurymachus YouTube channel, ID `UCLAAXfh24QDkT8mwPS0ajdA`.
+- Title: `The Great Spiffo's Rat Race - YouTube OAuth verification demo`.
+- Description: `Production OAuth consent and read-only YouTube video selection
+  demonstration for Google verification of The Great Spiffo's Rat Race.`
+- Visibility: Unlisted, accessible to anyone with the link, for Google reviewers.
+
+The channel dashboard was inspected read-only. Its displayed name is
+Eurymachus. No upload was started. Audience publication and final verification
+submission remain separate pending review of the actual form and declarations.
+Construction and all public intake/RR2 controls remain unchanged.
+
 ## Submission draft, 30 November 2026
 
 Browser retry succeeded after resetting the connection. Read-only inspection

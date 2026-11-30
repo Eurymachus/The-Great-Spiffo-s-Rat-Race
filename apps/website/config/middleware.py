@@ -58,12 +58,14 @@ class MaintenanceModeMiddleware:
         ):
             return self.get_response(request)
 
+        public_homepage = request.path == "/" and request.method in {"GET", "HEAD"}
         response = TemplateResponse(
             None,
             "maintenance.html",
-            status=503,
+            status=200 if public_homepage else 503,
         )
-        response["Retry-After"] = "3600"
+        if not public_homepage:
+            response["Retry-After"] = "3600"
         response["Cache-Control"] = "no-store, max-age=0"
         return response.render()
 
