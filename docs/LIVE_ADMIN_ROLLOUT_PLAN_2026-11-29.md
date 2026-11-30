@@ -1,5 +1,19 @@
 # Admin-first live preflight and rollout plan
 
+## Staging About close-button correction, 30 November 2026
+
+After browser review of the earlier About build, OSWALD deployed
+`2866919a38293446e18d78604d3588217fe80a6a` to staging. Anonymous About returned
+HTTP 200 with exactly one Close control in the header and no dialog footer.
+The shared CSS and About script returned HTTP 200. Nine focused tests and
+JavaScript syntax passed. Readiness returned HTTP 200 with one web and one
+worker, and no migrations applied. Existing switches, previews, provider
+records and connections matched the baseline. Both YouTube switches stayed off.
+
+Rollback checkpoint `backup-20261130T091701Z-541afa74` passed all 5,161
+manifest checks. Live remained on `365d35a5` with the same process IDs and
+settings. Google configuration was untouched.
+
 ## Staging About modal review, 30 November 2026
 
 OSWALD deployed `9d78939951d186771ba8e10b27daf7bde9ff9a23` to staging after
