@@ -7,7 +7,8 @@ the existing construction content and no Retry-After header. Other blocked
 routes and homepage writes retain HTTP 503 and Retry-After. No release switches
 or page copy changed. Ten focused maintenance/access tests pass, including
 homepage HEAD, query strings, POST rejection and blocked YouTube/submission
-routes. Staging deployment verification is pending. Google branding checks
+routes. OSWALD deployed `57a8fd74` to staging and confirmed the same results
+over anonymous HTTPS. Live remains on `3621cd32`. Google branding checks
 must not be retried without owner confirmation.
 
 ## Construction font loading (30 November 2026)

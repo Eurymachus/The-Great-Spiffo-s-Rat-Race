@@ -1,5 +1,21 @@
 # Admin-first live preflight and rollout plan
 
+## Staging construction homepage HTTP success, 30 November 2026
+
+OSWALD deployed `57a8fd74e54d887b29dc49cb88d600573a70ec06` to staging after
+verifying all 5,161 entries in checkpoint `backup-20261130T183017Z-bf041b44`.
+All ten focused maintenance tests passed on OSWALD. Readiness returned HTTP
+200 with one web and one worker. No migrations applied.
+
+Anonymous HTTPS homepage GET and HEAD returned HTTP 200 without Retry-After,
+with and without a query string. Construction content and the About and Privacy
+links remained present. Homepage POST and closed public intake, RR2 and
+YouTube connect and callback returned HTTP 503 with Retry-After. About and
+Privacy returned HTTP 200. Existing staging switches, previews, providers and
+connections matched the baseline, including both YouTube switches off. Live
+stayed on `3621cd32` with identical process IDs and settings. No Google
+verification was attempted.
+
 ## Live About dialog and construction font loading, 30 November 2026
 
 OSWALD promoted the owner-approved staging build
