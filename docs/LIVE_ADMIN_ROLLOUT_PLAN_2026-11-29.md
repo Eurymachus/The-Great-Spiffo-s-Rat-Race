@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging About styling review, 30 November 2026
+
+OSWALD deployed `a53055889ae46f3ff80b9196c3c946122d9e8ce2` to staging after
+verifying all 5,161 entries in checkpoint `backup-20261130T094655Z-bc465bef`.
+The About dialog rendered its heading, Community challenge kicker and single
+Close control. The versioned CSS and script returned HTTP 200. The Privacy
+dialog still rendered with its own markup and without the About styling class.
+Updated browser visual review is pending.
+
+Nine focused tests and JavaScript syntax passed. Readiness returned HTTP 200
+with one web and one worker. No migrations applied. Staging flags, previews,
+providers and connections matched the baseline, including both YouTube switches
+off. Live remained on `365d35a5` with identical process IDs and settings. Google
+configuration was untouched.
+
 ## Staging About close-button correction, 30 November 2026
 
 After browser review of the earlier About build, OSWALD deployed
