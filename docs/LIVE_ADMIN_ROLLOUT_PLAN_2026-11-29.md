@@ -1,5 +1,30 @@
 # Admin-first live preflight and rollout plan
 
+## Live privacy modal and notification update, 30 November 2026
+
+After owner review of staging, OSWALD promoted
+`07f8d4de29bd1d181d2b9399a5b6f26e16bd942e` from live `4114051`. Readiness
+returned HTTP 200 with one live web tree and one worker tree. No migrations
+were pending or applied. Before and after checks matched the existing owner,
+six provider records, streaming connections and release switches. Construction
+and its existing admin preview stayed on, as did the existing RR2 admin
+preview. Public registration, Workshop intake, RR1 intake, RR2 and publishing
+stayed off. Staging build and process IDs matched the pre-cutover baseline.
+
+Anonymous live privacy GET and HEAD returned HTTP 200. The response showed the
+complete open privacy dialog over the construction shell without a primary
+menu. Home retained HTTP 503 and the privacy link. Signup, Workshop, RR1 and RR2
+entry routes returned HTTP 503. The modal CSS and JavaScript, shared site CSS,
+menu script and action toast script all returned HTTP 200. The authenticated
+notification interactions were exercised on the staging-approved build.
+
+Rollback checkpoint:
+`G:\RatRace\backups\privacy-modal-20261130T022323\backup-20261130T022328Z-f6244ebf`.
+All 15 manifest entries verified. The protected parent contains the capture
+receipt and both original live task definitions. Earlier attempts recovered
+the original build after a stalled drain, a process-exit race and an incorrect
+admin-render assertion. The final attempt completed with the corrected check.
+
 ## Staging privacy modal review, 30 November 2026
 
 OSWALD deployed `07f8d4de29bd1d181d2b9399a5b6f26e16bd942e` to staging after a

@@ -1,6 +1,6 @@
 # Website: Current Focus
 
-## Privacy modal ready for staging review (30 November 2026)
+## Privacy modal live during construction (30 November 2026)
 
 The privacy URL now renders a homepage backdrop and automatically opens the
 shared privacy dialog. Construction uses the independent construction shell,
@@ -13,10 +13,11 @@ with `/`; linked opening supports Back and Forward. Policy copy is unchanged.
 
 Seven maintenance/privacy tests and JavaScript syntax checks passed. Isolated
 browser checks covered desktop, 390px mobile, close, reopen, Back and Forward.
-Staging runs `07f8d4de` and returns readiness HTTP 200. Anonymous privacy GET
-and HEAD return HTTP 200 with the full policy over construction and no primary
-menu. The shared modal CSS and script are served. Live still returns construction
-HTTP 503 for privacy pending owner review.
+After owner review, live runs the staging-accepted `07f8d4de`. Readiness
+returns HTTP 200. Anonymous privacy GET and HEAD return HTTP 200 with the full
+policy over construction and no primary menu. The modal, action toast and
+notification assets are served. Construction and the existing admin previews
+remain in place. Public intake, RR2 and publishing remain off.
 
 ## Privacy and notification presentation ready for staging review (30 November 2026)
 
