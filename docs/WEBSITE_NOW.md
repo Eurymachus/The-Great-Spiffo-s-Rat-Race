@@ -6,11 +6,12 @@ Preload Derelict Rough and Oswald SemiBold with matching anonymous font requests
 The construction shell uses font-display block for these two faces, giving them
 a short browser-controlled loading window instead of immediately painting Impact.
 Body text stays readable; fallback remains available if font loading is slow or
-fails. Staging runs `3621cd32`. Both preloads and font-face URLs match, and
-the downloaded bytes match the repository fonts. HTTP serves both with the
-generic octet-stream type. Browser visual review is pending. Live unchanged.
+fails. Live and staging run `3621cd32`. Both preloads and font-face URLs match,
+and the downloaded bytes match the repository fonts. HTTP serves both with the
+generic octet-stream type. Construction and public release gates remain closed
+for intake. See the [live rollout record](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md).
 
-## Shared About footer modal ready for staging review (30 November 2026)
+## Shared About footer modal live (30 November 2026)
 
 Both public shells now include an About the Rat Race footer link and the same
 server-rendered description of the challenge, evidence, Workshop suggestions
@@ -24,9 +25,10 @@ HTTP 200 with the full dialog over construction. The homepage footer links to
 About and public intake stays closed. Normal-shell rendering passed in an
 isolated test. Browser review confirmed opening and closing. Staging now runs
 `a5305588` with a single header Close control and About-specific styling
-matched to the Workshop submission dialog. The heading, kicker and versioned
-stylesheet were verified on staging. Updated visual review is pending. Live and
-Google settings remain unchanged.
+matched to the Workshop submission dialog. After owner approval, the same
+dialog is available on live in `3621cd32`. The heading, kicker, single Close
+control, privacy link and versioned assets were verified over public HTTPS.
+Google settings were untouched.
 
 ## YouTube connection release control (30 November 2026)
 

@@ -1,5 +1,31 @@
 # Admin-first live preflight and rollout plan
 
+## Live About dialog and construction font loading, 30 November 2026
+
+OSWALD promoted the owner-approved staging build
+`3621cd32c26516f3e8812e019d6423198aabc95c` from live `365d35a5`. Readiness
+returned HTTP 200 with one web and one worker. No migrations were pending or
+applied. The owner, six provider records, streaming connections, switches and
+previews matched their baseline. Construction remained on, including its
+existing admin preview. Public intake, RR2, publishing and both YouTube switches
+remained off. Staging build and process IDs matched the baseline. Google
+configuration was untouched.
+
+Anonymous About and Privacy both returned HTTP 200 for GET and HEAD over
+construction. About included its heading, Community challenge kicker, full
+description, privacy link and one header Close control. Home and the public
+intake, RR2 and YouTube connect routes still returned HTTP 503. Dialog assets
+returned HTTP 200. The two crossorigin font preloads matched their font-face
+URLs, both declarations used font-display block, and the HTTP 200 font bytes
+matched the source hashes. Both fonts retained the generic octet-stream type.
+The visual flash was not re-tested in a browser on live.
+
+Rollback checkpoint `backup-20261130T142637Z-68bf3097` passed all 15 manifest
+checks. Its protected parent `G:\RatRace\backups\about-font-20261130T142633`
+contains the original task definitions and capture receipt. The first render
+preflight ran before static collection and stopped before task changes.
+Collecting the isolated candidate static files first resolved it.
+
 ## Staging construction font loading, 30 November 2026
 
 OSWALD deployed `3621cd32c26516f3e8812e019d6423198aabc95c` to staging after
