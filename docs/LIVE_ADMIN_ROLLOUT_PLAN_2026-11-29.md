@@ -1,5 +1,30 @@
 # Admin-first live preflight and rollout plan
 
+## Live release controls layout, 30 November 2026
+
+After owner review of staging, OSWALD deployed the exact reviewed build
+`4114051cb10456fa5a169123279b2f051cbef44b` from live `33cc694f`. No schema
+changes were needed. One live web tree and one worker tree reported ready.
+An authenticated server-side admin render included the release controls table,
+all ten form inputs, and the stylesheet. The collected stylesheet and admin
+login returned HTTP 200. Signed-out home and resend returned construction HTTP
+503. The live owner and the Graph, Turnstile, OpenAI and Twitch records were
+present on the same database. Construction remained on. Public intake, RR2,
+publishing and all previews remained off.
+
+The coordinated rollback checkpoint is
+`G:\RatRace\backups\release-controls-20261130T001455\backup-20261130T001500Z-724cdbe8`.
+All 15 manifest entries verified. The parent directory contains the capture
+receipt and the two original live task definitions. The previous release,
+protected environment and static assets remain available for rollback.
+
+The first task retarget stopped after backup verification. The live tasks
+were still pointed at the original release and disabled. The resumed cutover
+retargeted and started only the two live tasks and passed verification. Staging
+remained ready on `4114051` and no staging task or setting was changed by the
+cutover. The first staging process comparison differed, so continuous staging
+process identity across the cutover was not verified.
+
 ## Live Twitch application authentication, 29 November 2026
 
 The owner saved encrypted Twitch provider record 4. Offline validation passed

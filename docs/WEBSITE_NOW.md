@@ -1,14 +1,15 @@
 # Website: Current Focus
 
-## Release controls layout awaiting staging review (29 November 2026)
+## Release controls layout deployed to live (30 November 2026)
 
 The Release controls admin form displays the existing switches in a table with
 Enabled and Admin preview columns. Row descriptions sit under their names, with
 one expandable explanation for admin preview. The existing form and release
-policy continue to own validation, persistence and permissions. The first
-staging deployment returned readiness HTTP 200 with identical release flags.
-The live build, process IDs and flags were verified unchanged. Live deployment
-requires owner review of staging.
+policy continue to own validation, persistence and permissions. The owner
+reviewed staging and approved live deployment. OSWALD now runs
+`4114051cb10456fa5a169123279b2f051cbef44b` with the existing live database and
+release switches. Construction remains on. Public intake, RR2, publishing and
+all admin previews remain off. See the [live rollout receipt](LIVE_ADMIN_ROLLOUT_PLAN_2026-11-29.md).
 
 ## Live provider acceptance (29 November 2026)
 
