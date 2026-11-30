@@ -1,16 +1,19 @@
 # Website: Current Focus
+
 ## YouTube connection release control (30 November 2026)
 
 Added independent YouTube connect and admin-preview switches, both off by
- default. Closed public connections show Currently Unavailable in account
+default. Closed public connections show Currently Unavailable in account
 settings, including reconnect. Connect and callback routes enforce the same
 policy. Preview is restricted to active superusers. Existing connected accounts,
 media access and disconnect are unchanged. Enable public connections after
 Google verification; enable admin preview for further consent demonstrations.
 Migration administration.0005 adds the switches without changing existing ones.
-Staging first; live deployment requires acceptance. Fifteen release-control and
-admin-preview tests passed, including blocked OAuth entry/callback and allowed
-disconnect. The test profile enables YouTube connect for unrelated integration tests.
+Staging runs `365d35a5` with both new switches off. Fifteen release-control
+and admin-preview tests passed, including blocked OAuth entry and callback
+and allowed disconnect. Deployed staging checks verified the admin row and
+unavailable UI. Live remains on `07f8d4de` pending owner review. The test profile
+enables YouTube connect for unrelated integration tests.
 
 ## Privacy modal live during construction (30 November 2026)
 

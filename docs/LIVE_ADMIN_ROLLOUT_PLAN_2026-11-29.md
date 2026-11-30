@@ -1,5 +1,23 @@
 # Admin-first live preflight and rollout plan
 
+## Staging YouTube connection gate review, 30 November 2026
+
+OSWALD deployed `365d35a58d3050a466cfa70269a0be69d339b709` to staging after
+coordinated backup `backup-20261130T080535Z-4d3ab3f3` passed all 5,161 manifest
+checks. The first cooperative stop timed out. Recovery stopped only the
+verified residual staging task tree before taking that backup. Migration
+`administration.0005` applied, and both new YouTube switches are off. Existing
+flags, previews, provider records and streaming connections matched the
+baseline. Readiness and assets returned HTTP 200 with one web and one worker.
+
+On the deployed build, the superuser rendered both YouTube controls. The
+regular-user settings page displayed Currently Unavailable. Connect and callback
+returned construction HTTP 503 on the public host and release-gate HTTP 403
+through the loopback test. The existing YouTube link remained present. Fifteen
+focused tests passed on OSWALD. No OAuth, revocation or email request ran.
+Live stayed on `07f8d4de` with identical process IDs, flags, provider records and
+streaming connections. Owner review is pending before live deployment.
+
 ## Live privacy modal and notification update, 30 November 2026
 
 After owner review of staging, OSWALD promoted
