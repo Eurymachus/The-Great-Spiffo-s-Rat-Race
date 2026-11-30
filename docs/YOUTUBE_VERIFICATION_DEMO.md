@@ -1,5 +1,42 @@
 # Google production verification preparation
 
+## Public-only evidence correction, 30 November 2026
+
+Owner requires public YouTube evidence only. Verification is NOT submitted.
+The final questionnaire was reached, but declaration completion was rejected
+by automatic approval review pending explicit owner confirmation. The owner
+subsequently accepted the declarations, then clarified the public-only policy.
+The prepared Google justification still needs correcting before submission:
+unlisted access is no longer a justification. Keep the review paused until the
+public-only implementation is reviewed on staging and promoted to live. The
+verification demonstration itself may remain Unlisted; it is not run evidence.
+
+## Branding published and review prepared, 30 November 2026
+
+With owner approval, published verified branding for Rat Race Production
+(`top-vial-516118-f2`). Google confirms the branding is verified and being shown
+to users. Saved the read-only scope justification and demo video
+`https://youtu.be/UKT1K-61iFE` in Data access. Scopes remain `openid` and
+`https://www.googleapis.com/auth/youtube.readonly`.
+
+The Prepare for verification page now shows the complete branding, justification
+and video, without missing-field errors. Additional info is filled in the open
+form explaining the admin-first rollout, closed public connection and submissions,
+public homepage/privacy links, and preview demonstration. No reviewer credentials
+are included. Stopped before clicking Confirm, pending the owner's final
+submission approval. Additional info is not yet confirmed or submitted.
+Website release controls were not changed.
+
+## Branding verified, 30 November 2026
+
+Following owner approval, reran branding verification after live homepage
+GET/HEAD switched to HTTP 200. Google now reports: branding has been verified
+but is not yet shown to users; publish before the verified result expires in
+7 days. Publish branding is available and has not been clicked. The previous
+homepage issues no longer block this check. No YouTube sensitive-scope review
+was submitted. Next step is owner approval to publish the verified branding,
+then prepare the separate data-access submission for final confirmation.
+
 ## Production audience and branding check, 30 November 2026
 
 Owner approved switching the Google audience to Production. Console confirms
@@ -113,10 +150,10 @@ their own YouTube channel to choose video evidence for a challenge run.
 
 We request `https://www.googleapis.com/auth/youtube.readonly` to identify the
 authorized user's YouTube channel and retrieve recent video metadata for a
-selection interface. Participants select a public or unlisted video and may
+selection interface. Participants select a public video and may
 specify start and end times for moderator review. A public API-key lookup does
-not establish the participant's authorized channel connection or provide the
-same access to their unlisted uploads. We do not request upload, editing or
+not establish the participant's authorized channel connection. We use the
+authorized channel identity to populate the participant's own video picker. We do not request upload, editing or
 deletion permissions. `openid` identifies the connected Google account;
 YouTube connection is separate from Rat Race account sign-in.
 

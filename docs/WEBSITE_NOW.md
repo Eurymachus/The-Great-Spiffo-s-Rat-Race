@@ -1,5 +1,15 @@
 # Website: Current Focus
 
+## Public-only YouTube evidence (30 November 2026)
+
+Owner requires public videos only. Refresh drops unlisted/private videos;
+picker and form choices exclude cached nonpublic or unknown-visibility items.
+Provider VOD checks mark nonpublic YouTube evidence missing rather than valid.
+Manual links without provider verification still require moderator checks.
+Privacy and form copy describe public evidence. 55 focused evidence storage and
+submission policy tests pass. Staging deployment pending; live unchanged.
+Google review remains unsubmitted and its justification must reflect this policy.
+
 ## Construction homepage HTTP success (30 November 2026)
 
 During construction, exact homepage GET/HEAD requests return HTTP 200 with

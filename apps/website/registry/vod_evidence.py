@@ -63,10 +63,11 @@ def _check_one_vod(submission):
                 {"id": media_id, "part": "snippet,status,liveStreamingDetails"}).get("items", [])
             item = videos[0] if videos else None
             if item:
+                if item.get("status", {}).get("privacyStatus") != "public":
+                    return {**result, "state": "missing", "reason": "YouTube evidence must be public. Unlisted and private videos cannot be used."}
                 owned = item.get("snippet", {}).get("channelId") == account.channel_identity
                 published = item.get("liveStreamingDetails", {}).get("actualStartTime") or item.get("snippet", {}).get("publishedAt")
-                finished = (item.get("status", {}).get("privacyStatus") in {"public", "unlisted"}
-                    and item.get("snippet", {}).get("liveBroadcastContent") not in {"live", "upcoming"})
+                finished = item.get("snippet", {}).get("liveBroadcastContent") not in {"live", "upcoming"}
     except (TwitchIntegrationError, YouTubeIntegrationError, ImproperlyConfigured):
         return {**result, "state": "uncertain", "reason": "Provider verification is unavailable. A moderator must check the VOD."}
     if not item:

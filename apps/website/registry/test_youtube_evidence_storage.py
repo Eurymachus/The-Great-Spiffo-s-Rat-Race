@@ -49,17 +49,33 @@ class YouTubeEvidenceStorageTests(TestCase):
 
     @patch("registry.youtube_integration.get_valid_youtube_token", return_value="test")
     @patch("registry.youtube_integration._youtube_api")
-    def test_refresh_replaces_cache_and_drops_private_videos(self, api, token):
+    def test_refresh_replaces_cache_and_drops_nonpublic_videos(self, api, token):
         self.media("oldoldold01")
         self.media("private0001")
+        self.media("unlisted001")
         api.side_effect = [
             {"items": [{"contentDetails": {"relatedPlaylists": {"uploads": "uploads"}}}]},
             {"items": [{"contentDetails": {"videoId": "abcdefghijk"}}, {"contentDetails": {"videoId": "private0001"}}]},
-            {"items": [{"id": "abcdefghijk", "status": {"privacyStatus": "unlisted"}, "snippet": {"title": "Fresh"}},
+            {"items": [{"id": "abcdefghijk", "status": {"privacyStatus": "public"}, "snippet": {"title": "Fresh"}},
+                       {"id": "unlisted001", "status": {"privacyStatus": "unlisted"}},
                        {"id": "private0001", "status": {"privacyStatus": "private"}}]},
         ]
         self.assertEqual(refresh_youtube_media(self.account), (1, 0))
         self.assertEqual(list(self.account.media.values_list("provider_media_id", flat=True)), ["abcdefghijk"])
+
+    def test_picker_rejects_cached_nonpublic_and_unknown_visibility(self):
+        from .forms import RunEvidenceUpdateForm
+        for visibility in ("public", "unlisted", "private", None):
+            with self.subTest(visibility=visibility):
+                item = self.media()
+                item.published_at = timezone.now()
+                item.metadata_snapshot = {"status": {"privacyStatus": visibility}}
+                item.save()
+                form = RunEvidenceUpdateForm(data={"evidence_provider": "youtube",
+                    "evidence_video": str(item.pk)}, participant=self.owner)
+                self.assertEqual(str(item.pk) in form.media_by_id, visibility == "public")
+                self.assertEqual(form.is_valid(), visibility == "public", form.errors)
+                item.delete()
 
     @patch("registry.youtube_integration.get_valid_youtube_token", return_value="test")
     @patch("registry.youtube_integration._youtube_api")

@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-11-30 - Public YouTube evidence only
+
+Only public YouTube videos may be offered for run submissions. Exclude unlisted,
+private and unknown-visibility items from the picker, including older cache rows.
+Provider evidence checks must not validate nonpublic videos. Manual URLs without
+provider verification still require moderator confirmation of public visibility.
+This policy does not require publishing the separate Google verification demo.
+
 ## 2026-11-29 - Existing pre-launch live database is disposable
 
 Owner confirmed that the existing live database does not need to be kept.

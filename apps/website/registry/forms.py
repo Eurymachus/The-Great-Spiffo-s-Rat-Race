@@ -340,7 +340,7 @@ class RunSubmissionForm(forms.Form):
         label="Broadcast or video",
         required=False,
         choices=(),
-        help_text="Choose recent media from your selected streaming channel.",
+        help_text="Choose a public video from your selected streaming channel.",
     )
     evidence_start_seconds = EvidenceDurationField(
         label="Start time", required=False, min_value=0
@@ -358,7 +358,7 @@ class RunSubmissionForm(forms.Form):
         label="Or enter a broadcast URL",
         required=False,
         max_length=1000,
-        help_text="Use this when the broadcast is not available in the recent list.",
+        help_text="Use a public broadcast link when it is not available in the recent list.",
     )
 
     def __init__(self, *args, participant=None, selected_provider=None, **kwargs):
@@ -390,6 +390,8 @@ class RunSubmissionForm(forms.Form):
             account__status="connected",
             account__provider=requested_provider,
         )
+        if requested_provider == "youtube":
+            media = media.filter(metadata_snapshot__status__privacyStatus="public")
         self.media_by_id = {str(item.id): item for item in media}
         self.fields["evidence_video"].choices = [("", "Choose a broadcast")] + [
             (str(item.id), f"{item.published_at:%d %b %Y}: {item.title}")

@@ -300,7 +300,7 @@ def _refresh_youtube_media(account):
     )
     videos = [
         item for item in response.get("items") or []
-        if item.get("status", {}).get("privacyStatus") in {"public", "unlisted"}
+        if item.get("status", {}).get("privacyStatus") == "public"
     ]
     with transaction.atomic():
         for item in videos:

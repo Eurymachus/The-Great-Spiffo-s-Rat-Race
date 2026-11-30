@@ -259,6 +259,18 @@ class SubmissionPolicyTests(TestCase):
         sub.evidence_start_seconds = 9; sub.save(update_fields=("evidence_start_seconds",))
         with self.assertRaises(ApprovalBlocked): approve_submission(sub.pk, automatic=True)
 
+    def test_youtube_provider_check_requires_public_visibility(self):
+        from .vod_evidence import _check_one_vod
+        sub = self.submission(url="https://youtu.be/abcdefghijk")
+        StreamingAccount.objects.create(participant=self.owner, provider="youtube",
+            channel_identity="channel", provider_identity="google", status="connected")
+        with patch("registry.youtube_integration.get_valid_youtube_token", return_value="test"), patch("registry.youtube_integration._youtube_api") as api:
+            for visibility in ("public", "unlisted", "private", None):
+                with self.subTest(visibility=visibility):
+                    api.return_value = {"items": [{"status": {"privacyStatus": visibility},
+                        "snippet": {"channelId": "channel", "publishedAt": "2026-09-11T00:00:00Z"}}]}
+                    self.assertEqual(_check_one_vod(sub)["state"], "valid" if visibility == "public" else "missing")
+
     def test_repeat_outpost_completion_requires_review(self):
         base = self.baseline()
         projection = deepcopy(base.projection)
