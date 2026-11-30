@@ -1,5 +1,14 @@
 # Website: Current Focus
 
+## Construction font loading (30 November 2026)
+
+Preload Derelict Rough and Oswald SemiBold with matching anonymous font requests.
+The construction shell uses font-display block for these two faces, giving them
+a short browser-controlled loading window instead of immediately painting Impact.
+Body text stays readable; fallback remains available if font loading is slow or
+fails. No JavaScript visibility gate or release-control changes. Staging update
+pending; live unchanged.
+
 ## Shared About footer modal ready for staging review (30 November 2026)
 
 Both public shells now include an About the Rat Race footer link and the same
