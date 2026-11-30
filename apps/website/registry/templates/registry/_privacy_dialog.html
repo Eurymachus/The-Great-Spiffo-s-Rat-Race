@@ -1,0 +1,10 @@
+<dialog class="privacy-modal" data-privacy-dialog data-privacy-url="{% url 'registry:privacy' %}" data-home-url="{% url 'registry:home' %}"{% if privacy_auto_open %} open data-privacy-auto-open{% endif %} aria-labelledby="privacy-modal-title">
+    <header class="privacy-modal-header">
+        <strong id="privacy-modal-title">Participant privacy notice</strong>
+        <a href="{% url 'registry:home' %}" class="privacy-modal-close" data-privacy-close aria-label="Close privacy notice">Close</a>
+    </header>
+    <div class="policy-copy privacy-modal-content">
+        {% include "registry/_privacy_content.html" %}
+    </div>
+    <div class="privacy-modal-footer"><a href="{% url 'registry:home' %}" data-privacy-close>Return to homepage</a></div>
+</dialog>

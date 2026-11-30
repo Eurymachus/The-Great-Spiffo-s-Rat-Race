@@ -8,7 +8,7 @@ from smtplib import SMTPException
 from urllib.error import URLError
 
 from django.conf import settings
-from config.release_controls import enabled, admin_preview
+from config.release_controls import enabled, admin_preview, current_state
 from config.staging_email import StagingEmailBlocked
 from operations.runtime_state import rate_limit_retry_at
 from django.contrib.auth.decorators import login_required
@@ -193,14 +193,14 @@ def prepare_managed_page(page):
     return page
 
 
-def home(request):
+def home(request, *, privacy_auto_open=False):
     page = get_object_or_404(
         managed_page_queryset(), slug="home", is_published=True
     )
     if not page.is_visible_to(request.user):
         raise Http404
     prepare_managed_page(page)
-    return render(request, "registry/home.html", {"managed_page": page})
+    return render(request, "registry/home.html", {"managed_page": page, "privacy_auto_open": privacy_auto_open})
 
 
 def page_detail(request, page_path):
@@ -2281,7 +2281,9 @@ def mark_notifications_read(request):
 
 
 def privacy_notice(request):
-    return render(request, "registry/privacy_notice.html")
+    if current_state()["construction"]:
+        return render(request, "maintenance.html", {"privacy_auto_open": True})
+    return home(request, privacy_auto_open=True)
 
 
 def development_disclosure(request):

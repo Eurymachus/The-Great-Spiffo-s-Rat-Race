@@ -67,10 +67,24 @@ class PublicHostMaintenanceAdminTests(DjangoTestCase):
         response = self.client.get("/privacy/", HTTP_HOST="dev.tgsrr.com")
         self.assertContains(response, "Participant privacy notice")
         self.assertContains(response, "Who is responsible for your information")
+        self.assertContains(response, "We're preparing the starting line.")
+        self.assertContains(response, "open data-privacy-auto-open")
+        self.assertNotContains(response, 'id="primary-menu"')
         self.assertEqual(self.client.head("/privacy/", HTTP_HOST="dev.tgsrr.com").status_code, 200)
         for path in ("/privacy/other/", "/account/submit/", "/register/", "/development/"):
             self.assertEqual(self.client.get(path, HTTP_HOST="dev.tgsrr.com").status_code, 503)
         self.assertEqual(self.client.post("/privacy/", HTTP_HOST="dev.tgsrr.com").status_code, 503)
+
+    @override_settings(SITE_MAINTENANCE_MODE=False)
+    def test_privacy_uses_published_homepage_when_construction_is_off(self):
+        from pages.models import Page
+        Page.objects.update_or_create(slug="home", defaults={"title": "Home", "is_published": True})
+        response = self.client.get("/privacy/", HTTP_HOST="dev.tgsrr.com")
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "registry/home.html")
+        self.assertContains(response, "open data-privacy-auto-open")
+        self.assertContains(response, "Who is responsible for your information")
+        self.assertNotContains(response, "We're preparing the starting line.")
 
     def test_admin_login_is_reachable_but_anonymous_admin_is_protected(self):
         response = self.client.get("/admin/", HTTP_HOST="dev.tgsrr.com")

@@ -1,4 +1,18 @@
 # Website: Current Focus
+## URL-addressable privacy modal (30 November 2026)
+
+The privacy URL now renders a homepage backdrop and automatically opens the
+shared privacy dialog. Construction uses the independent construction shell,
+without public navigation, even for preview administrators. When construction
+is off, it uses the published managed homepage. The complete policy is rendered
+in an open dialog before JavaScript runs, providing readable no-script content
+and real homepage links. JavaScript enhances it to a modal with scrolling content,
+header/footer controls and URL history. Close on direct entry replaces the URL
+with `/`; linked opening supports Back and Forward. Policy copy is unchanged.
+
+Seven maintenance/privacy tests and JavaScript syntax checks passed. Isolated
+browser checks covered desktop, 390px mobile, close, reopen, Back and Forward.
+Staging deployment is pending; live remains untouched.
 
 ## Privacy and notification presentation ready for staging review (30 November 2026)
 

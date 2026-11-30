@@ -77,7 +77,7 @@
     <script src="{% static 'registry/page_lifecycle.js' %}?v=20260926-1" defer></script>
     <script src="{% static 'registry/leaderboard.js' %}?v=20260926-2" defer></script>
     <script src="{% static 'registry/build_dialog.js' %}?v=20261015-position-1" defer></script>
-    <script src="{% static 'registry/privacy_modal.js' %}?v=20260715-1" defer></script>
+    <script src="{% static 'registry/privacy_modal.js' %}?v=20261130-url-1" defer></script>
     <script src="{% static 'registry/development_modal.js' %}?v=20260830-1" defer></script>
     <script src="{% static 'registry/site_menu.js' %}?v=20261130-notifications-1" defer></script>
     <script src="{% static 'registry/account_menu.js' %}?v=20260722-1" defer></script>
@@ -143,6 +143,7 @@
     <script src="{% static 'registry/submit_run.js' %}?v=20261130-notifications-1" defer></script>
     <script src="{% static 'registry/legacy_submission.js' %}?v=20260926-2" defer></script>
     {% block extra_head %}{% endblock %}
+    <link rel="stylesheet" href="{% static 'registry/privacy_dialog.css' %}?v=20261130-1">
 </head>
 <body class="theme-background-{{ site_theme.background_style|default:'radial' }}{% if site_background_image_url %} has-brand-background{% endif %}">
 {% include "registry/includes/admin_preview_banner.html" %}
@@ -285,15 +286,7 @@
             {% endif %}
         </footer>
     </div>
-    <dialog class="privacy-modal" data-privacy-dialog aria-labelledby="privacy-modal-title">
-        <div class="privacy-modal-header">
-            <strong id="privacy-modal-title">Participant privacy notice</strong>
-            <button type="button" class="privacy-modal-close" data-privacy-close aria-label="Close privacy notice">Close</button>
-        </div>
-        <div class="policy-copy privacy-modal-content">
-            {% include "registry/_privacy_content.html" %}
-        </div>
-    </dialog>
+    {% include "registry/_privacy_dialog.html" %}
     <dialog class="privacy-modal" data-development-dialog aria-labelledby="development-modal-title">
         <div class="privacy-modal-header">
             <strong id="development-modal-title">Development disclosure</strong>
