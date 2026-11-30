@@ -1,5 +1,21 @@
 # Google production verification preparation
 
+## Submitted for review, 30 November 2026
+
+With explicit owner approval, submitted the corrected package for Rat Race
+Production (`top-vial-516118-f2`). Google Verification centre confirms:
+"Your app's data access is under review." Branding remains verified and shown
+to users. Submitted scopes are `openid` and `youtube.readonly`, with the existing
+unlisted demonstration `https://youtu.be/UKT1K-61iFE` and the corrected public
+picker/manual unlisted-link explanation below. Additional information explains
+the closed production rollout and authorised superuser preview. The owner had
+accepted the four questionnaire answers (No) and both acknowledgements.
+
+Contact: `dev@sentineltech.co.uk`. No reviewer credentials were included.
+No release settings changed: construction remains on, public intake/RR2,
+publishing and public YouTube connection remain off. Earlier unsubmitted entries
+below are historical and superseded by this receipt.
+
 ## Live policy and Google wording aligned, 30 November 2026
 
 Owner approved live promotion of staging-tested `668389ec`. Live readiness and

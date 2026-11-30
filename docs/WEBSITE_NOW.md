@@ -1,5 +1,14 @@
 # Website: Current Focus
 
+## Google verification submitted (30 November 2026)
+
+Owner approved submitting the corrected Google package with the existing demo.
+Rat Race Production (`top-vial-516118-f2`) now shows data access under review;
+branding is verified. Scope remains `openid` plus `youtube.readonly`. See
+`docs/YOUTUBE_VERIFICATION_DEMO.md` for the receipt. Await Google's response at
+`dev@sentineltech.co.uk`. Construction and all closed public release controls
+remain unchanged. This supersedes the unsubmitted status in older entries.
+
 ## Clarified YouTube evidence policy (30 November 2026)
 
 Public-only applies to API picker discovery and caching. The owner explicitly
