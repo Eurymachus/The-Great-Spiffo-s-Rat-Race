@@ -9,10 +9,11 @@ policy. Preview is restricted to active superusers. Existing connected accounts,
 media access and disconnect are unchanged. Enable public connections after
 Google verification; enable admin preview for further consent demonstrations.
 Migration administration.0005 adds the switches without changing existing ones.
-Staging runs `365d35a5` with both new switches off. Fifteen release-control
+Live and staging run `365d35a5` with both new switches off. Fifteen release-control
 and admin-preview tests passed, including blocked OAuth entry and callback
 and allowed disconnect. Deployed staging checks verified the admin row and
-unavailable UI. Live remains on `07f8d4de` pending owner review. The test profile
+unavailable UI. After owner review, live checks confirmed the new controls,
+closed routes and preservation of the existing YouTube link. The test profile
 enables YouTube connect for unrelated integration tests.
 
 ## Privacy modal live during construction (30 November 2026)

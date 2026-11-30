@@ -1,5 +1,29 @@
 # Admin-first live preflight and rollout plan
 
+## Live YouTube connection gate, 30 November 2026
+
+OSWALD promoted staging-accepted `365d35a58d3050a466cfa70269a0be69d339b709`
+and applied only `administration.0005`. Both YouTube switches are off. The
+existing release controls, admin previews, owner account, six provider records
+and streaming connections matched the baseline. Staging build and process IDs
+matched the baseline.
+
+Live readiness and assets returned HTTP 200 with one web and one worker. The
+authenticated release table rendered both new switches. In read-only request
+fixtures, the regular-user connect and callback returned HTTP 503 on the public
+host and HTTP 403 when the construction layer was isolated. The superuser with
+Construction preview also received HTTP 403 with YouTube preview off. An
+unlinked settings fixture showed Currently Unavailable. The real connected
+owner row still rendered its Disconnect control. No OAuth, revocation or
+email calls were made.
+
+The pre-migration checkpoint `backup-20261130T081107Z-bad9d0ba` and the
+pre-promotion checkpoint `backup-20261130T081243Z-ed649813` each passed all
+15 manifest checks. The initial candidate started with the old release ID.
+Readiness verification restored the previous app with the additive migration
+in place. The corrected candidate used its own release ID and static directory
+and passed the final cutover.
+
 ## Staging YouTube connection gate review, 30 November 2026
 
 OSWALD deployed `365d35a58d3050a466cfa70269a0be69d339b709` to staging after
