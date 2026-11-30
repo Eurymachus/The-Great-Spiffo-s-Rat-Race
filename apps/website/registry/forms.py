@@ -358,7 +358,7 @@ class RunSubmissionForm(forms.Form):
         label="Or enter a broadcast URL",
         required=False,
         max_length=1000,
-        help_text="Use a public broadcast link when it is not available in the recent list.",
+        help_text="Paste a public or unlisted broadcast link. Anyone with an unlisted link can watch it.",
     )
 
     def __init__(self, *args, participant=None, selected_provider=None, **kwargs):

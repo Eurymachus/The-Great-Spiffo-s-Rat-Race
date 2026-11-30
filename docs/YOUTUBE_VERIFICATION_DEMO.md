@@ -1,5 +1,12 @@
 # Google production verification preparation
 
+## Clarified scope, 30 November 2026
+
+The owner clarified that the API picker must offer/cache public videos only;
+participants may deliberately paste unlisted links as evidence. Do not justify
+OAuth access as discovering unlisted uploads. Supersedes the broader restriction
+below. Google console wording still needs updating; verification is unsubmitted.
+
 ## Public-only evidence correction, 30 November 2026
 
 Owner requires public YouTube evidence only. Verification is NOT submitted.
@@ -150,7 +157,8 @@ their own YouTube channel to choose video evidence for a challenge run.
 
 We request `https://www.googleapis.com/auth/youtube.readonly` to identify the
 authorized user's YouTube channel and retrieve recent video metadata for a
-selection interface. Participants select a public video and may
+selection interface. The picker offers public videos only. Participants may also deliberately paste
+an unlisted link as evidence. They may
 specify start and end times for moderator review. A public API-key lookup does
 not establish the participant's authorized channel connection. We use the
 authorized channel identity to populate the participant's own video picker. We do not request upload, editing or

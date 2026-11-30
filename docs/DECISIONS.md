@@ -1,12 +1,13 @@
 # Decisions
 
-## 2026-11-30 - Public YouTube evidence only
+## 2026-11-30 - Public YouTube picker, deliberate unlisted links allowed
 
-Only public YouTube videos may be offered for run submissions. Exclude unlisted,
-private and unknown-visibility items from the picker, including older cache rows.
-Provider evidence checks must not validate nonpublic videos. Manual URLs without
-provider verification still require moderator confirmation of public visibility.
-This policy does not require publishing the separate Google verification demo.
+The API-backed picker offers and caches public videos only. Exclude unlisted,
+private and unknown-visibility cached items. Participants may deliberately paste
+an unlisted URL as evidence; this is user-supplied evidence, not picker discovery.
+Provider checks may validate that supplied ID without adding it to the picker
+cache. Private videos are unsuitable. Unverifiable links need moderator review.
+The separate Google verification demonstration may remain Unlisted.
 
 ## 2026-11-29 - Existing pre-launch live database is disposable
 

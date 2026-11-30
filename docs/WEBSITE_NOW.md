@@ -1,5 +1,15 @@
 # Website: Current Focus
 
+## Clarified YouTube evidence policy (30 November 2026)
+
+Public-only applies to API picker discovery and caching. The owner explicitly
+allows participants to paste unlisted links. Provider checks accept accessible
+public/unlisted supplied IDs without caching them in the picker; private and
+unknown visibility remain missing. Privacy/form wording explains deliberate
+unlisted sharing. This supersedes the broader public-only restriction below.
+55 focused tests passed. Staging update pending; live unchanged. Google
+submission remains paused.
+
 ## Public-only YouTube evidence (30 November 2026)
 
 Owner requires public videos only. Refresh drops unlisted/private videos;
