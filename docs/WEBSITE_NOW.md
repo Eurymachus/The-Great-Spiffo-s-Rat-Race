@@ -6,9 +6,15 @@ Owner requires public videos only. Refresh drops unlisted/private videos;
 picker and form choices exclude cached nonpublic or unknown-visibility items.
 Provider VOD checks mark nonpublic YouTube evidence missing rather than valid.
 Manual links without provider verification still require moderator checks.
-Privacy and form copy describe public evidence. 55 focused evidence storage and
-submission policy tests pass. Staging deployment pending; live unchanged.
-Google review remains unsubmitted and its justification must reflect this policy.
+Privacy and form copy describe public evidence. OSWALD deployed `0a7da0e7`
+to staging after verifying all 5,161 entries in
+`backup-20261130T192740Z-eedb513e`. All 55 focused tests passed on OSWALD.
+Readiness returned HTTP 200 with one web and one worker. No migrations applied.
+The staging privacy notice served the updated language, and public intake,
+RR2 and YouTube connect remained closed. Existing switches, previews, providers
+and connections matched the baseline. Live stayed on `57a8fd74` with the same
+process IDs and settings. Google review remains unsubmitted. Correct the saved
+scope justification about unlisted access before submission.
 
 ## Construction homepage HTTP success (30 November 2026)
 
