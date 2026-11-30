@@ -1,5 +1,33 @@
 # Admin-first live preflight and rollout plan
 
+## Live Discord acceptance and YouTube configuration, 30 November 2026
+
+The owner confirmed that live Account Settings showed Discord Eurymachus
+connected and Twitch eurymachus marked Primary. A read-only live check confirmed
+both links. The replacement staging Discord record passed offline decryption
+and structural validation. A fresh staging browser OAuth flow remains pending.
+
+The owner saved live YouTube encrypted provider record 6. Offline validation
+confirmed decryption, the prepared production client ID and the exact canonical
+callback. Google Audience remained in Testing with the owner as the sole test
+user, confirmed after console reload. Production consent and the picker checks
+in the [Google demo plan](YOUTUBE_VERIFICATION_DEMO.md) remain pending.
+Construction remained on.
+All public intake, RR2 and publishing remained off. The owner's Construction
+admin preview remained on.
+
+## Live Twitch browser acceptance, 30 November 2026
+
+The owner confirmed that Account Settings on `https://tgsrr.com` displayed
+the connected Twitch channel `eurymachus` after fresh consent. A read-only
+database check corroborated the active superuser's Twitch link. Construction is
+on and its admin preview remains enabled as configured by the owner. Public
+intake, RR2, publishing and all other previews remained off.
+
+Discord has no encrypted live record yet. The environment callback matches
+`https://tgsrr.com/account/connections/discord/callback/`, but its configured
+client ID fails local validation. The deployed OAuth flow requests `identify`.
+
 ## Live canonical hostname, 30 November 2026
 
 The owner approved `https://tgsrr.com` as the canonical production origin.

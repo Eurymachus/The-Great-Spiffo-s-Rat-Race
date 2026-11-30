@@ -6,7 +6,10 @@ Use `https://tgsrr.com` for live admin, account links and provider callbacks.
 Cloudflare redirects HTTP and HTTPS requests for `www.tgsrr.com` to the HTTPS
 apex with the path and query intact. Live and staging readiness returned HTTP
 200. Anonymous live access remains behind construction. Twitch browser OAuth
-should be retried from the apex in the signed-in superuser's browser session.
+passed on the apex, and the owner confirmed live Discord connected. The
+encrypted production YouTube client passed offline validation. A fresh live
+connection with the authorized Google test user is next. Staging Discord's encrypted record passed
+offline validation. A fresh staging Discord OAuth flow remains to be verified.
 
 ## Release controls layout deployed to live (30 November 2026)
 
