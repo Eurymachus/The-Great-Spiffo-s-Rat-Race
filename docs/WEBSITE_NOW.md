@@ -1,5 +1,13 @@
 # Website: Current Focus
 
+## Canonical production hostname (30 November 2026)
+
+Use `https://tgsrr.com` for live admin, account links and provider callbacks.
+Cloudflare redirects HTTP and HTTPS requests for `www.tgsrr.com` to the HTTPS
+apex with the path and query intact. Live and staging readiness returned HTTP
+200. Anonymous live access remains behind construction. Twitch browser OAuth
+should be retried from the apex in the signed-in superuser's browser session.
+
 ## Release controls layout deployed to live (30 November 2026)
 
 The Release controls admin form displays the existing switches in a table with

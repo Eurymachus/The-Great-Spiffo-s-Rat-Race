@@ -9,6 +9,12 @@ keys remain host-managed.
 SteamCMD interactive login and its existing connection flow remain unchanged.
 Microsoft Graph sender/reply-to addresses remain host settings.
 
+Use `https://tgsrr.com` as the canonical live origin for OAuth callbacks and
+start browser authorization on that same hostname. The live session cookie is
+host-only, so a session established on `www.tgsrr.com` cannot follow a callback
+to the apex. Cloudflare redirects `www.tgsrr.com` to the HTTPS apex while
+preserving the path and query. Staging continues to use `dev.tgsrr.com`.
+
 ## Storage and behaviour
 
 - Each provider has at most one record. The source is server environment,

@@ -1,5 +1,17 @@
 # Admin-first live preflight and rollout plan
 
+## Live canonical hostname, 30 November 2026
+
+The owner approved `https://tgsrr.com` as the canonical production origin.
+Cloudflare rule `925c9d1a72d44192996b93f7cdf63423` matches only
+`www.tgsrr.com` and sends a permanent redirect to the HTTPS apex, preserving
+the path and query. Independent HTTP and HTTPS tests of the www host returned
+301 to the expected apex privacy URL with a harmless query intact. The apex
+returned construction HTTP 503 directly. Live and staging readiness returned
+HTTP 200, and live registration, Workshop intake, RR1 intake and RR2 reported
+off. Verification changed no release or preview controls and replayed no OAuth
+request.
+
 ## Live release controls layout, 30 November 2026
 
 After owner review of staging, OSWALD deployed the exact reviewed build
