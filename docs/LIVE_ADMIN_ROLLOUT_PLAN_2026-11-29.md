@@ -1,5 +1,26 @@
 # Admin-first live preflight and rollout plan
 
+## Live construction homepage HTTP success, 30 November 2026
+
+After owner approval, OSWALD promoted
+`57a8fd74e54d887b29dc49cb88d600573a70ec06` from live `3621cd32`. The cooperative
+drain timed out, so the remaining verified live task tree was stopped before
+capture. Rollback checkpoint `backup-20261130T183412Z-3d9eaa52` passed all 15
+manifest checks. The protected parent directory
+`G:\RatRace\backups\homepage-status-20261130T183402` contains the original
+task definitions and capture receipt.
+
+Anonymous HTTPS homepage GET and HEAD returned HTTP 200 without Retry-After,
+with and without a query. Construction content and About and Privacy links
+remained visible. Homepage POST and closed intake, RR2 and YouTube connect
+and callback returned HTTP 503 with Retry-After. About and Privacy returned
+HTTP 200. Readiness returned HTTP 200 with one live web and one worker.
+
+No migrations applied. Existing switches, previews, owner, provider records
+and connections matched the baseline. Construction remains on. Public intake,
+RR2, publishing and both YouTube switches remain off. Staging stayed on
+`57a8fd74` with the same process IDs. No Google verification was attempted.
+
 ## Staging construction homepage HTTP success, 30 November 2026
 
 OSWALD deployed `57a8fd74e54d887b29dc49cb88d600573a70ec06` to staging after
