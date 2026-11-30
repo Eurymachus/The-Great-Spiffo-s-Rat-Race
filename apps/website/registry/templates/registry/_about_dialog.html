@@ -1,0 +1,12 @@
+<dialog class="privacy-modal" data-about-dialog{% if about_auto_open %} open data-about-auto-open{% endif %} aria-labelledby="about-modal-title">
+    <header class="privacy-modal-header">
+        <strong id="about-modal-title">About the Rat Race</strong>
+        <a href="{% url 'registry:home' %}" class="privacy-modal-close" data-about-close aria-label="Close About the Rat Race">Close</a>
+    </header>
+    <div class="policy-copy privacy-modal-content">
+        <p>The Great Spiffo's Rat Race is an unofficial Project Zomboid community challenge operated by Sentinel Tech Ltd. This website lets participants track challenge results, submit runs and supporting video evidence, and suggest Workshop mods for review.</p>
+        <p>Participants can optionally connect Discord to link their community identity, and Twitch or YouTube to select videos from their own channels as evidence. Twitch and YouTube access is read-only: we cannot upload, edit or delete videos.</p>
+        <p>Read our <a href="{% url 'registry:privacy' %}">Privacy notice</a> for details about how participant and connected-account information is used.</p>
+    </div>
+    <div class="privacy-modal-footer"><a href="{% url 'registry:home' %}" data-about-close>Close</a></div>
+</dialog>

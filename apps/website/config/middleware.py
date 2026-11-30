@@ -49,7 +49,7 @@ class MaintenanceModeMiddleware:
         host, _ = split_domain_port(request.get_host().lower())
         if (
             request.path in self.health_paths
-            or (request.method in {"GET", "HEAD"} and request.path == reverse("registry:privacy"))
+            or (request.method in {"GET", "HEAD"} and request.path in {reverse("registry:privacy"), reverse("registry:about")})
             or host in self.local_hosts
             # Django admin still enforces login, permissions and CSRF downstream.
             or request.path == "/admin"

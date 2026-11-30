@@ -1,5 +1,72 @@
 # Google production verification preparation
 
+## Submission draft, 30 November 2026
+
+Browser retry succeeded after resetting the connection. Read-only inspection
+confirmed production remains External/Testing, with blank homepage/privacy/logo
+fields, existing contacts unchanged, and exactly `openid` plus sensitive
+`youtube.readonly` scopes (no restricted scopes). Verification centre offers no
+submission while Testing. The live privacy dialog renders the full YouTube
+disclosures over the construction shell. That shell still lacks the prepared
+app-purpose/YouTube description. An independent anonymous HTTP check could not
+resolve DNS from this execution environment, so its status was not reverified.
+No Google settings were saved, no files uploaded, and no submission made.
+
+Owner authorized preparation, with confirmation required before sending,
+posting or uploading. Nothing was submitted or uploaded in this preparation.
+Browser access failed with `GetCursorPos: Access is denied`, so current console
+fields and submission prerequisites have not been rechecked. The inventory
+below is historical, not a current console inspection.
+
+Live and staging now run `365d35a5`. Both YouTube connect switches are off.
+Construction remains on and public intake/RR2 remain off. The owner confirmed
+the live control works. The public privacy route and construction footer link
+have been deployed. The existing production consent recording is the owner's
+chosen evidence; no replacement recording is required by this preparation.
+
+### Proposed scope justification
+
+The Great Spiffo's Rat Race is an unofficial Project Zomboid community
+challenge operated by Sentinel Tech Ltd. Participants may optionally connect
+their own YouTube channel to choose video evidence for a challenge run.
+
+We request `https://www.googleapis.com/auth/youtube.readonly` to identify the
+authorized user's YouTube channel and retrieve recent video metadata for a
+selection interface. Participants select a public or unlisted video and may
+specify start and end times for moderator review. A public API-key lookup does
+not establish the participant's authorized channel connection or provide the
+same access to their unlisted uploads. We do not request upload, editing or
+deletion permissions. `openid` identifies the connected Google account;
+YouTube connection is separate from Rat Race account sign-in.
+
+### Proposed reviewer context
+
+The website is in an admin-first rollout. Public registration and submissions
+remain closed. The demonstration uses the production OAuth client and an
+authorized administrator's preview of the participant connection and video
+selection flow. Public YouTube connections remain disabled pending review.
+The privacy notice is publicly accessible at https://tgsrr.com/privacy/.
+
+### Approval and remaining checks
+
+- Recheck production branding, contact addresses, scopes and verification
+  centre in project `top-vial-516118-f2` when browser access returns.
+- Homepage target: https://tgsrr.com/; privacy target:
+  https://tgsrr.com/privacy/. Verify anonymous responses and homepage purpose
+  copy. The earlier construction response was HTTP 503; do not claim the
+  homepage is ready for review without checking this and the app description.
+- Google requires the homepage to describe app functionality and why Google
+  user data is requested, as well as linking the privacy notice:
+  https://support.google.com/cloud/answer/13807376?hl=en.
+- Recording source: `C:/Users/refle/Videos/Screen Recordings/Screen Recording 2026-11-30 014935.mp4`.
+  A reviewer-accessible hosted URL is still needed unless already uploaded by
+  the owner. Confirm the exact destination, visibility, title and file before
+  uploading. Do not change the owner's chosen recording without discussion.
+- Present the actual final form, declarations and video URL for owner approval
+  before Submit for verification, publishing branding or changing audience.
+
+## Earlier preparation record
+
 Prepared 29 November 2026. This is a recording plan, not a completed demo or
 Google approval. No production credentials, release switches or live content
 were changed during preparation. Eury remains connected to staging.

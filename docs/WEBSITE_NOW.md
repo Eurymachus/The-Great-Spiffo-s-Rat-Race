@@ -1,5 +1,18 @@
 # Website: Current Focus
 
+## Shared About footer modal prepared (30 November 2026)
+
+Both public shells now include an About the Rat Race footer link and the same
+server-rendered description of the challenge, evidence, Workshop suggestions
+and optional Discord/Twitch/YouTube connections. Twitch and YouTube are
+described as read-only. JavaScript opens the shared branded dialog; `/about/`
+provides the complete open dialog over the appropriate homepage without JS.
+Only exact GET/HEAD `/about/` bypass construction. Other release gates remain
+unchanged. Nine construction/access tests and JavaScript syntax checks passed.
+Local browser visual verification was blocked by a localhost connection timeout.
+Prepared locally only, no staging/live deployment or Google submission yet.
+Owner requested confirmation before publishing during verification preparation.
+
 ## YouTube connection release control (30 November 2026)
 
 Added independent YouTube connect and admin-preview switches, both off by

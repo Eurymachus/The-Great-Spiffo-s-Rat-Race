@@ -61,6 +61,28 @@ class MaintenanceModeMiddlewareTests(DjangoTestCase):
 
 @override_settings(SITE_MAINTENANCE_MODE=True, ALLOWED_HOSTS=["dev.tgsrr.com"])
 class PublicHostMaintenanceAdminTests(DjangoTestCase):
+    def test_about_is_readable_without_script_and_does_not_open_other_routes(self):
+        response = self.client.get("/", HTTP_HOST="dev.tgsrr.com")
+        self.assertContains(response, 'data-about-modal', status_code=503)
+        response = self.client.get("/about/", HTTP_HOST="dev.tgsrr.com")
+        self.assertContains(response, "open data-about-auto-open")
+        self.assertContains(response, "Twitch and YouTube access is read-only")
+        self.assertContains(response, "We're preparing the starting line.")
+        self.assertNotContains(response, 'id="primary-menu"')
+        self.assertEqual(self.client.head("/about/", HTTP_HOST="dev.tgsrr.com").status_code, 200)
+        self.assertEqual(self.client.post("/about/", HTTP_HOST="dev.tgsrr.com").status_code, 503)
+        self.assertEqual(self.client.get("/about/other/", HTTP_HOST="dev.tgsrr.com").status_code, 503)
+
+    @override_settings(SITE_MAINTENANCE_MODE=False)
+    def test_about_survives_construction_switch(self):
+        from pages.models import Page
+        Page.objects.update_or_create(slug="home", defaults={"title": "Home", "is_published": True})
+        response = self.client.get("/about/", HTTP_HOST="dev.tgsrr.com")
+        self.assertTemplateUsed(response, "registry/home.html")
+        self.assertContains(response, "open data-about-auto-open")
+        self.assertContains(response, "suggest Workshop mods for review")
+        self.assertNotContains(response, "We're preparing the starting line.")
+
     def test_privacy_is_public_during_construction_but_other_routes_are_closed(self):
         response = self.client.get("/", HTTP_HOST="dev.tgsrr.com")
         self.assertContains(response, 'href="/privacy/"', status_code=503)

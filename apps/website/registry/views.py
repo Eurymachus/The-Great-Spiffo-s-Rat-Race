@@ -193,14 +193,14 @@ def prepare_managed_page(page):
     return page
 
 
-def home(request, *, privacy_auto_open=False):
+def home(request, *, privacy_auto_open=False, about_auto_open=False):
     page = get_object_or_404(
         managed_page_queryset(), slug="home", is_published=True
     )
     if not page.is_visible_to(request.user):
         raise Http404
     prepare_managed_page(page)
-    return render(request, "registry/home.html", {"managed_page": page, "privacy_auto_open": privacy_auto_open})
+    return render(request, "registry/home.html", {"managed_page": page, "privacy_auto_open": privacy_auto_open, "about_auto_open": about_auto_open})
 
 
 def page_detail(request, page_path):
@@ -2279,6 +2279,12 @@ def mark_notifications_read(request):
     if next_url.startswith("/") and not next_url.startswith("//"):
         return redirect(next_url)
     return redirect("registry:notifications")
+
+
+def about_notice(request):
+    if current_state()["construction"]:
+        return render(request, "maintenance.html", {"about_auto_open": True})
+    return home(request, about_auto_open=True)
 
 
 def privacy_notice(request):

@@ -16,7 +16,7 @@
 .privacy-modal .privacy-modal-footer { border-top: 1px solid #586342; justify-content: flex-end; }
 .privacy-modal .privacy-modal-content { overflow-y: auto; padding: 1rem 1.5rem; overscroll-behavior: contain; }
 .privacy-modal a { color: #ffad32; }
-.privacy-modal [data-privacy-close] { display: inline-block; padding: .55rem .85rem; border: 1px solid #ffad32; border-radius: 6px; text-decoration: none; }
+.privacy-modal [data-privacy-close], .privacy-modal [data-about-close] { display: inline-block; padding: .55rem .85rem; border: 1px solid #ffad32; border-radius: 6px; text-decoration: none; }
 .privacy-modal h2, .privacy-modal h3 { line-height: 1.3; }
 .privacy-modal:not(:modal)[open] { position: relative; margin: 2rem auto; max-height: none; }
 @media (max-width: 36rem) {

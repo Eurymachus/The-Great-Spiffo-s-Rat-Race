@@ -194,8 +194,9 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="{% static 'registry/privacy_dialog.css' %}?v=20261130-1">
+  <link rel="stylesheet" href="{% static 'registry/privacy_dialog.css' %}?v=20261130-about-1">
   <script src="{% static 'registry/privacy_modal.js' %}?v=20261130-url-1" defer></script>
+  <script src="{% static 'registry/about_modal.js' %}?v=20261130-1" defer></script>
 </head>
 <body>
   <div class="top-rule" aria-hidden="true"></div>
@@ -216,10 +217,12 @@
     </section>
   </main>
   <footer>
+    <a href="{% url 'registry:about' %}" data-about-modal>About the Rat Race</a>
     <a href="{% url 'registry:privacy' %}" data-privacy-modal>Privacy</a><br>
     The Great Spiffo's Rat Race is not affiliated with or endorsed by The Indie Stone.
   </footer>
   <div class="bottom-rule" aria-hidden="true"></div>
   {% if privacy_auto_open %}{% include "registry/_privacy_dialog.html" %}{% endif %}
+  {% include "registry/_about_dialog.html" %}
 </body>
 </html>
