@@ -1,5 +1,22 @@
 # Admin-first live preflight and rollout plan
 
+## Staging About modal review, 30 November 2026
+
+OSWALD deployed `9d78939951d186771ba8e10b27daf7bde9ff9a23` to staging after
+the cooperative drain and verification of all 5,161 manifest entries in
+`backup-20261130T091308Z-9378cf95`. Readiness returned HTTP 200 with one web and
+one worker. No migrations applied. Existing staging flags, previews, provider
+records and connections matched the baseline. Both YouTube switches stayed off.
+
+Anonymous About GET and HEAD returned HTTP 200. The construction homepage
+linked to About, and the open dialog included the full description and privacy
+link without primary navigation. The About script and shared stylesheet
+returned HTTP 200. Home, signup, Workshop, RR1, RR2, and YouTube connect
+remained behind construction. The nine focused tests passed on OSWALD,
+including normal-homepage rendering without changing real flags. JavaScript
+syntax also passed. Live remained on `365d35a5` with identical process IDs,
+switches, provider records and connections. Browser review is pending.
+
 ## Live YouTube connection gate, 30 November 2026
 
 OSWALD promoted staging-accepted `365d35a58d3050a466cfa70269a0be69d339b709`
