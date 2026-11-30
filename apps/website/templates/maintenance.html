@@ -180,6 +180,7 @@
       line-height: 1.5;
       text-align: center;
     }
+    footer a { color: var(--accent); display: inline-block; padding: .65rem; }
     @media (max-width: 36rem) {
       .shell { width: min(100% - 1.25rem, 68rem); }
       h1 { font-size: clamp(2.65rem, 15vw, 4.4rem); }
@@ -213,6 +214,7 @@
     </section>
   </main>
   <footer>
+    <a href="{% url 'registry:privacy' %}">Privacy</a><br>
     The Great Spiffo's Rat Race is not affiliated with or endorsed by The Indie Stone.
   </footer>
   <div class="bottom-rule" aria-hidden="true"></div>

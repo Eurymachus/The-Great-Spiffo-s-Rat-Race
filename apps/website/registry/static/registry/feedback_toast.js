@@ -1,24 +1,29 @@
 // Immediate action feedback, separate from persistent live site notifications.
 window.RatRaceToast = (() => {
-    let dismissCurrent = () => {};
-    document.addEventListener("page:before-change", () => dismissCurrent());
+    const active = new Set();
+    document.addEventListener("page:before-change", () => [...active].forEach(dismiss => dismiss()));
     return {
-        show({message, type = "info", title, signal, duration = 7000}) {
-            if (!["info", "error"].includes(type)) throw new Error("Invalid feedback toast type");
-            dismissCurrent();
+        show({message, type = "info", title, signal, duration = ["error", "warning"].includes(type) ? 0 : 7000}) {
+            if (!["info", "success", "warning", "error"].includes(type)) throw new Error("Invalid feedback toast type");
             if (signal?.aborted) return () => {};
-            const region = document.createElement("div");
-            region.className = "feedback-toast-region";
+            const host = document.activeElement?.closest("dialog[open]") || document.body;
+            let region = host.querySelector(":scope > .feedback-toast-region");
+            if (!region) {
+                region = document.createElement("div");
+                region.className = "feedback-toast-region";
+                region.setAttribute("aria-label", "Action messages");
+                host.append(region);
+            }
             const toast = document.createElement("div");
             toast.className = `feedback-toast feedback-toast--${type}`;
             const announcement = document.createElement("div");
             announcement.className = "feedback-toast-copy";
-            announcement.setAttribute("role", type === "error" ? "alert" : "status");
+            announcement.setAttribute("role", ["error", "warning"].includes(type) ? "alert" : "status");
             announcement.setAttribute("aria-atomic", "true");
             const icon = document.createElement("span");
             icon.className = "feedback-toast-icon";
             icon.setAttribute("aria-hidden", "true");
-            icon.textContent = type === "error" ? "!" : "i";
+            icon.textContent = type === "success" ? "\u2713" : type === "info" ? "i" : "!";
             const close = document.createElement("button");
             close.type = "button";
             close.className = "feedback-toast-close";
@@ -27,26 +32,25 @@ window.RatRaceToast = (() => {
             toast.append(icon, announcement, close);
             region.append(toast);
             // Render above a modal when feedback originates in one.
-            const host = document.activeElement?.closest("dialog[open]") || document.body;
-            host.append(region);
             let timer;
             let announceTimer;
             const dismiss = () => {
                 clearTimeout(timer);
                 clearTimeout(announceTimer);
-                region.remove();
+                toast.remove();
+                if (!region.children.length) region.remove();
                 signal?.removeEventListener("abort", dismiss);
                 host.removeEventListener("close", dismiss);
-                if (dismissCurrent === dismiss) dismissCurrent = () => {};
+                active.delete(dismiss);
             };
             const schedule = () => {
                 clearTimeout(timer);
-                if (duration > 0) timer = setTimeout(dismiss, duration);
+                if (duration > 0 && !toast.matches(":hover") && !toast.contains(document.activeElement)) timer = setTimeout(dismiss, duration);
             };
             // Populate the mounted live region so repeated messages are announced.
             announceTimer = setTimeout(() => {
                 const heading = document.createElement("strong");
-                heading.textContent = title || (type === "error" ? "Something needs attention" : "Information");
+                heading.textContent = title || ({error: "Something needs attention", warning: "Please check", success: "Done", info: "Information"}[type]);
                 const detail = document.createElement("span");
                 detail.textContent = message;
                 announcement.append(heading, detail);
@@ -55,12 +59,28 @@ window.RatRaceToast = (() => {
             toast.addEventListener("pointerenter", () => clearTimeout(timer));
             toast.addEventListener("pointerleave", schedule);
             toast.addEventListener("focusin", () => clearTimeout(timer));
-            toast.addEventListener("focusout", schedule);
+            toast.addEventListener("focusout", () => setTimeout(schedule, 0));
             host.addEventListener("close", dismiss);
             signal?.addEventListener("abort", dismiss, {once: true});
-            dismissCurrent = dismiss;
+            active.add(dismiss);
             schedule();
             return dismiss;
         },
     };
+})();
+
+// Server messages travel inside main so soft navigation can announce them too.
+(() => {
+    const announce = () => {
+        document.querySelectorAll("[data-action-message]").forEach(message => {
+            const tags = (message.dataset.messageType || "").split(/\s+/);
+            const type = ["error", "warning", "success", "info"].find(tag => tags.includes(tag)) || "info";
+            window.RatRaceToast.show({message: message.textContent.trim(), type});
+            message.remove();
+        });
+        document.querySelectorAll("[data-action-messages]").forEach(list => list.remove());
+    };
+    document.addEventListener("page:loaded", announce);
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", announce, {once: true});
+    else announce();
 })();

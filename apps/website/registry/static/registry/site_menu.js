@@ -150,6 +150,7 @@
             notificationPreviewFilter = button.dataset.notificationPreviewFilter;
             notificationFilterButtons.forEach((filterButton) => {
                 filterButton.classList.toggle("is-active", filterButton === button);
+                filterButton.setAttribute("aria-pressed", String(filterButton === button));
             });
             notificationList?.querySelectorAll(".notification-preview").forEach((notification) => {
                 notification.hidden = notificationPreviewFilter === "unread"

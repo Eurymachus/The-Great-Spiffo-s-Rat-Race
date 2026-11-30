@@ -73,13 +73,13 @@
             }
         })();
     </script>
-  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261129-source-toolbar-2">
+  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261130-notifications-1">
     <script src="{% static 'registry/page_lifecycle.js' %}?v=20260926-1" defer></script>
     <script src="{% static 'registry/leaderboard.js' %}?v=20260926-2" defer></script>
     <script src="{% static 'registry/build_dialog.js' %}?v=20261015-position-1" defer></script>
     <script src="{% static 'registry/privacy_modal.js' %}?v=20260715-1" defer></script>
     <script src="{% static 'registry/development_modal.js' %}?v=20260830-1" defer></script>
-    <script src="{% static 'registry/site_menu.js' %}?v=20260926-3" defer></script>
+    <script src="{% static 'registry/site_menu.js' %}?v=20261130-notifications-1" defer></script>
     <script src="{% static 'registry/account_menu.js' %}?v=20260722-1" defer></script>
     <script src="{% static 'registry/avatar_modal.js' %}?v=20260926-1" defer></script>
     <script src="{% static 'registry/connection_modal.js' %}?v=20260926-1" defer></script>
@@ -132,7 +132,7 @@
             {% endif %}
         }
     </style>
-    <script src="{% static 'registry/feedback_toast.js' %}?v=20260927-1" defer></script>
+    <script src="{% static 'registry/feedback_toast.js' %}?v=20261130-feedback-1" defer></script>
     <script src="{% static 'registry/anchored_hint.js' %}?v=20260927-3" defer></script>
     <script src="{% static 'registry/injury-body.js' %}?v=20261015-native-1" defer></script>
     <script src="{% static 'registry/run_details.js' %}?v=20261014-focus-1" defer></script>
@@ -140,7 +140,7 @@
     <script src="{% static 'registry/temperature_chart.js' %}?v=20261014-tooltip-2" defer></script>
     <script src="{% static 'registry/page_navigation.js' %}?v=20260926-4" defer></script>
     <script src="{% static 'registry/mods.js' %}?v=20260926-2" defer></script>
-    <script src="{% static 'registry/submit_run.js' %}?v=20261129-source-toolbar-2" defer></script>
+    <script src="{% static 'registry/submit_run.js' %}?v=20261130-notifications-1" defer></script>
     <script src="{% static 'registry/legacy_submission.js' %}?v=20260926-2" defer></script>
     {% block extra_head %}{% endblock %}
 </head>
@@ -228,7 +228,7 @@
                         </span>
                         <div class="site-nav-submenu notification-dropdown">
                             <div class="notification-popup-heading">
-                                <strong>Notifications</strong>
+                                <div><p class="dashboard-panel-kicker">Your updates</p><strong>Notifications</strong></div>
                                 <details class="notification-popup-menu">
                                     <summary aria-label="Notification actions">&hellip;</summary>
                                     <div class="notification-popup-menu-panel">
@@ -242,10 +242,9 @@
                                 </details>
                             </div>
                             <div class="notification-popup-filters" aria-label="Notification filters">
-                                <button class="is-active" type="button" data-notification-preview-filter="all">All</button>
-                                <button type="button" data-notification-preview-filter="unread">Unread</button>
+                                <button class="is-active" type="button" aria-pressed="true" data-notification-preview-filter="all">All</button>
+                                <button type="button" aria-pressed="false" data-notification-preview-filter="unread">Unread</button>
                             </div>
-                            <div class="notification-popup-section-heading"><strong>Recent</strong><a href="{% url 'registry:notifications' %}">View all</a></div>
                             <div class="notification-preview-list">
                                 {% for notification in header_notifications %}
                                 <a class="notification-preview{% if not notification.is_read %} is-unread{% endif %}" href="{% url 'registry:open_notification' notification.pk %}" data-notification-id="{{ notification.pk }}" data-is-read="{% if notification.is_read %}true{% else %}false{% endif %}">
@@ -254,6 +253,7 @@
                                 </a>
                                 {% empty %}<p class="utility-empty-state">You have no notifications.</p>{% endfor %}
                             </div>
+                            <div class="notification-popup-footer"><a href="{% url 'registry:notifications' %}">View all notifications <span aria-hidden="true">&rsaquo;</span></a></div>
                         </div>
                     </li>
                 </ul>
@@ -267,6 +267,9 @@
             <h1>{{ site_full_title }}</h1>
         </header>
         <main id="main-content" data-soft-navigation="{% block soft_navigation %}on{% endblock %}" data-navigation-user="{{ request.user.pk|default:'anonymous' }}">
+            {% if messages %}<div data-action-messages>
+                {% for message in messages %}<p data-action-message data-message-type="{{ message.tags }}" role="{% if message.level >= 30 %}alert{% else %}status{% endif %}">{{ message }}</p>{% endfor %}
+            </div>{% endif %}
             {% block content %}{% endblock %}
         </main>
         <footer class="site-footer">

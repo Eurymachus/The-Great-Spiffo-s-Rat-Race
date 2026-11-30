@@ -1417,6 +1417,15 @@ class RegistrationTests(TestCase):
         participant.refresh_from_db()
         self.assertEqual(participant.nationality.code, "")
 
+    def test_country_confirmation_uses_shared_action_message_once(self):
+        participant = Participant.objects.create_user(email="toast@example.com", nickname="Toast Racer")
+        self.client.force_login(participant)
+        url = reverse("registry:account_settings")
+        response = self.client.post(url, {"nationality": "GB"}, follow=True)
+        self.assertContains(response, 'data-action-message data-message-type="success"')
+        self.assertContains(response, "Your country / territory has been updated.", count=1)
+        self.assertNotContains(self.client.get(url), "Your country / territory has been updated.")
+
     def test_account_settings_hub_contains_security_privacy_and_closure_actions(self):
         self.client.post(reverse("registry:register"), self.registration_data())
         participant = Participant.objects.get()

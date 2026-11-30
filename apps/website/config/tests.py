@@ -61,6 +61,17 @@ class MaintenanceModeMiddlewareTests(DjangoTestCase):
 
 @override_settings(SITE_MAINTENANCE_MODE=True, ALLOWED_HOSTS=["dev.tgsrr.com"])
 class PublicHostMaintenanceAdminTests(DjangoTestCase):
+    def test_privacy_is_public_during_construction_but_other_routes_are_closed(self):
+        response = self.client.get("/", HTTP_HOST="dev.tgsrr.com")
+        self.assertContains(response, 'href="/privacy/"', status_code=503)
+        response = self.client.get("/privacy/", HTTP_HOST="dev.tgsrr.com")
+        self.assertContains(response, "Participant privacy notice")
+        self.assertContains(response, "Who is responsible for your information")
+        self.assertEqual(self.client.head("/privacy/", HTTP_HOST="dev.tgsrr.com").status_code, 200)
+        for path in ("/privacy/other/", "/account/submit/", "/register/", "/development/"):
+            self.assertEqual(self.client.get(path, HTTP_HOST="dev.tgsrr.com").status_code, 503)
+        self.assertEqual(self.client.post("/privacy/", HTTP_HOST="dev.tgsrr.com").status_code, 503)
+
     def test_admin_login_is_reachable_but_anonymous_admin_is_protected(self):
         response = self.client.get("/admin/", HTTP_HOST="dev.tgsrr.com")
         self.assertEqual(response.status_code, 302)
