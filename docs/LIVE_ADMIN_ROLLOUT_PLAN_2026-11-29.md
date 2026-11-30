@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging privacy and notification review, 30 November 2026
+
+OSWALD deployed `85441b567621beb7261f0365a872e7225d0f5e01` to staging using the
+isolated installer after a successful backup integrity check. Staging readiness
+returned HTTP 200 with one web tree and one worker tree. No migrations applied.
+Staging release and preview switches matched their pre-deployment values.
+Live remained on `4114051` with identical process IDs and switch values,
+including its existing Construction and RR2 admin previews.
+
+Anonymous staging home returned HTTP 503 and linked to the existing privacy
+notice. Privacy GET and HEAD returned HTTP 200. Signup, Workshop, RR1 and RR2
+entry routes returned HTTP 503. The versioned site CSS, menu and toast scripts
+returned HTTP 200. The configured header logo and favicon both returned
+HTTP 200 with `image/png`. Owner review is pending before any live deployment.
+
 ## Live Discord acceptance and YouTube configuration, 30 November 2026
 
 The owner confirmed that live Account Settings showed Discord Eurymachus

@@ -1,5 +1,6 @@
 # Website: Current Focus
-## Privacy and notification presentation, staging candidate (30 November 2026)
+
+## Privacy and notification presentation ready for staging review (30 November 2026)
 
 The construction footer now links to the existing privacy notice. Only GET and
 HEAD on the exact privacy URL bypass construction; public intake stays closed.
@@ -10,8 +11,10 @@ has a branded header, All/Unread controls, scrolling list and persistent footer.
 
 Eleven focused privacy, action-feedback and notification tests passed. JavaScript
 syntax checks passed. A synthetic browser preview confirmed desktop and 390px
-mobile layouts and the country-update toast. Staging deployment and acceptance
-are next; no live deployment is approved for this presentation change yet.
+mobile layouts and the country-update toast. Staging runs `85441b56` with
+readiness HTTP 200. Signed-out privacy GET and HEAD return HTTP 200, and the
+construction footer links to the notice. The notice's configured logo and
+favicon load as PNGs. Live remains on `4114051` pending owner review.
 The broader RegistrationTests run was stopped after it did not complete; its
 result is not counted as a pass. Local browser startup also exposed an existing
 outdated development database schema, so visual checks used an isolated fixture.
