@@ -12,8 +12,10 @@ unchanged. Nine construction/access tests and JavaScript syntax checks passed.
 OSWALD deployed `9d789399` to staging. Anonymous About GET and HEAD return
 HTTP 200 with the full dialog over construction. The homepage footer links to
 About and public intake stays closed. Normal-shell rendering passed in an
-isolated test. Browser review on staging is pending. Live and Google settings
-were unchanged.
+isolated test. Browser review confirmed appearance, opening and closing. Owner
+requested removing the duplicate bottom Close button; the shared template now
+retains only the header Close control. Staging update pending. Live and Google
+settings remain unchanged.
 
 ## YouTube connection release control (30 November 2026)
 
