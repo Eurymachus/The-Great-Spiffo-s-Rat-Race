@@ -1,5 +1,22 @@
 # Google production verification preparation
 
+## Live policy and Google wording aligned, 30 November 2026
+
+Owner approved live promotion of staging-tested `668389ec`. Live readiness and
+closed public gates passed; see the live rollout receipt. Google Data access
+justification was updated and the console confirmed changes saved. It now says
+the picker offers/caches public videos only, nonpublic discovery results are
+filtered, and participants can separately supply unlisted links voluntarily.
+Provider checks of supplied IDs do not add them to the picker cache. OAuth is
+justified by the authorised channel connection, not discovery of unlisted uploads.
+Scopes remain `openid` and `youtube.readonly`; video remains
+`https://youtu.be/UKT1K-61iFE`. No scope or credential changes were made.
+
+The Prepare for verification summary displays the saved explanation. Additional
+info has been filled with the same policy and closed-production/admin-preview
+context, but is not yet confirmed. Stopped before Confirm and final submission
+as the owner requested. No verification request has been submitted.
+
 ## Clarified scope, 30 November 2026
 
 The owner clarified that the API picker must offer/cache public videos only;
