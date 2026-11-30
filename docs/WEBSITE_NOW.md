@@ -6,8 +6,9 @@ Preload Derelict Rough and Oswald SemiBold with matching anonymous font requests
 The construction shell uses font-display block for these two faces, giving them
 a short browser-controlled loading window instead of immediately painting Impact.
 Body text stays readable; fallback remains available if font loading is slow or
-fails. No JavaScript visibility gate or release-control changes. Staging update
-pending; live unchanged.
+fails. Staging runs `3621cd32`. Both preloads and font-face URLs match, and
+the downloaded bytes match the repository fonts. HTTP serves both with the
+generic octet-stream type. Browser visual review is pending. Live unchanged.
 
 ## Shared About footer modal ready for staging review (30 November 2026)
 

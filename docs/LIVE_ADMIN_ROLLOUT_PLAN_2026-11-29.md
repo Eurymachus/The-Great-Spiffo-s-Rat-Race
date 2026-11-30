@@ -1,5 +1,21 @@
 # Admin-first live preflight and rollout plan
 
+## Staging construction font loading, 30 November 2026
+
+OSWALD deployed `3621cd32c26516f3e8812e019d6423198aabc95c` to staging after
+verifying all 5,161 entries in `backup-20261130T130839Z-aad303d7`. Nine
+focused tests passed. No migrations applied. Staging readiness returned HTTP
+200 with one web and one worker, and the pre-existing settings, provider
+records and connections matched the baseline. Live remained on `365d35a5`
+with identical process IDs and settings. Google configuration was untouched.
+
+Anonymous staging home remained HTTP 503 and rendered two crossorigin font
+preloads with matching font-face URLs and font-display block. Both URLs
+returned HTTP 200 and bytes matching the checked-in assets. Both responses
+were application/octet-stream. Derelict Rough has a TrueType signature in
+the source and served bytes despite its .otf filename. Browser visual review
+is pending.
+
 ## Staging About styling review, 30 November 2026
 
 OSWALD deployed `a53055889ae46f3ff80b9196c3c946122d9e8ce2` to staging after
