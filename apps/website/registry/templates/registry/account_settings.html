@@ -53,7 +53,9 @@
           </span>
           {% if provider.account %}
             <span class="streaming-account-actions">
-              {% if provider.account.status != "connected" and provider.configured %}
+              {% if provider.account.status != "connected" and not provider.connection_available %}
+                  <button type="button" class="streaming-connect-placeholder streaming-provider-action" disabled>Currently Unavailable</button>
+              {% elif provider.account.status != "connected" and provider.configured and provider.connection_available %}
                   <a class="streaming-channel-link streaming-provider-action" href="{{ provider.connect_url }}" data-connection-action="reconnect" data-connection-provider="{{ provider.provider }}" data-connection-label="{{ provider.label }}">Reconnect</a>
               {% else %}
                   <a class="streaming-channel-link streaming-provider-action" href="{{ provider.account.channel_url }}" target="_blank" rel="noopener">{% if provider.provider == "discord" %}View profile{% else %}View channel{% endif %}</a>
@@ -80,6 +82,8 @@
                 </form>
               {% endif %}
             </span>
+          {% elif not provider.connection_available %}
+              <button type="button" class="streaming-connect-placeholder streaming-provider-action" disabled>Currently Unavailable</button>
           {% elif provider.configured and provider.connect_url %}
               <a class="streaming-channel-link streaming-provider-action" href="{{ provider.connect_url }}" data-connection-action="connect" data-connection-provider="{{ provider.provider }}" data-connection-label="{{ provider.label }}">Connect</a>
           {% else %}

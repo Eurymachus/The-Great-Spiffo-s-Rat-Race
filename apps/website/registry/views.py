@@ -1600,6 +1600,7 @@ def account_settings(request):
             "provider": provider,
             "label": label,
             "account": accounts.get(provider),
+            "connection_available": provider != StreamingAccount.Provider.YOUTUBE or enabled("youtube_connect", request.user),
             "configured": (
                 provider == StreamingAccount.Provider.TWITCH
                 and twitch_is_configured()

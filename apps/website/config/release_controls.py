@@ -10,10 +10,12 @@ CONTROLS = {
     "workshop_submissions": "WORKSHOP_SUBMISSIONS_ENABLED",
     "rr1_submissions": "RR1_SUBMISSIONS_ENABLED",
     "rr2": "RR2_ENABLED",
+    "youtube_connect": "YOUTUBE_CONNECT_ENABLED",
 }
 PREVIEW_FIELDS = tuple(f"{control}_admin_preview" for control in ("construction", *CONTROLS))
 
 MESSAGES = {
+    "youtube_connect": "YouTube connection is currently unavailable.",
     "registration": "New account registration is currently closed. Existing accounts can still sign in.",
     "workshop_submissions": "New Workshop mod requests are currently closed. Published rulings remain available.",
     "rr1_submissions": "Rat Race 1.0 claims and updates are currently closed. Existing results remain available.",
@@ -27,6 +29,8 @@ RR2_MODELS = frozenset({
     "operations.rundatadangerzone",
 })
 ROUTE_CONTROLS = {
+    "registry:connect_youtube": "youtube_connect",
+    "registry:youtube_callback": "youtube_connect",
     "registry:register": "registration",
     "registry:validate_registration_field": "registration",
     "registry:workshop_mod_lookup": "workshop_submissions",

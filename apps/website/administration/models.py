@@ -93,6 +93,8 @@ class ReleaseConfiguration(models.Model):
     workshop_submissions_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
     rr1_submissions_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
     rr2_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers only to use this feature while public access is closed. Other permissions still apply; permitted actions can write real data.")
+    youtube_connect = models.BooleanField("YouTube connect", default=False, help_text="Allow new YouTube connections and reconnections after Google verification. Existing connections and disconnect remain available.")
+    youtube_connect_admin_preview = models.BooleanField("Allow admin preview", default=False, help_text="Allow signed-in active superusers to connect YouTube while public connections are unavailable.")
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

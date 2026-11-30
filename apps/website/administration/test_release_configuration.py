@@ -83,7 +83,7 @@ class ReleaseConfigurationTests(TestCase):
 
     def test_database_failure_closes_access(self):
         with patch("administration.models.ReleaseConfiguration.objects.filter", side_effect=OperationalError("offline")):
-            self.assertEqual(current_state(), dict(construction=True, registration=False, workshop_submissions=False, rr1_submissions=False, rr2=False))
+            self.assertEqual(current_state(), dict(construction=True, registration=False, workshop_submissions=False, rr1_submissions=False, rr2=False, youtube_connect=False))
 
     def test_independent_controls_gate_routes_without_restart(self):
         record = ReleaseConfiguration.objects.create(construction=False)

@@ -64,6 +64,7 @@ class AdminPreviewTests(TestCase):
         self.assertFalse(enabled("rr2"))
 
     def test_callback_reaches_validation_only_for_preview_superuser(self):
+        self.controls.youtube_connect_admin_preview = True
         self.controls.construction_admin_preview = True
         self.controls.save()
         self.client.force_login(self.owner)
