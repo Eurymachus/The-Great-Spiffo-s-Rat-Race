@@ -1,5 +1,23 @@
 # Admin-first live preflight and rollout plan
 
+## Live Steam branch discovery, 1 December 2026
+
+After owner review, OSWALD promoted `1528835c817931f1def8fbfdc11b6f661b58136d`
+from `668389ec` and applied only `operations.0005`. Readiness returned HTTP
+200 with one web and one worker. The authenticated admin branch form rendered
+the separate refresh and install actions. The source and reference job records,
+owner, provider records, connections and release settings matched the baseline.
+No live metadata refresh, Steam authentication or game update was requested.
+Construction remains on, and public intake, RR2 and YouTube connect returned
+HTTP 503. Publishing and both YouTube switches remain off. Staging build and
+process IDs matched the baseline.
+
+Rollback checkpoint `backup-20261201T013018Z-dfe74ab2` passed all 15 manifest
+checks. Its protected parent `G:\RatRace\backups\steam-branches-20261201T013014`
+contains the original task definitions and capture receipt. The first attempt
+restored the old build after a verification check ran before the migration.
+The corrected sequence applied the migration before rendering and passed.
+
 ## Staging Steam branch discovery, 1 December 2026
 
 OSWALD deployed `69a92746` to staging and applied `operations.0005`. The

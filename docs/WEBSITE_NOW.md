@@ -15,7 +15,9 @@ job 3 returned public (26486631), 42.19 (24929653), 42.21 (25485521), legacy41
 Installed public build 26486631, manifests and decompiled reference stayed
 unchanged. Browser review confirmed populated choices and separate actions.
 Final checkpoint `backup-20261201T001825Z-0b7ed878` passed 5,161 checks.
-Live remains unchanged by this work; staging is ready for owner review.
+After owner review, live also runs `1528835` with operations.0005 applied.
+The authenticated branch form rendered and readiness passed. Live Steam
+authentication and reference installation are still pending.
 
 ## Google verification submitted (30 November 2026)
 
