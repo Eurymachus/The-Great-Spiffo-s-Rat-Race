@@ -21,7 +21,8 @@
   </fieldset>
   <form method="post">
     {% csrf_token %}
-    <button type="submit" name="action" value="refresh_branches">Refresh branches from Steam</button>
+    <input type="hidden" name="action" value="refresh_branches">
+    <input type="submit" value="Refresh branches from Steam">
     <p class="help">Runs in the background. Does not install or update the game. Return here when the job finishes.</p>
   </form>
   <form method="post">
