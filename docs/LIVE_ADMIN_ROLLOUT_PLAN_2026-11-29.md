@@ -1,5 +1,31 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Steam branch discovery, 1 December 2026
+
+OSWALD deployed `69a92746` to staging and applied `operations.0005`. The
+final staging candidate `1528835c817931f1def8fbfdc11b6f661b58136d` adds the
+matching Django admin submit control. Staging reported HTTP 200 readiness
+with one web and one worker. Release switches, previews, providers and
+connections matched the baseline. Live remained on `668389ec` with the same
+process IDs and settings.
+
+The owner-attributed metadata-only action queued staging job 3. The worker
+reported five selectable Steam branches: public (26486631), 42.19 (24929653),
+42.21 (25485521), legacy41 (24928713) and pre-release (27032869). This response
+contained no protected branches. Staging's installed branch remained public
+at build 26486631. The game manifest fingerprints, installed and decompiled
+build IDs, and count of other reference jobs matched before and after. The
+final authenticated admin render showed the cached build choices and the
+installed branch. Failure retention and protected-branch handling passed in
+isolated tests.
+
+All 30 focused tests passed on the final candidate. Two run-registry layout
+failures reproduced on both the preceding application `668389ec` and the
+initial branch-discovery build. The first cooperative stop timed out and only
+the verified remaining staging process tree was stopped. Both staging
+checkpoints, `backup-20261201T001532Z-eedc75ed` and
+`backup-20261201T001825Z-0b7ed878`, passed all 5,161 manifest checks.
+
 ## Live clarified YouTube evidence policy, 30 November 2026
 
 After owner approval, OSWALD promoted
