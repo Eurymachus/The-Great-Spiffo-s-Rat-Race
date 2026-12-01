@@ -40,6 +40,7 @@ from .models import (
 )
 from .pzwiki_artwork import enqueue_pzwiki_artwork_sync
 from .queue import enqueue_reference_update
+from .steam_branches import branch_choices, installed_branch
 from .reference_paths import resolved_reference_paths
 from .job_output import PROGRESS, steam_console_progress
 from .run_moderation_reset import reset_run_moderation
@@ -174,6 +175,11 @@ class SteamGuardForm(forms.Form):
 
 
 class ReferenceUpdateForm(forms.Form):
+    def __init__(self, *args, source=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if source is not None:
+            self.fields["steam_branch"].choices = branch_choices(source)
+
     steam_branch = forms.ChoiceField(
         label="Branch", choices=ReferenceUpdateJob.Branch.choices,
         help_text="Installs the selected branch into the configured reference installation. Close Project Zomboid first.",
@@ -538,17 +544,29 @@ class ReferenceSourceAdmin(admin.ModelAdmin):
         if not request.user.is_superuser:
             return HttpResponseForbidden()
         source = get_object_or_404(ReferenceSource, pk=object_id)
+        if request.method == "POST" and request.POST.get("action") == "refresh_branches":
+            job, created = enqueue_reference_update(
+                source, operation=ReferenceUpdateJob.Operation.BRANCHES,
+                requested_by=request.user,
+            )
+            messages.success(request, "Steam branch refresh queued. No game installation was requested.")
+            return redirect("admin:operations_referenceupdatejob_change", job.pk)
         form = ReferenceUpdateForm(
             request.POST if request.method == "POST" else None,
             initial={"steam_branch": settings.STEAMCMD_BRANCH},
+            source=source,
         )
         if request.method == "POST" and form.is_valid():
-            job, created = enqueue_reference_update(
-                source,
-                trigger=ReferenceUpdateJob.Trigger.MANUAL,
-                requested_by=request.user,
-                steam_branch=form.cleaned_data["steam_branch"],
-            )
+            try:
+                job, created = enqueue_reference_update(
+                    source,
+                    trigger=ReferenceUpdateJob.Trigger.MANUAL,
+                    requested_by=request.user,
+                    steam_branch=form.cleaned_data["steam_branch"],
+                )
+            except ValueError as exc:
+                messages.error(request, str(exc))
+                return redirect(request.path)
             if created:
                 messages.success(
                     request,
@@ -566,6 +584,8 @@ class ReferenceSourceAdmin(admin.ModelAdmin):
             {
                 **self.admin_site.each_context(request),
                 "title": "Check Project Zomboid for updates",
+                "installed_branch": installed_branch(),
+                "protected_branches": [row for row in source.steam_branches if row["protected"]],
                 "form": form,
                 "source": source,
                 "opts": self.model._meta,

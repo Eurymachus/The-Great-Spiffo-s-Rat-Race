@@ -106,6 +106,9 @@ class ReferenceSource(models.Model):
     last_updated_at = models.DateTimeField(null=True, blank=True, editable=False)
     authenticated_at = models.DateTimeField(null=True, blank=True, editable=False)
     last_error = models.TextField(blank=True, editable=False)
+    steam_branches = models.JSONField(default=list, editable=False)
+    branches_refreshed_at = models.DateTimeField(null=True, blank=True, editable=False)
+    branches_error = models.TextField(blank=True, editable=False)
 
     class Meta:
         verbose_name = "Project Zomboid reference source"
@@ -123,18 +126,22 @@ class RunDataDangerZone(ReferenceSource):
 
 
 class ReferenceUpdateJob(models.Model):
+    def get_steam_branch_display(self):
+        return dict(self.Branch.choices).get(self.steam_branch, self.steam_branch)
+
     class Branch(models.TextChoices):
         PUBLIC = "public", "Stable"
         UNSTABLE = "unstable", "Unstable"
         PRE_RELEASE = "pre-release", "Pre-release"
 
     steam_branch = models.CharField(
-        max_length=16, choices=Branch.choices, default=Branch.PUBLIC, editable=False,
+        max_length=128, default=Branch.PUBLIC, editable=False,
     )
 
     class Operation(models.TextChoices):
         UPDATE = "update", "Steam update"
         DECOMPILE = "decompile", "Decompile"
+        BRANCHES = "branches", "Refresh Steam branches"
 
     class Status(models.TextChoices):
         QUEUED = "queued", "Queued"

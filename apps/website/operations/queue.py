@@ -21,9 +21,11 @@ def enqueue_reference_update(
     steam_branch=None,
 ):
     steam_branch = steam_branch or settings.STEAMCMD_BRANCH
-    if steam_branch not in ReferenceUpdateJob.Branch.values:
-        raise ValueError("Choose Stable, Unstable or Pre-release for the reference update.")
-    ReferenceSource.objects.select_for_update().get(pk=source.pk)
+    source = ReferenceSource.objects.select_for_update().get(pk=source.pk)
+    if operation == ReferenceUpdateJob.Operation.UPDATE:
+        from .steam_branches import SAFE_BRANCH, branch_choices
+        if not SAFE_BRANCH.fullmatch(steam_branch) or steam_branch not in dict(branch_choices(source)):
+            raise ValueError("Choose an available, unprotected Steam branch. Refresh the branch list if needed.")
     active = (
         ReferenceUpdateJob.objects.filter(
             source=source, operation=operation, status__in=ACTIVE_STATUSES

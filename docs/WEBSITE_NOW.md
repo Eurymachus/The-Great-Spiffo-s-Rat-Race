@@ -1,5 +1,15 @@
 # Website: Current Focus
 
+## Steam branch discovery (1 December 2026)
+
+Implemented an explicit worker-backed Steam branch refresh, build IDs,
+installed-branch display, protected-branch labels and retained last-successful
+metadata. Installation remains a separate POST action. Migration operations.0005
+adds metadata fields and supports discovered branch names. The broader 63-test
+operations run found two unrelated run-registry layout assertion failures;
+Steam branch tests passed. Staging deployment and real Steam lookup validation
+are pending. Live remains unchanged by this work.
+
 ## Google verification submitted (30 November 2026)
 
 Owner approved submitting the corrected Google package with the existing demo.

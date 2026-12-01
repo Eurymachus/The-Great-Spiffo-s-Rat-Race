@@ -8,7 +8,7 @@ class Command(BaseCommand):
     help = "Queue a Project Zomboid reference update for the background worker."
 
     def add_arguments(self, parser):
-        parser.add_argument("--branch", choices=ReferenceUpdateJob.Branch.values)
+        parser.add_argument("--branch", help="An available, unprotected Steam branch name.")
         parser.add_argument(
             "--trigger",
             choices=[choice.value for choice in ReferenceUpdateJob.Trigger],

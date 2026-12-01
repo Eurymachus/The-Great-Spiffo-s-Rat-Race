@@ -138,6 +138,9 @@ class Command(BaseCommand):
                     self.stdout.write(f"Processing reference update #{job.pk}.")
                     if job.operation == ReferenceUpdateJob.Operation.DECOMPILE:
                         run_decompilation(job)
+                    elif job.operation == ReferenceUpdateJob.Operation.BRANCHES:
+                        from operations.steam_branches import refresh_branches
+                        refresh_branches(job)
                     else:
                         run_reference_update(job)
                     job.refresh_from_db()

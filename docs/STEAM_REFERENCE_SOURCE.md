@@ -61,6 +61,18 @@ enter a Steam Guard code if requested.
 
 ## Update queue
 
+The update form offers **Refresh branches from Steam** separately from
+**Install / update selected branch**. Refresh queues a worker metadata lookup
+using SteamCMD app_info_print for 108600; it never calls app_update. The last
+successful branch list and refresh time are retained when Steam is unavailable.
+Choices show Steam branch names and build IDs; password-protected branches are
+listed but cannot be selected. Before the first successful refresh, the three
+configured fallback choices are explicitly labelled as not refreshed.
+The installed branch is read from the latest installation manifest, preferring
+MountedConfig over UserConfig. Viewing or selecting a branch never queues an
+installation. Newly discovered unprotected branches are validated again when
+the update is queued. This does not add beta-password entry support.
+
 Press **Check for updates** on the reference source to create a manual job. The
 request returns immediately and the job records who requested it, when it was
 queued, when work began and how it finished. A queued or running job is reused

@@ -7,17 +7,28 @@
     <h2>{{ source.name }}</h2>
     <div class="form-row">
       <p>
-        This queues a build check. A separate background worker will run SteamCMD
-        and record whether every stage completed successfully.
+        Refresh the Steam branch list to see available builds. Selecting a branch
+        does not install it. Install or update only when you are ready.
       </p>
       <p><strong>Current build:</strong> {{ source.installed_build_id|default:"Not recorded" }}</p>
+      <p><strong>Installed branch:</strong> {{ installed_branch|default:"Not recorded" }}</p>
+      <p><strong>Branch list refreshed:</strong> {{ source.branches_refreshed_at|default:"Not yet refreshed. Showing configured fallback choices." }}</p>
+      {% if source.branches_error %}<p class="errornote">{{ source.branches_error }} Last successful choices are retained.</p>{% endif %}
+      {% if protected_branches %}<p><strong>Password-protected (not selectable):</strong>
+        {% for branch in protected_branches %}{{ branch.name }}{% if branch.build_id %} (build {{ branch.build_id }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}
+      </p>{% endif %}
     </div>
   </fieldset>
   <form method="post">
     {% csrf_token %}
+    <button type="submit" name="action" value="refresh_branches">Refresh branches from Steam</button>
+    <p class="help">Runs in the background. Does not install or update the game. Return here when the job finishes.</p>
+  </form>
+  <form method="post">
+    {% csrf_token %}
     {{ form.as_p }}
     <div class="submit-row">
-      <input type="submit" value="Queue update check" class="default">
+      <input type="submit" value="Install / update selected branch" class="default">
       <a href="{% url 'admin:operations_referencesource_change' source.pk %}" class="closelink">Cancel</a>
     </div>
   </form>
