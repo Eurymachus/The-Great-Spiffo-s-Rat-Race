@@ -7,8 +7,15 @@ installed-branch display, protected-branch labels and retained last-successful
 metadata. Installation remains a separate POST action. Migration operations.0005
 adds metadata fields and supports discovered branch names. The broader 63-test
 operations run found two unrelated run-registry layout assertion failures;
-Steam branch tests passed. Staging deployment and real Steam lookup validation
-are pending. Live remains unchanged by this work.
+Steam branch tests passed; both layout failures reproduced on the previous build.
+All 30 focused tests passed locally and on OSWALD. Staging runs `1528835` with
+the styled refresh control, readiness HTTP 200 and one web/worker. Real worker
+job 3 returned public (26486631), 42.19 (24929653), 42.21 (25485521), legacy41
+(24928713) and pre-release (27032869), with no protected branches returned.
+Installed public build 26486631, manifests and decompiled reference stayed
+unchanged. Browser review confirmed populated choices and separate actions.
+Final checkpoint `backup-20261201T001825Z-0b7ed878` passed 5,161 checks.
+Live remains unchanged by this work; staging is ready for owner review.
 
 ## Google verification submitted (30 November 2026)
 
