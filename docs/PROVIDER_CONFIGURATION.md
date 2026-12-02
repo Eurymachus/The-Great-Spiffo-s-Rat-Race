@@ -9,6 +9,15 @@ keys remain host-managed.
 SteamCMD interactive login and its existing connection flow remain unchanged.
 Microsoft Graph sender/reply-to addresses remain host settings.
 
+## Live Steam Workshop check, 2 December 2026
+
+OSWALD found no saved Steam Web API provider record. The effective environment
+value failed the local key format check, so it was not sent to Steam. The
+deployed application's keyless metadata lookup succeeded for Project Zomboid
+Workshop item `3554864233`. Name search still needs a valid live Web API key
+saved in Provider configurations and a successful keyed lookup. SteamCMD
+authentication and the installed game reference are separate from this key.
+
 Use `https://tgsrr.com` as the canonical live origin for OAuth callbacks and
 start browser authorization on that same hostname. The live session cookie is
 host-only, so a session established on `www.tgsrr.com` cannot follow a callback
