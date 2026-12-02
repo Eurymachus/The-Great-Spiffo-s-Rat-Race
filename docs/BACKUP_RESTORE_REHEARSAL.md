@@ -1,5 +1,45 @@
 # Live backup and isolated restore rehearsal
 
+## Recurring live package restored in isolation, 2 December 2026
+
+OSWALD restored `backup-20261202T042005Z-3d9af073`, the first regular 04:20 GMT
+capture on live release `1528835`. Capture completed at 04:20:30, retention
+preview passed at 05:20:01, and the hourly check at 12:35:03 verified the same
+5,160 entries. All three Task Scheduler results were 0. The package passed
+another full manifest check immediately before restore.
+
+The new protected target was `G:\RatRace_LiveRestore_20261202T125423`, with
+PostgreSQL bound to `127.0.0.1:55446`. The archive restored in a single
+transaction. All 5,155 media files matched their hashes, and the empty
+private-avatar tree matched its manifest. A fresh SCRAM application login had
+CRUD and sequence access to the application schema, no schema creation or
+cluster administration, and no access to the three inactive schemas. An
+incorrect password was rejected. The archive's original roles and grants
+were not restored.
+
+Matching release code found 34 applied migrations and none pending. Six
+encrypted provider records and four streaming tokens decrypted offline.
+The restored Steam source recorded installed and decompiled build
+`26486631`, with approved catalogue 42.22 review 1. The offline YouTube
+sanitizer was exercised with zero connections, cached entries or revocation
+jobs before and after. A non-empty sanitizer case remains covered by the
+separate staging rehearsal below.
+
+In-process requests returned HTTP 200 for home, About, Privacy and liveness.
+Signup returned the construction HTTP 503. The actual idle worker command
+produced readiness HTTP 503, then 200 for the matching release, then 503
+after cooperative stop. It ran with external network and tool launches
+blocked, email pointed at a dummy backend, and publishing off. No web listener
+was started. The isolated cluster and its listener were stopped and verified
+absent. Live and staging stayed ready on their original builds with identical
+process IDs. The protected target retains `receipt.json` and `rehearsal.py`.
+
+This rehearsal verifies local restore and idle readiness. It does not validate
+provider grants, execute queued jobs, reconstruct the game/decompile or cached
+Steam session, prove recovery after host loss, or establish a recovery-time
+commitment. Reconcile current deletion and revocation work before reopening
+any recovered service.
+
 ## Live scheduled maintenance, 2 December 2026
 
 OSWALD uses the protected `G:\RatRace\backup-operations\live-v1` bundle.
@@ -36,8 +76,8 @@ keys, live media including catalogue artwork, and private avatars. Steam
 reference and catalogue records are in PostgreSQL. The installed game, Java
 decompile tree and cached Steam session are outside the package. Recovery
 requires reauthentication and reconstruction of the matching reference if
-those files are lost. The packages are on the same host, and an isolated
-restore of a recurring live package is pending. Follow the recovery gate
+those files are lost. The packages are on the same host. The first recurring
+package passed the isolated rehearsal above. Follow the recovery gate
 below before any restored application can access providers.
 
 ## Executed isolated YouTube recovery rehearsal, 29 November 2026
