@@ -1,5 +1,30 @@
 # Admin-first live preflight and rollout plan
 
+## Live stock headers and Rules release control, 2 December 2026
+
+OSWALD promoted reviewed staging application
+`24dfd19dba45b6d778d4d291f42bea8859c4e5f4` (staging receipt `311a3ed`)
+from live `1528835`. All 141 focused regression tests passed. Only
+`administration.0006_releaseconfiguration_rules` and
+`pages.0002_rules_release` applied. The coordinated live checkpoint
+`backup-20261202T143619Z-f43d6efa` passed verification of 5,160 entries.
+
+Live HTTP readiness returned 200 with one web and one worker. The release
+admin rendered Rules immediately after Workshop submissions. Both new Rules
+switches are off. Existing controls, previews, provider and connection
+records, superusers and Workshop records matched the baseline. Construction
+returned 200 at the anonymous homepage and 503 on all nine sampled gated
+routes. The existing construction preview verified 404 and closed 403
+headers, dashboard, profile, settings, Mods and both Rat Race 1.0 ranking
+headers. Closed Rules, Exploits and Rat Race 2.0 content was covered by
+staging and regression tests. The live stylesheet returned 200. Staging
+kept its build and process IDs.
+
+The initial cutover attempt returned to the previous build before backup
+or migration after shutdown encountered an unrelated Windows process.
+The retry restricted termination to verified Rat Race processes and
+completed successfully.
+
 ## Staging error page headers, 2 December 2026
 
 Staging runs `24dfd19dba45b6d778d4d291f42bea8859c4e5f4`. The missing

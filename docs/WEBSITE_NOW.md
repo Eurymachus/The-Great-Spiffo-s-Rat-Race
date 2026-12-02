@@ -1,5 +1,16 @@
 # Website: Current Focus
 
+## Stock page headers and Rules release control live (2 December 2026)
+
+Live and staging both run the reviewed application `24dfd19`. The shared
+headers cover the dashboard, profile, settings, Mods, both editions'
+rankings, Rules and Exploits, and the missing and closed pages. Rules and
+Exploits have an independent release control immediately after Workshop
+submissions. Both new live Rules switches are off. Construction remains on
+and existing public gates and previews were preserved. Live readiness
+passed with one web and one worker after the two Rules migrations. Verified
+rollback checkpoint: `backup-20261202T143619Z-f43d6efa`.
+
 ## Live Steam reference and scheduled backups (2 December 2026)
 
 Live source 1 is authenticated. The installed public Steam build and recorded
