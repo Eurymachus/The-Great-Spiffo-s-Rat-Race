@@ -1,5 +1,22 @@
 # Admin-first live preflight and rollout plan
 
+## Staging stock-page headers, 2 December 2026
+
+OSWALD deployed `7ec3ca4f04e3eafaa0f8958ae45188a76c142339` to staging.
+Authenticated renders of Dashboard, participant profile, Account settings,
+Mods and the Rat Race 1.0 Leaderboard each returned HTTP 200 with the shared
+header and breadcrumbs. The versioned stylesheet returned HTTP 200. Chrome
+fixtures at 1440 px and 390 px verified matching heading typography, header
+containment and stacked mobile actions. These browser checks used synthetic
+data. Owner visual review of the deployed pages is pending.
+
+All 36 targeted tests passed. The broader release-control run exposed an
+outdated health expectation for the YouTube flag, reproduced on the previous
+build. No migrations applied. Staging readiness returned HTTP 200 with one
+web and one worker. Existing settings, providers and connections matched the
+baseline. Live build, process IDs and settings were unchanged. Checkpoint
+`backup-20261202T133751Z-8f19fbe9` passed all 5,161 manifest checks.
+
 ## Live Steam branch discovery, 1 December 2026
 
 After owner review, OSWALD promoted `1528835c817931f1def8fbfdc11b6f661b58136d`
