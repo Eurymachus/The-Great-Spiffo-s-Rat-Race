@@ -1,5 +1,45 @@
 # Live backup and isolated restore rehearsal
 
+## Live scheduled maintenance, 2 December 2026
+
+OSWALD uses the protected `G:\RatRace\backup-operations\live-v1` bundle.
+Install from that bundle in Windows PowerShell with
+`Install-RatRaceLiveBackup.ps1`. It registers these Task Scheduler tasks as
+SYSTEM with highest privileges and ignores overlapping instances. The runner
+also shares one mutex across capture, check and preview.
+
+| Task | Europe/London schedule | Purpose |
+| --- | --- | --- |
+| RatRaceLiveBackup | Daily at 04:20 | Stop the two verified live application trees, capture and verify the package, then resume live and check readiness |
+| RatRaceLiveBackupCheck | Hourly at :35 | Verify the newest complete package against its manifest and enforce a 30-hour freshness limit |
+| RatRaceLiveRetentionPreview | Daily at 05:20 | Count eligible recurring backup packages and closed live routine logs, with deletion disabled |
+
+The installer can add one-time Task Scheduler triggers for initial acceptance.
+Receipts live in `G:\RatRace\backup-operations`; Application events 4100 and
+4101 use source `RatRaceLiveMaintenance`. Coordinate operator deployments
+outside the capture window. A capture uses the live web and worker task
+definitions to resolve the current release and protected environment, and
+requires an idle application database after stopping the writers.
+
+Task Scheduler triggered the first capture at 01:28:45 GMT and recorded
+result 0. The 01:29:40 receipt and event 4100 confirmed capture and restored
+live readiness. Package `backup-20261202T012904Z-0e7c07d1` passed 5,160 manifest
+checks. The PostgreSQL archive table of contents included provider records and
+the Steam source, catalogue review, artwork job and catalogue entries. The
+separate scheduled check started at 01:31:45 and confirmed the same manifest
+at 01:31:47. The preview started at 01:32:45 and reported zero eligible
+packages or logs at 01:32:46. Both returned 0 and logged event 4100. These
+were time-triggered acceptance runs. The recurring triggers remain enabled.
+
+Packages cover PostgreSQL, protected configuration and provider encryption
+keys, live media including catalogue artwork, and private avatars. Steam
+reference and catalogue records are in PostgreSQL. The installed game, Java
+decompile tree and cached Steam session are outside the package. Recovery
+requires reauthentication and reconstruction of the matching reference if
+those files are lost. The packages are on the same host, and an isolated
+restore of a recurring live package is pending. Follow the recovery gate
+below before any restored application can access providers.
+
 ## Executed isolated YouTube recovery rehearsal, 29 November 2026
 
 Passed for the active application schema using current recovery code. Source

@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Live Steam reference and scheduled backups (2 December 2026)
+
+Live source 1 is authenticated. The installed public Steam build and recorded
+decompile both identify `26486631`. Catalogue 42.22 review 1 was approved at
+01:59 GMT on 1 December and artwork job 1 completed. The owner accepted the
+remaining 205 expected artwork omissions. These results supersede the earlier
+live Steam preflight. The Steam Workshop Web API key is a separate setup item.
+
+Live daily backup capture, hourly integrity verification and daily retention
+preview are scheduled on OSWALD. The first scheduled capture verified 5,160
+entries in `backup-20261202T012904Z-0e7c07d1` and restored live readiness.
+The separate scheduled integrity check and report-only preview both passed.
+See the [maintenance and recovery record](BACKUP_RESTORE_REHEARSAL.md).
+
 ## Steam branch discovery (1 December 2026)
 
 Implemented an explicit worker-backed Steam branch refresh, build IDs,
