@@ -357,9 +357,10 @@ def import_presentation(package_path):
         fields = dict(item["fields"])
         # Older packages predate the editorial release field. Reimporting one
         # must not silently reopen the known RR 2 pages after migration.
-        fields.setdefault("required_release", "rr2" if item["key"] in {
-            "challenge-rules", "current-leaderboard", "hall-of-fame", "exploits",
-        } else "")
+        if (item["key"], fields.get("public_path")) in {("challenge-rules", "rules"), ("exploits", "exploits")}:
+            fields["required_release"] = "rules"
+        else:
+            fields.setdefault("required_release", "rr2" if item["key"] in {"current-leaderboard", "hall-of-fame"} else "")
         page = _validated(Page(**fields))
         pages[item["key"]] = page
         for section_item in item["sections"]:

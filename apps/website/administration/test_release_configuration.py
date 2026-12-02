@@ -37,7 +37,7 @@ class ReleaseConfigurationTests(TestCase):
         self.assertEqual(self.client.post(self.url, {"construction": "on"}).status_code, 302)
         self.assertTrue(ReleaseConfiguration.objects.get().construction)
         self.assertEqual(self.client.get(self.change, HTTP_HOST="dev.example.test").status_code, 200)
-        self.assertEqual(self.client.get("/", HTTP_HOST="dev.example.test").status_code, 503)
+        self.assertContains(self.client.get("/", HTTP_HOST="dev.example.test"), "preparing the starting line")
         self.assertEqual(self.client.post(self.change, {"registration": "on"}).status_code, 302)
         self.assertTrue(enabled("registration"))
         self.assertFalse(enabled("rr2"))
@@ -83,7 +83,7 @@ class ReleaseConfigurationTests(TestCase):
 
     def test_database_failure_closes_access(self):
         with patch("administration.models.ReleaseConfiguration.objects.filter", side_effect=OperationalError("offline")):
-            self.assertEqual(current_state(), dict(construction=True, registration=False, workshop_submissions=False, rr1_submissions=False, rr2=False, youtube_connect=False))
+            self.assertEqual(current_state(), dict(construction=True, registration=False, workshop_submissions=False, rules=False, rr1_submissions=False, rr2=False, youtube_connect=False))
 
     def test_independent_controls_gate_routes_without_restart(self):
         record = ReleaseConfiguration.objects.create(construction=False)

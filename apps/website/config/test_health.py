@@ -13,7 +13,7 @@ class HealthEndpointTests(TestCase):
         with override_settings(
             RELEASE_ID="release-123", REGISTRATION_ENABLED=True,
             WORKSHOP_SUBMISSIONS_ENABLED=True, RR1_SUBMISSIONS_ENABLED=False,
-            RR2_ENABLED=False,
+            RR2_ENABLED=False, RULES_ENABLED=False, YOUTUBE_CONNECT_ENABLED=False,
         ):
             response = self.client.get(reverse("health-live"))
 
@@ -21,7 +21,8 @@ class HealthEndpointTests(TestCase):
         self.assertEqual(response.json(), {
             "status": "alive", "release": "release-123",
             "features": {"registration": True, "workshop_submissions": True,
-                         "rr1_submissions": False, "rr2": False},
+                         "rr1_submissions": False, "rr2": False,
+                         "rules": False, "youtube_connect": False},
         })
 
     def test_readiness_checks_database_cache_storage_and_worker(self):

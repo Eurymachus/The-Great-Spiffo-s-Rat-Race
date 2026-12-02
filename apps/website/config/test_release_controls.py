@@ -38,7 +38,8 @@ class ReleaseConfigurationTests(SimpleTestCase):
 
 @override_settings(
     REGISTRATION_ENABLED=False, WORKSHOP_SUBMISSIONS_ENABLED=False,
-    RR1_SUBMISSIONS_ENABLED=False, RR2_ENABLED=False,
+    RR1_SUBMISSIONS_ENABLED=False, RR2_ENABLED=False, RULES_ENABLED=False,
+    YOUTUBE_CONNECT_ENABLED=False,
     SITE_MAINTENANCE_MODE=False,
 )
 class ReleaseBoundaryTests(TestCase):
@@ -225,7 +226,7 @@ class ReleaseBoundaryTests(TestCase):
     def test_health_reports_effective_controls(self):
         self.assertEqual(self.client.get("/health/live/").json()["features"], {
             "registration": False, "workshop_submissions": False,
-            "rr1_submissions": False, "rr2": False,
+            "rr1_submissions": False, "rr2": False, "rules": False, "youtube_connect": False,
         })
 
     def test_closed_links_and_forms_are_not_advertised(self):

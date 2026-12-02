@@ -8,6 +8,7 @@ from django.urls import Resolver404, resolve
 CONTROLS = {
     "registration": "REGISTRATION_ENABLED",
     "workshop_submissions": "WORKSHOP_SUBMISSIONS_ENABLED",
+    "rules": "RULES_ENABLED",
     "rr1_submissions": "RR1_SUBMISSIONS_ENABLED",
     "rr2": "RR2_ENABLED",
     "youtube_connect": "YOUTUBE_CONNECT_ENABLED",
@@ -18,6 +19,7 @@ MESSAGES = {
     "youtube_connect": "YouTube connection is currently unavailable.",
     "registration": "New account registration is currently closed. Existing accounts can still sign in.",
     "workshop_submissions": "New Workshop mod requests are currently closed. Published rulings remain available.",
+    "rules": "Rules and Exploits are currently unavailable.",
     "rr1_submissions": "Rat Race 1.0 claims and updates are currently closed. Existing results remain available.",
     "rr2": "Rat Race 2.0 is in development and is not open yet.",
 }
@@ -41,7 +43,7 @@ ROUTE_CONTROLS = {
     "registry:deactivate_run": "rr2",
     "registry:public_run_detail": "rr2",
     "registry:leaderboard": "rr2",
-    "registry:exploits": "rr2",
+    "registry:exploits": "rules",
 }
 
 
@@ -99,6 +101,8 @@ def model_available(label, user=None):
 
 
 def route_control(match, method="GET"):
+    if match.view_name == "registry:page" and match.kwargs.get("page_path", "").strip("/") == "rules":
+        return "rules"
     if match.view_name == "registry:mods" and method not in {"GET", "HEAD", "OPTIONS"}:
         return "workshop_submissions"
     if match.namespace == "admin":
@@ -122,10 +126,12 @@ def destination_available(destination, user=None):
     control = route_control(match)
     if control:
         return enabled(control, user)
-    if not enabled("rr2", user) and (
-        match.view_name == "registry:page" or match.func.__name__ == "media_page"
-    ):
+    if match.view_name == "registry:page" or match.func.__name__ == "media_page":
+        controls = release_state(user)
+        closed = [name for name in ("rr2", "rules") if not controls[name]]
+        if not closed:
+            return True
         from pages.models import Page
 
-        return not Page.objects.filter(public_path=parts.path.strip("/"), required_release="rr2").exists()
+        return not Page.objects.filter(public_path=parts.path.strip("/"), required_release__in=closed).exists()
     return True

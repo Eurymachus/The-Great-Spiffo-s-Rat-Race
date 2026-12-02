@@ -112,7 +112,7 @@ class Page(models.Model):
     )
     required_release = models.CharField(
         max_length=16, blank=True, default="",
-        choices=(("", "Always available"), ("rr2", "Rat Race 2.0")),
+        choices=(("", "Always available"), ("rr2", "Rat Race 2.0"), ("rules", "Rules")),
         help_text="Keep this page and its navigation hidden until the selected release is enabled.",
     )
     updated_at = models.DateTimeField(auto_now=True)
