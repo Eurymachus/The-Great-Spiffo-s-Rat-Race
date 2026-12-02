@@ -1,5 +1,22 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods actions and required artwork, 2 December 2026
+
+OSWALD deployed `546471905ec714deda29e76cc3d741efb95d43e7` to staging. Submit
+for review, More Info and Search use the dashboard action style with their
+existing button types and handlers. At 1440 px and 390 px, Chrome fixtures
+measured 44 px height, matching padding, font and radius. Header alignment
+and mobile containment passed. Authenticated renders confirmed the deployed
+markup and the versioned stylesheet returned HTTP 200.
+
+The existing required Workshop record `3554864233` had a blank preview.
+OSWALD saved only Steam's preview URL. It returned HTTP 200 as a valid 256 ×
+256 PNG, and the authenticated pinned card rendered the expected image.
+Staging readiness passed with one web and one worker. No migrations applied.
+The cooperative drain timed out, and only the verified residual staging tree
+was stopped. Checkpoint `backup-20261202T135735Z-e4b71324` passed 5,161 checks.
+Release controls and previews were preserved. Live remained unchanged.
+
 ## Staging Mods page width, 2 December 2026
 
 OSWALD deployed `a39da348d0b968d840e6d1a525ed0a6bf16d31d7` to staging.
