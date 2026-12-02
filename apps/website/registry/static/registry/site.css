@@ -4281,6 +4281,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .mods-page > .stock-page-header,
 .exploits-page > .stock-page-header,
 .stock-rules-page > .stock-page-header,
+#main-content > .stock-page-header,
 .managed-ranking-table > .stock-page-header {
     border: 1px solid var(--theme-border);
     border-radius: var(--theme-radius);

@@ -25,6 +25,7 @@ class MissingPageTests(TestCase):
                 response = self.client.get(path, follow=True)
                 self.assertTemplateUsed(response, "404.html")
                 self.assertTemplateUsed(response, "registry/base.html")
+                self.assertTemplateUsed(response, "registry/includes/stock_page_header.html")
                 self.assertContains(response, "Page not found", status_code=404)
                 self.assertContains(response, "Return to home", status_code=404)
                 self.assertEqual(response["Cache-Control"], "no-store")
@@ -34,6 +35,17 @@ class MissingPageTests(TestCase):
         response = self.client.get("/participants/")
         self.assertEqual(response.status_code, 503)
         self.assertTemplateUsed(response, "maintenance.html")
+
+    @override_settings(RULES_ENABLED=False)
+    def test_closed_rules_uses_stock_header_with_release_message(self):
+        response = self.client.get("/rules/")
+        self.assertTemplateUsed(response, "release_closed.html")
+        self.assertTemplateUsed(response, "registry/includes/stock_page_header.html")
+        self.assertContains(response, "Page unavailable", status_code=403)
+        self.assertContains(response, "Not open yet", status_code=403)
+        self.assertContains(response, "Rules and Exploits are currently unavailable.", status_code=403)
+        self.assertContains(response, "Return to home", status_code=403)
+        self.assertEqual(response["Cache-Control"], "no-store")
 
 
 @override_settings(DEBUG=False)

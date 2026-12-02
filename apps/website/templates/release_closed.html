@@ -1,9 +1,5 @@
 {% extends "registry/base.html" %}
 {% block title_suffix %} | Not open{% endblock %}
 {% block content %}
-<section class="card">
-  <h2>Not open yet</h2>
-  <p>{{ release_message }}</p>
-  <a href="{% url 'registry:home' %}">Return to home</a>
-</section>
+{% include "registry/includes/error_page_header.html" with kicker="Page unavailable" heading="Not open yet" breadcrumb_title="Not open yet" description=release_message %}
 {% endblock %}
