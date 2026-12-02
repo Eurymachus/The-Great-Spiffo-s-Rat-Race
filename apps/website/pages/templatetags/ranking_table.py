@@ -69,6 +69,8 @@ def managed_ranking_table(context, block):
         "config": config,
         "entries": entries,
         "use_stock_header": page is not None and (page.slug, config["source"]) in {
+            ("current-leaderboard", "verified_runs"),
+            ("hall-of-fame", "verified_runs"),
             ("legacy-leaderboard", "legacy_leaderboard"),
             ("legacy-hall-of-fame", "legacy_hall_of_fame"),
         },

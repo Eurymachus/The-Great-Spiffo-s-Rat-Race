@@ -2,7 +2,7 @@
 <section class="managed-ranking-table" data-leaderboard-page>
   {% if config.show_heading or config.introduction or config.show_weighting or show_legacy_update_invitation %}
   {% if use_stock_header %}
-  {% include "registry/includes/legacy_ranking_header.html" with kicker=config.eyebrow heading=stock_header_heading breadcrumb_title=stock_header_breadcrumb %}
+  {% include "registry/includes/stock_ranking_header.html" with kicker=config.eyebrow heading=stock_header_heading breadcrumb_title=stock_header_breadcrumb %}
   {% else %}
   <header class="managed-ranking-header leaderboard-hero">
     {% if config.eyebrow %}<p class="account-dashboard-kicker">{{ config.eyebrow }}</p>{% endif %}
