@@ -6,7 +6,8 @@ Live source 1 is authenticated. The installed public Steam build and recorded
 decompile both identify `26486631`. Catalogue 42.22 review 1 was approved at
 01:59 GMT on 1 December and artwork job 1 completed. The owner accepted the
 remaining 205 expected artwork omissions. These results supersede the earlier
-live Steam preflight. The Steam Workshop Web API key is a separate setup item.
+live Steam preflight. The owner saved the separate Steam Workshop Web API key.
+Live name search and exact-ID lookup both found the official challenge mod.
 
 Live daily backup capture, hourly integrity verification and daily retention
 preview are scheduled on OSWALD. The first scheduled capture verified 5,160

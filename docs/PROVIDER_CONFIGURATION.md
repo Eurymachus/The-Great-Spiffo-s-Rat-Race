@@ -11,12 +11,13 @@ Microsoft Graph sender/reply-to addresses remain host settings.
 
 ## Live Steam Workshop check, 2 December 2026
 
-OSWALD found no saved Steam Web API provider record. The effective environment
-value failed the local key format check, so it was not sent to Steam. The
-deployed application's keyless metadata lookup succeeded for Project Zomboid
-Workshop item `3554864233`. Name search still needs a valid live Web API key
-saved in Provider configurations and a successful keyed lookup. SteamCMD
+The owner saved encrypted Steam Web API record 7. OSWALD verified that the
+effective key decrypted, passed its format check, and worked through the
+deployed Workshop name search. The search returned three Project Zomboid
+items, headed by The Great Spiffo's Rat Race - Official Challenge Mode
+(`3554864233`). The keyless exact-ID lookup also found that item. SteamCMD
 authentication and the installed game reference are separate from this key.
+No release controls or staging settings changed.
 
 Use `https://tgsrr.com` as the canonical live origin for OAuth callbacks and
 start browser authorization on that same hostname. The live session cookie is
