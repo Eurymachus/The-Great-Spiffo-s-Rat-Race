@@ -1,5 +1,26 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Rules and Exploits layout, 2 December 2026
+
+OSWALD deployed `c6b17aabe59258c91a65a4953dcfa4f51c4a204f` to staging.
+Both pages use the stock header and full-width tab panel. The managed Rules
+intro retains its stored text. The Exploits route continues to use published
+rulings. Four focused tests passed, and Chrome fixtures at 1440 px and 390 px
+confirmed matching gutters, no overflow and functioning tab switching.
+Authenticated staging renders and the stylesheet returned HTTP 200.
+
+Both managed records are published and have visible navigation entries in
+live and staging. Rules uses its managed page's RR2 requirement. Exploits uses
+the RR2 route gate. Neither has a dedicated release switch. Anonymous requests
+returned construction HTTP 503 on both environments. The live superuser with
+Construction preview received Rules 404 and Exploits 403 because RR2 preview
+was off. Staging's existing RR2 preview returned 200 for both. No gate changed.
+
+Staging readiness passed with one web and one worker. No migrations applied.
+After a cooperative shutdown timeout, only verified residual staging processes
+were stopped. Backup `backup-20261202T140624Z-f0b67a1a` passed 5,161 checks.
+Live build, processes and settings were unchanged.
+
 ## Staging Mods actions and required artwork, 2 December 2026
 
 OSWALD deployed `546471905ec714deda29e76cc3d741efb95d43e7` to staging. Submit
