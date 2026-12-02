@@ -1,5 +1,21 @@
 # Admin-first live preflight and rollout plan
 
+## Live admin navigation and group headings, 2 December 2026
+
+OSWALD promoted staging-reviewed `14442b3910de3dd8b8bb216c9724468c6630a802`
+from live `24dfd19`. The canonical branch matched staging receipt
+`7036c3d`. All 16 focused tests and the JavaScript syntax check passed.
+No migrations were pending. Coordinated rollback checkpoint
+`backup-20261202T224722Z-d1d9f2b0` passed all 5,160 manifest checks.
+
+Live returned readiness 200 with one web and one worker. The authenticated
+admin rendered the revised section order, group headings and active links in
+both menus. The versioned stylesheet returned 200. Permission-filtered
+groups were covered by the focused tests. Anonymous Mods still returned
+construction 503. Live flags, previews, provider and connection records,
+owner and Workshop records matched baseline. Staging stayed healthy on
+`14442b3` with its original process IDs.
+
 ## Staging admin menu group headings, 2 December 2026
 
 Staging runs `14442b3910de3dd8b8bb216c9724468c6630a802`. Game data's

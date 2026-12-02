@@ -1,17 +1,19 @@
 # Website: Current Focus
 
-## Admin navigation regrouped on staging (2 December 2026)
+## Revised admin navigation live (2 December 2026)
 
-Staging build `14442b3` puts Game data, Website content, and Settings and
+Live and staging build `14442b3` puts Game data, Website content, and Settings and
 operations after Rules and mods in both admin menus. Game data separates
 Catalogue, Map data, and Imports and updates, including the game reference
 source and related jobs. The menus share ordering and permission filtering,
 and group headings use the admin theme accent, a shaded strip and a divider.
-Desktop and mobile checks passed. Live stays on `24dfd19` pending review.
+Desktop and mobile staging checks passed. Live admin and readiness checks
+passed after promotion. Verified live rollback checkpoint:
+`backup-20261202T224722Z-d1d9f2b0`.
 
 ## Stock page headers and Rules release control live (2 December 2026)
 
-Live and staging both run the reviewed application `24dfd19`. The shared
+The earlier live promotion `24dfd19` introduced the shared
 headers cover the dashboard, profile, settings, Mods, both editions'
 rankings, Rules and Exploits, and the missing and closed pages. Rules and
 Exploits have an independent release control immediately after Workshop
