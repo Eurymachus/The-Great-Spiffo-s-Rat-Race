@@ -1,5 +1,21 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Rules release control, 2 December 2026
+
+Staging runs `013f8d26d0857ed77ed7bf8c85541d41489b76ee` with
+`administration.0006_releaseconfiguration_rules` and `pages.0002_rules_release`.
+Rules appears immediately after Workshop submissions and governs `/rules/`,
+`/exploits/` and their navigation. Both new switches default off. An audited
+staging-only change enabled Rules admin preview for review. Public Rules and
+RR2 remain off, construction remains on, and existing switches were preserved.
+
+Both routes returned 503 anonymously and 200 with staging superuser preview.
+The preview showed both navigation links and the release admin rendered the
+new row in the expected order. The focused suite passed 37 tests, including
+Rules enabled independently of RR2. The staging web and worker were ready,
+and the verifier accepted checkpoint `backup-20261202T141630Z-06a237cf`.
+Live stayed on `1528835` and remained ready.
+
 ## Staging Rules and Exploits layout, 2 December 2026
 
 OSWALD deployed `c6b17aabe59258c91a65a4953dcfa4f51c4a204f` to staging.
