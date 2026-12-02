@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging admin menu group headings, 2 December 2026
+
+Staging runs `14442b3910de3dd8b8bb216c9724468c6630a802`. Game data's
+group headings use the admin theme accent, muted background and a divider
+in the drawer and compact dropdown. Chrome checks of the staging render
+at 1440 px and 390 px confirmed distinct 24 px headings, consistent order,
+active sections and drawer fit. The versioned admin stylesheet returned 200.
+
+Nine focused tests and the JavaScript syntax check passed. The deployment
+drained staging cleanly and verified checkpoint
+`backup-20261202T161309Z-d2466147`. No migrations applied. Staging readiness
+returned 200 with one web and one worker. Flags, previews, providers and
+connections matched baseline. Live remained on `24dfd19` with the same
+process IDs, settings, providers and connections.
+
 ## Staging admin navigation regrouping, 2 December 2026
 
 Staging runs `fa4404c788202cdcbff2ab10379bd6da9706c53e`. The drawer and

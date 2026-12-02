@@ -2,10 +2,11 @@
 
 ## Admin navigation regrouped on staging (2 December 2026)
 
-Staging build `fa4404c` puts Game data, Website content, and Settings and
+Staging build `14442b3` puts Game data, Website content, and Settings and
 operations after Rules and mods in both admin menus. Game data separates
 Catalogue, Map data, and Imports and updates, including the game reference
-source and related jobs. The menus share ordering and permission filtering.
+source and related jobs. The menus share ordering and permission filtering,
+and group headings use the admin theme accent, a shaded strip and a divider.
 Desktop and mobile checks passed. Live stays on `24dfd19` pending review.
 
 ## Stock page headers and Rules release control live (2 December 2026)
