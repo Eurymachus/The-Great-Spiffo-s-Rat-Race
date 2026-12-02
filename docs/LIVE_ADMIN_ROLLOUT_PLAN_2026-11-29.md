@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods page width, 2 December 2026
+
+OSWALD deployed `a39da348d0b968d840e6d1a525ed0a6bf16d31d7` to staging.
+The Mods content now uses the same parent width and responsive gutters as the
+other stock pages. At 1440 px and 390 px, Chrome fixtures measured the same
+outer edges as Dashboard for the Mods header, guidance, search, required card
+and rulings. Actions retained their desktop top-right alignment and stacked
+without overflow on mobile. The deployed stylesheet returned HTTP 200.
+
+Staging returned readiness HTTP 200 with one web and one worker. No migrations
+applied. Only the verified residual staging tree was stopped after the
+cooperative drain timed out. Checkpoint `backup-20261202T135013Z-8ed2b671`
+passed all 5,161 checks. Staging controls, previews and connections matched the
+baseline. Live build, process IDs and settings were unchanged.
+
 ## Staging header corrections and ranking pages, 2 December 2026
 
 OSWALD deployed `4306b5e512244b659633bd41ce069315307e1735` to staging. Chrome
