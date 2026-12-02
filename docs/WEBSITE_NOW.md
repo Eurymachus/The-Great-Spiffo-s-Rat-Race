@@ -1,5 +1,14 @@
 # Website: Current Focus
 
+## Registration readiness audit (2 December 2026)
+
+Registration remains closed and the owner deferred the Rat Race 1.0 handover
+until people register. Live signup GET and POST returned construction 503.
+The normal account flow passed isolated checks. A simulated mail failure
+returned 500 after saving a pending signup, and resend recovered it.
+Priority before opening is a recoverable verification-delivery error flow.
+See the live rollout plan for gates, delivery evidence and remaining checks.
+
 ## Revised admin navigation live (2 December 2026)
 
 Live and staging build `14442b3` puts Game data, Website content, and Settings and

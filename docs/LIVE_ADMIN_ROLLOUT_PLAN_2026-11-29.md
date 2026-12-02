@@ -1,5 +1,40 @@
 # Admin-first live preflight and rollout plan
 
+## Registration readiness audit, 2 December 2026
+
+Live `14442b3` reported ready, with construction on and public registration,
+Workshop intake, RR1 intake, Rules, RR2 and YouTube connect off. Anonymous
+signup GET and POST returned 503, as did signup validation, sign-in, resend,
+verification and password-reset GET. Live Construction and Registration admin
+previews were already enabled. The audit changed no settings, users or data.
+Registration is independent of intake, RR2 and YouTube. Anonymous onboarding
+on the current public host also requires the construction gate to be lifted
+under separate authorization. The owner deferred the RR1 handover until
+people register.
+
+The isolated suite passed 74 of 75 targeted checks, including signup, age
+eligibility, verification expiry and invalid links, active-account sign-in,
+resend, one-use password reset, throttling, the gates and the mocked Graph
+adapter. The staging-only reset allowlist test expected a delivery warning,
+but the form blocks the address before delivery. It failed on the prior
+build too. The broader 143-test run had three additional failures. The
+operator identity and YouTube picker assertions also failed on the prior
+build. The admin dashboard assertion still expects the old flat menu context.
+Two additional isolated checks passed. An expired reset token returned 400
+without changing the password. Simulated verification delivery failure returned
+500 after saving an inactive pending account, and resend recovered it. Make the
+verification delivery failure path recoverable before opening.
+
+Effective encrypted Graph and Turnstile records passed offline inspection.
+Production runs the Graph backend with the expected sender and reply-to.
+Verification links expire after 24 hours and reset links after one hour.
+Earlier live evidence confirms Turnstile Siteverify and two Graph test messages.
+One arrived in the inbox and Hotmail placed the other in Junk before manual
+safe-listing. Case `01M8H67433KDT0E7DWGKYYEKH1` remains the recorded inbox
+placement follow-up. Current inbox placement, a current production account
+mail round trip and edge sign-in throttling were not verified. The audit
+sent no mail and made no provider requests.
+
 ## Live admin navigation and group headings, 2 December 2026
 
 OSWALD promoted staging-reviewed `14442b3910de3dd8b8bb216c9724468c6630a802`
