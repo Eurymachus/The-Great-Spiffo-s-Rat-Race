@@ -44,7 +44,9 @@
         const key = sectionKey + section.dataset.menuSection;
         try {
             const saved = localStorage.getItem(key);
-            if (saved === "true" || saved === "false") section.open = saved === "true";
+            if (!section.hasAttribute("data-menu-current") && (saved === "true" || saved === "false")) {
+                section.open = saved === "true";
+            }
         } catch { /* Use the server defaults when storage is unavailable. */ }
         section.addEventListener("toggle", () => {
             try { localStorage.setItem(key, String(section.open)); }

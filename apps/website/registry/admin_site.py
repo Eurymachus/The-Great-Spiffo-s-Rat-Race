@@ -15,6 +15,51 @@ class RatRaceAdminConfig(AdminConfig):
 
 
 class RatRaceAdminSite(AdminSite):
+    menu_groups = {
+        "catalogue": (
+            ("Catalogue", (
+                ("CatalogueEntry", "Catalogue entries"),
+                ("ItemDetails", "Items"),
+                ("AnimalDetails", "Animals"),
+                ("FluidDetails", "Fluids"),
+                ("DeliverableDetails", "Deliverables"),
+                ("SkillDetails", "Skills"),
+                ("TraitDetails", "Traits"),
+                ("OccupationDetails", "Occupations"),
+                ("ItemDisplayCategory", "Display categories"),
+                ("CatalogueAlias", "Aliases"),
+                ("CatalogueAsset", "Assets"),
+            )),
+            ("Map data", (
+                ("MapLocationBuilding", "Map buildings"),
+                ("MapLocationVersion", "Map versions"),
+            )),
+            ("Imports and updates", (
+                ("ReferenceSource", "Project Zomboid reference source"),
+                ("CatalogueImportReview", "Catalogue import reviews"),
+                ("ReferenceUpdateJob", "Reference update jobs"),
+                ("PZWikiArtworkSyncJob", "Artwork sync jobs"),
+            )),
+        ),
+        "website": (("", (
+            ("Page", "Pages"),
+            ("NavigationItem", "Navigation"),
+            ("ManagedImage", "Images"),
+            ("SiteBranding", "Branding"),
+            ("WebsiteTheme", "Themes"),
+            ("CodeManagedPage", "Code-managed pages"),
+        )),),
+        "system": (("", (
+            ("ReleaseConfiguration", "Release controls"),
+            ("WebsiteSettings", "Website settings"),
+            ("ProviderConfiguration", "Integrations"),
+            ("Group", "Roles and permissions"),
+            ("DailyLeaderboardSchedule", "Daily leaderboard schedule"),
+            ("DailyLeaderboardJob", "Daily leaderboard jobs"),
+            ("RunDataDangerZone", "Run data danger zone"),
+        )),),
+    }
+
     def get_urls(self):
         return [
             path("branding/logo/", self.admin_view(require_safe(self.branding_logo)), name="branding_logo"),
@@ -53,9 +98,9 @@ class RatRaceAdminSite(AdminSite):
                 ("rr1", "Rat Race 1.0", "1"),
                 ("people", "Community", "people"),
                 ("rules", "Rules and mods", "rules"),
-                ("website", "Website", "website"),
-                ("catalogue", "Game catalogue", "catalogue"),
-                ("system", "System", "system"),
+                ("catalogue", "Game data", "catalogue"),
+                ("website", "Website content", "website"),
+                ("system", "Settings and operations", "system"),
             )
         }
         destinations = {
@@ -72,11 +117,15 @@ class RatRaceAdminSite(AdminSite):
             "StreamingMedia": ("people", "Stream recordings"),
             "WorkshopMod": ("rules", "Workshop mods"),
             "ExploitRuling": ("rules", "Exploit rulings"),
-            "DailyLeaderboardSchedule": ("system", "Daily leaderboard schedule"),
-            "Group": ("system", "Roles and permissions"),
         }
+        destinations.update({
+            name: (section, title)
+            for section, groups in self.menu_groups.items()
+            for _, entries in groups
+            for name, title in entries
+        })
         for app in context["available_apps"]:
-            default = ("website" if app["app_label"] in {"branding", "pages", "administration"}
+            default = ("website" if app["app_label"] in {"branding", "pages"}
                        else "catalogue" if app["app_label"] == "zomboid_catalogue" else "system")
             for model in app["models"]:
                 url = model.get("admin_url") or model.get("add_url")
@@ -84,7 +133,7 @@ class RatRaceAdminSite(AdminSite):
                     continue
                 section, title = destinations.get(model["object_name"], (default, model["name"]))
                 sections[section]["items"].append({
-                    "title": title, "url": url,
+                    "name": model["object_name"], "title": title, "url": url,
                     "current": request.path.startswith(url),
                 })
         for section in sections.values():
@@ -94,15 +143,32 @@ class RatRaceAdminSite(AdminSite):
             }.get(section["id"])
             if priority:
                 section["items"].sort(key=lambda item: priority.index(item["title"]))
-            section["open"] = section["id"] in {"rr2", "rr1"} or any(
-                item["current"] for item in section["items"]
-            )
+            section["current"] = any(item["current"] for item in section["items"])
+            section["open"] = section["id"] in {"rr2", "rr1"} or section["current"]
         if sections["rr1"]["items"]:
             sections["rr1"]["items"] = [{
                 "title": "Runs and reviews", "url": reverse("admin:registry_legacyrun_changelist"),
                 "current": any(item["current"] for item in sections["rr1"]["items"]),
             }]
-        context["admin_menu"] = [section for section in sections.values() if section["items"]]
+        menu = []
+        for section in sections.values():
+            if not section["items"]:
+                continue
+            groups = []
+            items = section.pop("items")
+            definitions = self.menu_groups.get(section["id"], ())
+            if definitions:
+                items_by_name = {item["name"]: item for item in items}
+                for title, entries in definitions:
+                    group_items = [items_by_name.pop(name) for name, _ in entries if name in items_by_name]
+                    if group_items:
+                        groups.append({"title": title, "items": group_items})
+                items = list(items_by_name.values())
+            if items:
+                groups.append({"title": "", "items": items})
+            section["groups"] = groups
+            menu.append(section)
+        context["admin_menu"] = menu
         context["admin_home_current"] = request.path == reverse("admin:index")
         return context
 

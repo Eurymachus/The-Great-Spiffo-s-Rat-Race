@@ -1,0 +1,8 @@
+{% for group in groups %}
+  {% if group.title %}<h3 class="admin-menu-group-title">{{ group.title }}</h3>{% endif %}
+  <ul{% if group.title %} aria-label="{{ group.title }}"{% endif %}>
+    {% for item in group.items %}
+      <li><a href="{{ item.url }}"{% if item.current %} aria-current="page"{% endif %}>{{ item.title }}</a></li>
+    {% endfor %}
+  </ul>
+{% endfor %}
