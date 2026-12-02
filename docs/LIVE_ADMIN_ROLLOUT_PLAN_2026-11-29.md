@@ -1,5 +1,23 @@
 # Admin-first live preflight and rollout plan
 
+## Staging error page headers, 2 December 2026
+
+Staging runs `24dfd19dba45b6d778d4d291f42bea8859c4e5f4`. The missing
+page and closed feature responses share the stock header and Return to home
+action. Authenticated staging renders returned 404 for `/blah/` and 403 for
+`/rules/`, with the current Rules release message. Anonymous requests to
+both returned construction 503. The versioned stylesheet returned 200.
+Chrome fixtures from the staging renders matched dashboard gutters, placed
+the action top right at 1440 px and stacked it without overflow at 390 px.
+
+All 14 focused tests passed. No migrations applied. Staging readiness returned
+200 with one web and one worker after verified residual staging processes were
+stopped following a cooperative shutdown timeout. Checkpoint
+`backup-20261202T142442Z-369dcda6` passed the staging verifier. Construction
+stayed on and Rules public and preview stayed off through the cutover. Other
+release switches, previews and provider and connection records were preserved.
+Live remained ready on `1528835` with the same process IDs and configuration.
+
 ## Staging Rules release control, 2 December 2026
 
 Staging runs `013f8d26d0857ed77ed7bf8c85541d41489b76ee` with
