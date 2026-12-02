@@ -26,7 +26,7 @@
     <div class="stock-page-header-copy">
       {% if kicker %}<p class="account-dashboard-kicker">{{ kicker }}</p>{% endif %}
       {% if heading %}<h2>{{ heading }}</h2>{% endif %}
-      <div class="stock-page-header-description">{% block description %}{% endblock %}</div>
+      <div class="stock-page-header-description">{% block description %}{% if description %}<p>{{ description }}</p>{% endif %}{% endblock %}</div>
     </div>
     {% block actions %}{% endblock %}
   </div>

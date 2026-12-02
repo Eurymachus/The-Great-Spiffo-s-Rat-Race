@@ -3,9 +3,11 @@
 {% block title_suffix %} | {{ managed_page.title }}{% endblock %}
 
 {% block content %}
-<div class="managed-page managed-page-width-{{ managed_page.content_width }}">
+<div class="managed-page {% if rules_intro %}managed-page-width-full stock-rules-page{% else %}managed-page-width-{{ managed_page.content_width }}{% endif %}">
     {% for section in managed_page.sections.all %}
-        {% if section.is_visible %}
+        {% if section == rules_intro %}
+            {% include "registry/includes/rules_header.html" with kicker=rules_kicker heading=rules_heading breadcrumb_title="Rules" %}
+        {% elif section.is_visible %}
             {% if section.section_type == "separator" %}
                 {% include "registry/sections/separator.html" %}
             {% elif section.section_type == "tabs" %}

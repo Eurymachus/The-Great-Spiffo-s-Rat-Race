@@ -199,7 +199,8 @@ class ManagedPageTests(TestCase):
         response = self.client.get(rules.get_absolute_url())
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Rules of the Race")
+        self.assertContains(response, '<h2>Rules of the Race</h2>', html=True)
+        self.assertContains(response, 'class="stock-page-header"', count=1)
         self.assertContains(response, "Getting Started")
         self.assertContains(response, "Endings &amp; Rulings")
         self.assertContains(response, 'data-managed-tabs')
@@ -228,7 +229,7 @@ class ManagedPageTests(TestCase):
         self.assertContains(response, "Boosting black levels to see at night")
         self.assertContains(response, "managed-tabs-vertical")
         self.assertContains(response, 'aria-orientation="vertical"')
-        self.assertContains(response, "mods-hero exploits-hero")
+        self.assertContains(response, 'class="stock-page-header"', count=1)
         self.assertNotContains(response, "When in doubt, ask before acting.")
         published_slugs = list(
             ExploitRuling.objects.filter(is_published=True).values_list("slug", flat=True)

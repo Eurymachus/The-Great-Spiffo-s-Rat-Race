@@ -3061,12 +3061,8 @@ button:hover { background: var(--theme-accent-hover); }
 .exploits-page {
   display: grid;
   gap: 1rem;
-  width: min(100%, 72rem);
+  width: 100%;
   margin-inline: auto;
-}
-
-.exploits-hero h2 {
-  margin: .2rem 0 .4rem;
 }
 
 .exploit-ruling-panel h2 {
@@ -4283,11 +4279,15 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     border-bottom: 1px solid var(--theme-border);
 }
 .mods-page > .stock-page-header,
+.exploits-page > .stock-page-header,
+.stock-rules-page > .stock-page-header,
 .managed-ranking-table > .stock-page-header {
     border: 1px solid var(--theme-border);
     border-radius: var(--theme-radius);
     overflow: hidden;
 }
+.stock-rules-page > .stock-page-header { margin-bottom: 1rem; }
+.stock-rules-page > .managed-tabs { max-width: none; }
 .stock-page-header > .journey-navigation {
     padding-inline: var(--stock-header-padding);
     border-bottom: 1px solid var(--theme-border);

@@ -36,7 +36,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from pages.models import Page, PageSection
+from pages.models import Page, PageBlock, PageSection
 
 from .forms import (
     AccountClosureRequestForm,
@@ -212,7 +212,35 @@ def page_detail(request, page_path):
     if page.slug == "home":
         return redirect("registry:home")
     prepare_managed_page(page)
-    return render(request, "registry/page.html", {"managed_page": page})
+    context = {"managed_page": page}
+    if (page.slug, page.public_path) == ("challenge-rules", "rules"):
+        for section in page.sections.all():
+            if not section.is_visible:
+                continue
+            if section.section_type == PageSection.SectionType.CONTENT and section.layout == PageSection.Layout.SINGLE:
+                blocks = section.render_columns[0]
+                roles = [(block.block_type, block.text_role) for block in blocks]
+                stock_intro = [
+                    (PageBlock.BlockType.SEPARATOR, PageBlock.TextRole.PARAGRAPH),
+                    (PageBlock.BlockType.TEXT, PageBlock.TextRole.EYEBROW),
+                    (PageBlock.BlockType.TEXT, PageBlock.TextRole.PARAGRAPH),
+                ]
+                seeded_intro = [
+                    (PageBlock.BlockType.TEXT, PageBlock.TextRole.EYEBROW),
+                    (PageBlock.BlockType.TEXT, PageBlock.TextRole.HEADING),
+                    (PageBlock.BlockType.TEXT, PageBlock.TextRole.PARAGRAPH),
+                ]
+                if roles in (stock_intro, seeded_intro) and all(
+                    block.audience == PageBlock.Audience.EVERYONE for block in blocks
+                ):
+                    context.update(
+                        rules_intro=section,
+                        rules_kicker=page.title if roles == stock_intro else blocks[0].content,
+                        rules_heading=blocks[1].content,
+                        rules_description=blocks[2].content,
+                    )
+            break
+    return render(request, "registry/page.html", context)
 
 
 def legacy_page(request, slug):
