@@ -1,5 +1,22 @@
 # Admin-first live preflight and rollout plan
 
+## Staging header corrections and ranking pages, 2 December 2026
+
+OSWALD deployed `4306b5e512244b659633bd41ce069315307e1735` to staging. Chrome
+fixtures confirmed that dashboard, profile, settings and Mods actions align to
+the top-right content edge at 1440 px and stack without overflow at 390 px.
+Read-only authenticated staging requests returned HTTP 200 for both editions'
+Leaderboards and Halls of Fame. Each rendered the shared breadcrumb, configured
+title and description, and the weighting row where configured. The existing
+RR2 admin preview provided access while public RR2 remained off.
+
+The versioned stylesheet and readiness returned HTTP 200. No migrations
+applied. The cooperative stop timed out, and only the verified residual staging
+tree was stopped before capturing `backup-20261202T134528Z-c9262899`, which
+passed all 5,161 checks. Existing staging and live previews, provider records
+and connections matched their respective baselines. Live build and process IDs
+were unchanged. Owner visual review remains pending.
+
 ## Staging stock-page headers, 2 December 2026
 
 OSWALD deployed `7ec3ca4f04e3eafaa0f8958ae45188a76c142339` to staging.
