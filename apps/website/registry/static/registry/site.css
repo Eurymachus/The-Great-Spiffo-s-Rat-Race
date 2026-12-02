@@ -4326,6 +4326,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .stock-page-header-description p { margin: 0; }
 .stock-page-header-description .dashboard-release-notice { font-size: .8rem; }
 .stock-page-header-actions {
+    align-self: flex-start;
     margin: 0 0 0 auto;
     justify-content: flex-end;
     max-width: 100%;
@@ -4346,6 +4347,6 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
         border-left: 0;
         border-top: 2px solid color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border));
     }
-    .stock-page-header .stock-page-header-actions { flex-direction: column; align-items: stretch; margin: 0; }
+    .stock-page-header .stock-page-header-actions { flex-direction: column; align-items: stretch; align-self: stretch; margin: 0; }
     .stock-page-header-actions .dashboard-header-action { width: 100%; white-space: normal; text-align: center; }
 }

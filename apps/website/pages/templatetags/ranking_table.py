@@ -68,10 +68,11 @@ def managed_ranking_table(context, block):
         "block": block,
         "config": config,
         "entries": entries,
-        "use_stock_header": (
-            page is not None and page.slug == "legacy-leaderboard"
-            and config["source"] == "legacy_leaderboard"
-        ),
+        "use_stock_header": page is not None and (page.slug, config["source"]) in {
+            ("legacy-leaderboard", "legacy_leaderboard"),
+            ("legacy-hall-of-fame", "legacy_hall_of_fame"),
+        },
+        "stock_header_breadcrumb": page.title if page is not None else "",
         "stock_header_heading": config["heading"] if config["show_heading"] else "",
         "show_legacy_claims": show_legacy_claims,
         "show_legacy_update_invitation": (
