@@ -19,6 +19,11 @@ items, headed by The Great Spiffo's Rat Race - Official Challenge Mode
 authentication and the installed game reference are separate from this key.
 No release controls or staging settings changed.
 
+The existing live required-mod record had a blank preview URL after rollout.
+OSWALD saved Steam's current preview URL on that record only. The Steam image
+returned HTTP 200 and decoded as a 256 × 256 PNG. An authenticated server-side
+render confirmed the pinned card used the saved image.
+
 Use `https://tgsrr.com` as the canonical live origin for OAuth callbacks and
 start browser authorization on that same hostname. The live session cookie is
 host-only, so a session established on `www.tgsrr.com` cannot follow a callback
