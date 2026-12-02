@@ -1,5 +1,13 @@
 # Website: Current Focus
 
+## Admin navigation regrouped on staging (2 December 2026)
+
+Staging build `fa4404c` puts Game data, Website content, and Settings and
+operations after Rules and mods in both admin menus. Game data separates
+Catalogue, Map data, and Imports and updates, including the game reference
+source and related jobs. The menus share ordering and permission filtering.
+Desktop and mobile checks passed. Live stays on `24dfd19` pending review.
+
 ## Stock page headers and Rules release control live (2 December 2026)
 
 Live and staging both run the reviewed application `24dfd19`. The shared

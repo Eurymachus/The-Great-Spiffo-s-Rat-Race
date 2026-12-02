@@ -1,5 +1,22 @@
 # Admin-first live preflight and rollout plan
 
+## Staging admin navigation regrouping, 2 December 2026
+
+Staging runs `fa4404c788202cdcbff2ab10379bd6da9706c53e`. The drawer and
+compact icon bar share the revised section order, links and active section.
+Game data shows three subgroups and omits headings when the account has no
+accessible links in that group. Existing admin routes and permissions apply.
+
+All 16 focused tests and the JavaScript syntax check passed. The staging
+admin and its versioned stylesheet returned 200. Chrome fixtures rendered
+from staging verified matching order and active section, desktop dropdown
+placement at 1440 px, and the working drawer at 390 px after the existing
+small-screen prompt. No migrations applied. Readiness returned 200 with
+one web and worker. Checkpoint `backup-20261202T153203Z-4506bc22` passed
+verification. The cooperative shutdown timed out and only verified
+staging processes were stopped. Gates, previews and provider and connection
+records matched baseline. Live `24dfd19` and its process IDs stayed unchanged.
+
 ## Live stock headers and Rules release control, 2 December 2026
 
 OSWALD promoted reviewed staging application
