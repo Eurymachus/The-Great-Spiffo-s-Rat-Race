@@ -1350,7 +1350,8 @@ class RegistrationTests(TestCase):
         response = self.client.get(reverse("registry:account"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Welcome to the Rat Race!")
+        self.assertContains(response, "<h2>Dashboard</h2>", html=True)
+        self.assertContains(response, "Your runs, submissions and challenge progress.")
         self.assertContains(response, "Spiffo Fan")
         self.assertContains(response, reverse("registry:account_settings"))
         self.assertContains(

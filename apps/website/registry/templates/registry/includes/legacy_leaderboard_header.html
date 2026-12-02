@@ -1,0 +1,8 @@
+{% extends "registry/includes/stock_page_header.html" %}
+{% block description %}
+  {% if config.introduction %}<p>{{ config.introduction }}</p>{% endif %}
+  {% if show_legacy_update_invitation %}<p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>{% endif %}
+{% endblock %}
+{% block details %}
+  {% if config.show_weighting %}<p class="stock-page-header-detail"><strong>Score weighting:</strong> zombie kills 50%, outposts 25%, skills 25%.</p>{% endif %}
+{% endblock %}

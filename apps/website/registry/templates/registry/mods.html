@@ -4,16 +4,7 @@
 {% block extra_head %}{% endblock %}
 {% block content %}
 <section class="mods-page" data-mods-page>
-  <header class="mods-hero">
-    <div>
-      <p class="account-dashboard-kicker">Challenge rules</p>
-      <h2>Mods</h2>
-      {% if release_controls.rr2 %}<p>Search the current Rat Race 2.0 rulings before adding a mod to your game.</p>
-      {% else %}<p>{% if release_controls.workshop_submissions %}Submit mods for Rat Race 2.0 review while the edition is in development.{% else %}Browse the mod catalogue for Rat Race 2.0, which is in development.{% endif %} Rat Race 1.0 continues under its own existing rules.</p>{% endif %}
-      {% if not release_controls.workshop_submissions %}<p>New Workshop mod requests are currently closed.</p>{% endif %}
-    </div>
-    {% if release_controls.workshop_submissions %}<button type="button" class="mods-submit-action mods-secondary-action" data-mod-submit-open>Submit for review</button>{% endif %}
-  </header>
+  {% include "registry/includes/mods_header.html" with kicker="Challenge rules" heading="Mods" breadcrumb_title="Mods" %}
 
 
   <aside class="mods-guidance" aria-label="Mod eligibility guidance">

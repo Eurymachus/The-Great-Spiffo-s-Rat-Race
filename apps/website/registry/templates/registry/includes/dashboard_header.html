@@ -1,0 +1,12 @@
+{% extends "registry/includes/stock_page_header.html" %}
+{% block description %}
+  <p>Your runs, submissions and challenge progress.</p>
+  {% if not release_controls.rr2 %}<p class="dashboard-release-notice">Rat Race 2.0 <span aria-hidden="true">&middot;</span> Finalising</p>{% endif %}
+{% endblock %}
+{% block actions %}
+  <div class="dashboard-header-actions stock-page-header-actions">
+    <a class="dashboard-header-action dashboard-header-action-subtle" href="{% url 'registry:participant_profile' request.user.pk %}">View profile</a>
+    {% if release_controls.rr2 %}<a class="dashboard-header-action" href="{% url 'registry:submit_run' %}">Submit run</a>{% endif %}
+    <a class="dashboard-header-action" href="{% url 'registry:account_settings' %}">Settings</a>
+  </div>
+{% endblock %}

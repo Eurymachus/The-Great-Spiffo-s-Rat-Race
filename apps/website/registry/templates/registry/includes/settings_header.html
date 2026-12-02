@@ -1,0 +1,6 @@
+{% extends "registry/includes/stock_page_header.html" %}
+{% block description %}
+  <p>Manage your security, notifications, privacy and participant data.</p>
+  <p class="settings-account-email">Signed in as <strong>{{ request.user.email }}</strong></p>
+{% endblock %}
+{% block actions %}{% include "registry/includes/dashboard_return_action.html" %}{% endblock %}

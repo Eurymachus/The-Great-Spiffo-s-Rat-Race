@@ -1,0 +1,34 @@
+<header class="stock-page-header">
+  {% if journey_items %}
+    {% include "registry/includes/journey_navigation.html" %}
+  {% else %}
+    <nav class="journey-navigation" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="{% url 'registry:home' %}">Home</a></li>
+        <li aria-current="page"><span>{{ breadcrumb_title }}</span></li>
+      </ol>
+    </nav>
+  {% endif %}
+  <div class="stock-page-header-main">
+    {% if header_participant %}
+      <div class="account-dashboard-identity">
+        {% if avatar_editable %}
+          <button class="account-dashboard-avatar avatar-trigger" type="button" data-avatar-open aria-label="Change avatar">
+            {% include "registry/includes/stock_page_avatar.html" %}
+            <span class="avatar-camera" aria-hidden="true">&#128247;</span>
+          </button>
+        {% else %}
+          <span class="account-dashboard-avatar" aria-hidden="true">{% include "registry/includes/stock_page_avatar.html" %}</span>
+        {% endif %}
+        <small>Joined <strong>{{ header_participant.registered_at|date:"j M Y" }}</strong></small>
+      </div>
+    {% endif %}
+    <div class="stock-page-header-copy">
+      {% if kicker %}<p class="account-dashboard-kicker">{{ kicker }}</p>{% endif %}
+      {% if heading %}<h2>{{ heading }}</h2>{% endif %}
+      <div class="stock-page-header-description">{% block description %}{% endblock %}</div>
+    </div>
+    {% block actions %}{% endblock %}
+  </div>
+  {% block details %}{% endblock %}
+</header>

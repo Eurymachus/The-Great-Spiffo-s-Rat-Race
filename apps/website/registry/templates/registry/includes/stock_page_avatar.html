@@ -1,0 +1,1 @@
+{% if header_participant.avatar %}<img src="{{ header_participant.avatar.url }}" alt="">{% else %}{{ header_participant.nickname|first|upper }}{% endif %}

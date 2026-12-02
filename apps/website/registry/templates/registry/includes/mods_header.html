@@ -1,0 +1,13 @@
+{% extends "registry/includes/stock_page_header.html" %}
+{% block description %}
+  {% if release_controls.rr2 %}<p>Search the current Rat Race 2.0 rulings before adding a mod to your game.</p>
+  {% else %}<p>{% if release_controls.workshop_submissions %}Submit mods for Rat Race 2.0 review while the edition is in development.{% else %}Browse the mod catalogue for Rat Race 2.0, which is in development.{% endif %} Rat Race 1.0 continues under its own existing rules.</p>{% endif %}
+  {% if not release_controls.workshop_submissions %}<p>New Workshop mod requests are currently closed.</p>{% endif %}
+{% endblock %}
+{% block actions %}
+  {% if release_controls.workshop_submissions %}
+    <div class="dashboard-header-actions stock-page-header-actions">
+      <button type="button" class="mods-submit-action mods-secondary-action" data-mod-submit-open>Submit for review</button>
+    </div>
+  {% endif %}
+{% endblock %}

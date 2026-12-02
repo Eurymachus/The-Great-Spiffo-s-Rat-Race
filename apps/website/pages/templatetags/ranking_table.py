@@ -68,6 +68,11 @@ def managed_ranking_table(context, block):
         "block": block,
         "config": config,
         "entries": entries,
+        "use_stock_header": (
+            page is not None and page.slug == "legacy-leaderboard"
+            and config["source"] == "legacy_leaderboard"
+        ),
+        "stock_header_heading": config["heading"] if config["show_heading"] else "",
         "show_legacy_claims": show_legacy_claims,
         "show_legacy_update_invitation": (
             rr1_intake_open

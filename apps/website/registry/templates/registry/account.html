@@ -5,27 +5,7 @@
 {% block content %}
 
 <section class="card card-wide account-dashboard">
-  {% include "registry/includes/journey_navigation.html" %}
-  <header class="account-dashboard-header">
-    <div class="account-dashboard-identity">
-      <button class="account-dashboard-avatar avatar-trigger" type="button" data-avatar-open aria-label="Change avatar">
-        {% if request.user.avatar %}<img src="{{ request.user.avatar.url }}" alt="">{% else %}{{ request.user.nickname|first|upper }}{% endif %}
-        <span class="avatar-camera" aria-hidden="true">&#128247;</span>
-      </button>
-      <small>Joined <strong>{{ request.user.registered_at|date:"j M Y" }}</strong></small>
-    </div>
-    <div class="account-dashboard-welcome">
-      <p class="account-dashboard-kicker">{{ site_participant_label }} dashboard</p>
-      <h2>{{ site_welcome_message }}</h2>
-      <p>Your participant account is ready, <strong>{{ request.user.nickname }}</strong>.</p>
-      {% if not release_controls.rr2 %}<p class="dashboard-release-notice">Rat Race 2.0 <span aria-hidden="true">&middot;</span> Finalising</p>{% endif %}
-    </div>
-    <div class="dashboard-header-actions">
-      <a class="dashboard-header-action dashboard-header-action-subtle" href="{% url 'registry:participant_profile' request.user.pk %}">View profile</a>
-      {% if release_controls.rr2 %}<a class="dashboard-header-action" href="{% url 'registry:submit_run' %}">Submit run</a>{% endif %}
-      <a class="dashboard-header-action" href="{% url 'registry:account_settings' %}">Settings</a>
-    </div>
-  </header>
+  {% include "registry/includes/dashboard_header.html" with kicker="Your Rat Race" heading="Dashboard" header_participant=request.user avatar_editable=True %}
   <div class="account-dashboard-grid">
     {% include "registry/_account_dashboard_live.html" %}
   </div>

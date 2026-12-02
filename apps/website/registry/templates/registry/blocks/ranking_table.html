@@ -1,6 +1,9 @@
 {% if ranking_available %}
 <section class="managed-ranking-table" data-leaderboard-page>
   {% if config.show_heading or config.introduction or config.show_weighting or show_legacy_update_invitation %}
+  {% if use_stock_header %}
+  {% include "registry/includes/legacy_leaderboard_header.html" with kicker=config.eyebrow heading=stock_header_heading breadcrumb_title="Rat Race 1.0 Leaderboard" %}
+  {% else %}
   <header class="managed-ranking-header leaderboard-hero">
     {% if config.eyebrow %}<p class="account-dashboard-kicker">{{ config.eyebrow }}</p>{% endif %}
     {% if config.show_heading and config.heading %}<h2>{{ config.heading }}</h2>{% endif %}
@@ -8,6 +11,7 @@
     {% if show_legacy_update_invitation %}<p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>{% endif %}
     {% if config.show_weighting %}<p class="leaderboard-weighting"><strong>Score weighting:</strong> zombie kills 50%, outposts 25%, skills 25%.</p>{% endif %}
   </header>
+  {% endif %}
   {% endif %}
   {% if entries %}
   <div class="managed-ranking-panel" tabindex="0">

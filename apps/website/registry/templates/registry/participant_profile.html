@@ -3,25 +3,7 @@
 {% block soft_navigation %}on{% endblock %}
 {% block content %}
 <section class="card card-wide account-dashboard participant-profile">
-  {% include "registry/includes/journey_navigation.html" %}
-  <header class="account-dashboard-header participant-profile-header">
-    <div class="account-dashboard-identity">
-      <span class="account-dashboard-avatar" aria-hidden="true">
-        {% if profile_participant.avatar %}<img src="{{ profile_participant.avatar.url }}" alt="">{% else %}{{ profile_participant.nickname|first|upper }}{% endif %}
-      </span>
-      <small>Joined <strong>{{ profile_participant.registered_at|date:"j M Y" }}</strong></small>
-    </div>
-    <div class="account-dashboard-welcome">
-      <p class="account-dashboard-kicker">Rat Racer profile</p>
-      <h2>{{ profile_participant.nickname }}</h2>
-      <p>{% if release_controls.rr2 %}Approved Rat Race 2.0 and Rat Race 1.0 records.{% else %}Rat Racer profile and approved Rat Race 1.0 records.{% endif %}</p>
-    </div>
-    {% if request.user.pk == profile_participant.pk %}
-    <div class="dashboard-header-actions">
-      <a class="dashboard-header-action journey-back-link" href="{% url 'registry:account' %}">&lsaquo; Return to dashboard</a>
-    </div>
-    {% endif %}
-  </header>
+  {% include "registry/includes/profile_header.html" with kicker="Rat Racer profile" heading=profile_participant.nickname header_participant=profile_participant %}
 
   <div class="account-dashboard-grid">
     <div class="account-dashboard-main">
