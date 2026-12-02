@@ -12,7 +12,7 @@
       <p>Only mods marked <strong>Allowed</strong> or <strong>Required</strong> in this catalogue may be used in a Rat Race 2.0 run. <strong>Disallowed</strong> and unlisted mods cannot be used.</p>
       <p>Not sure whether a mod qualifies? {% if release_controls.workshop_submissions %}Read the rules, then submit it for review before using it.{% else %}Read the rules or ask in the public Discord discussions.{% endif %}</p>
     </div>
-    <button type="button" class="mods-secondary-action" data-mod-rules-open>More Info</button>
+    <button type="button" class="dashboard-header-action" data-mod-rules-open>More Info</button>
   </aside>
 
   <form class="mods-controls" method="get" action="{% url 'registry:mods' %}">
@@ -24,7 +24,7 @@
       <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
       <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
     </fieldset>
-    <button type="submit" class="mods-secondary-action">Search</button>
+    <button type="submit" class="dashboard-header-action">Search</button>
   </form>
 
   {% for mod in required_mods %}

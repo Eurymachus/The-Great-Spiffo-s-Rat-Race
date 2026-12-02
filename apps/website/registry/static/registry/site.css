@@ -1404,7 +1404,7 @@
 .mods-guidance p { margin: 0; }
 .mods-guidance p + p { margin-top: .5rem; }
 .mods-guidance strong { color: var(--theme-text); }
-.mods-guidance > button { flex: 0 0 auto; }
+.mods-guidance > button { flex: 0 0 auto; width: auto; }
 .mods-controls { display: grid; grid-template-columns: minmax(14rem, 1fr) auto auto; align-items: end; gap: 1rem; padding: 1rem; }
 .mods-controls > label { display: grid; gap: .35rem; font-weight: 700; }
 .mods-controls input[type="search"] { width: 100%; min-height: 2.9rem; padding: .7rem .8rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface-alt); color: var(--theme-text); font: inherit; appearance: none; }
@@ -2426,6 +2426,7 @@ button:hover { background: var(--theme-accent-hover); }
     white-space: nowrap;
 }
 .dashboard-header-action:hover { background: var(--theme-accent); color: var(--theme-accent-text) !important; }
+.dashboard-header-action:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 2px; }
 .dashboard-header-action-subtle {
     border-color: var(--theme-border);
     color: var(--theme-muted) !important;
