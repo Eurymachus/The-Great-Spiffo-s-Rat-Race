@@ -8,7 +8,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import ChallengeRun, Participant, RunSubmission, WorkshopMod
-from .steam_workshop import SteamWorkshopError, declared_mod_ids
+from .steam_workshop import SteamWorkshopError, declared_mod_ids, plain_workshop_description
 from .workshop_catalogue import approved_workshop_usage, refresh_workshop_metadata, refresh_workshop_usage, run_mod_review_reasons
 
 
@@ -88,6 +88,15 @@ class WorkshopCatalogueTests(TestCase):
         ):
             with self.subTest(bad=bad), self.assertRaisesMessage(SteamWorkshopError, reason):
                 declared_mod_ids(bad, "3586216562")
+
+    def test_workshop_description_removes_steam_headings_from_new_and_cached_text(self):
+        description = "[h1]Features[/h1][h2]Options[/h2] &lt;b&gt;Details&lt;/b&gt;\nMod ID: Example"
+        self.assertEqual(plain_workshop_description(description), "Features Options Details")
+        self.mod.steam_description = description
+        self.mod.save(update_fields=["steam_description"])
+        response = self.client.get(reverse("registry:mods"))
+        self.assertContains(response, "Features Options Details")
+        self.assertNotContains(response, "[h1]")
 
     @patch("registry.views.fetch_project_zomboid_workshop_item")
     @patch("registry.views.exceeded", return_value=False)

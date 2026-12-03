@@ -81,6 +81,14 @@ def fetch_workshop_details(workshop_ids):
     return details
 
 
+def plain_workshop_description(description):
+    text = re.sub(r"(?i)<br\s*/?>|</(?:p|div|li|h[1-6])>", "\n", unescape(description))
+    text = strip_tags(text)
+    text = re.sub(r"\[/?(?:[a-z][a-z0-9]*|\*)(?:=[^\]\n]*)?\]", " ", text, flags=re.I)
+    text = re.split(r"(?im)^\s*(?:Workshop ID|Mod IDs?):", text, maxsplit=1)[0]
+    return " ".join(text.split())[:400]
+
+
 def workshop_catalogue_metadata(item):
     tags = item.get("tags")
     updates = {}
@@ -95,9 +103,7 @@ def workshop_catalogue_metadata(item):
     if isinstance(subscribers, int) and not isinstance(subscribers, bool) and 0 <= subscribers < 2**63:
         updates["steam_subscribers"] = subscribers
     if isinstance(item.get("description"), str):
-        description = re.split(r"(?im)^\s*(?:Workshop ID|Mod ID):", item["description"], maxsplit=1)[0]
-        description = re.sub(r"\[/?(?:[a-z]+)(?:=[^\]]*)?\]", "", strip_tags(description), flags=re.I)
-        updates["steam_description"] = " ".join(description.split())[:400]
+        updates["steam_description"] = plain_workshop_description(item["description"])
     return updates
 
 

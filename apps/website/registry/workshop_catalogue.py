@@ -14,6 +14,7 @@ from .steam_workshop import (
     MOD_ID_PATTERN,
     WORKSHOP_ID_PATTERN,
     fetch_workshop_details,
+    plain_workshop_description,
     workshop_catalogue_metadata,
 )
 
@@ -132,6 +133,7 @@ def public_workshop_entries():
             grouped["unreviewed"] = [parent]
         for ruling, variants in grouped.items():
             entry = copy(parent)
+            entry.steam_description = plain_workshop_description(parent.steam_description)
             entry.ruling = ruling
             entry.is_recommended = ruling == WorkshopMod.Ruling.ALLOWED and any(row.is_recommended for row in variants)
             entry.displayed_mod_ids = sorted({row.mod_id for row in variants if row.mod_id}, key=str.casefold)

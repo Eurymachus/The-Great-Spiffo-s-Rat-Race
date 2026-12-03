@@ -1435,7 +1435,8 @@
 .mod-entry-copy h4 a:hover { color: var(--theme-text); }
 .mod-entry-title { display: flex; align-items: center; gap: .5rem; }
 .mod-entry-title h4 { min-width: 0; }
-.mod-ruling-info { flex: 0 0 auto; display: grid; place-items: center; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border: 1px solid var(--theme-border); border-radius: 50%; background: var(--theme-surface-alt); color: var(--theme-accent-hover); font: inherit; cursor: pointer; }
+.mod-ruling-info { flex: 0 0 1.75rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; padding: 0; box-sizing: border-box; border: 1px solid var(--theme-border); border-radius: 50%; background: var(--theme-surface-alt); color: var(--theme-accent-hover); font: inherit; cursor: pointer; }
+.mod-ruling-info:hover, .mod-ruling-info:focus-visible { background: var(--theme-surface); color: var(--theme-accent-hover); }
 .mod-ruling-popover { width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
 .mod-ruling-popover p { margin-block: .65rem; }
 @media (max-width: 420px) { .mod-entry > .mod-ruling { max-width: 6.5rem; font-size: .65rem; } }
