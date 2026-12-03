@@ -1440,8 +1440,12 @@
 .mod-entry-title h4 { display: inline; }
 .mod-ruling-info { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; margin-inline-start: .2rem; padding: 0; vertical-align: middle; border: 0; background: transparent; color: var(--theme-muted); cursor: pointer; }
 .mod-ruling-info:hover, .mod-ruling-info:focus-visible { background: transparent; color: var(--theme-accent-hover); }
-.mod-ruling-popover { position: fixed; inset: auto; margin: 0; width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
-.mod-ruling-popover p { margin-block: .65rem; }
+.mod-ruling-popover { position: fixed; inset: auto; margin: 0; width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 0; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
+.mod-ruling-popover > header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .85rem; border-bottom: 1px solid var(--theme-border); background: var(--theme-surface-alt); }
+.mod-ruling-popover h5 { margin: 0; font-family: var(--theme-heading-font); font-size: 1.15rem; font-weight: var(--theme-heading-weight); line-height: 1.2; }
+.mod-ruling-popover .mod-ruling-close { flex: 0 0 auto; width: auto; min-height: 0; margin: 0; padding: .3rem .6rem; font-size: .8rem; }
+.mod-ruling-popover-copy { display: grid; gap: .65rem; padding: .85rem; line-height: 1.4; }
+.mod-ruling-popover-copy p { margin: 0; }
 @media (max-width: 420px) { .mod-entry > .mod-ruling { max-width: 6.5rem; font-size: .65rem; } }
 @media (max-width: 360px) {
     .mods-list .mod-entry { --mod-thumbnail-inset: .5rem; }

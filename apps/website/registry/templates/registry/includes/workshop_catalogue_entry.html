@@ -7,8 +7,12 @@
       <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
       {% if compact and mod.variant_reasons or mod.ruling == 'required' or mod.is_recommended %}
         <button type="button" class="mod-ruling-info" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" aria-label="About {{ mod.title }}">{% include "registry/includes/info_icon.html" %}</button>
-        <div id="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" class="mod-ruling-popover" popover="auto" role="region" aria-label="Ruling for {{ mod.title }}">
-          <strong>{% if mod.is_recommended %}Recommended (optional){% else %}{{ mod.get_ruling_display }} ruling{% endif %}</strong>
+        <div id="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" class="mod-ruling-popover" popover="auto" role="region" aria-labelledby="mod-reason-title-{{ mod.pk }}-{{ mod.ruling }}">
+          <header>
+            <h5 id="mod-reason-title-{{ mod.pk }}-{{ mod.ruling }}">{% if mod.is_recommended %}Recommended (optional){% else %}{{ mod.get_ruling_display }} ruling{% endif %}</h5>
+            <button type="button" class="dashboard-header-action mod-ruling-close" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" popovertargetaction="hide" autofocus>Close</button>
+          </header>
+          <div class="mod-ruling-popover-copy">
           {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
             <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
           {% elif mod.public_rationale %}<p>{{ mod.public_rationale|linebreaksbr }}</p>
@@ -17,7 +21,7 @@
           {% elif mod.steam_description %}<p>{{ mod.steam_description }}</p>
           {% elif mod.is_recommended %}<p>This mod is allowed and optional.</p>
           {% endif %}
-          <button type="button" class="mods-secondary-action" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" popovertargetaction="hide" autofocus>Close</button>
+          </div>
         </div>
       {% endif %}
     </div>
