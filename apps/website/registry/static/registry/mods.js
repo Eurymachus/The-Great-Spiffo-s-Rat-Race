@@ -99,15 +99,46 @@ window.RatRacePages.register((pageSignal) => {
         const details = document.createElement("small");
         details.textContent = `Workshop ID: ${item.workshop_id}`;
         copy.append(title, details);
-        const ruling = document.createElement("span");
-        ruling.className = "mod-workshop-existing-status";
-        ruling.setAttribute("role", "status");
-        ruling.textContent = item.existing ? `Already ${item.ruling}` : "";
-        ruling.hidden = !item.existing;
-        selection.classList.toggle("mod-workshop-selection-existing", item.existing);
-        selection.replaceChildren(image, copy, ruling);
-        setStatus();
-        submit.disabled = item.existing;
+        selection.replaceChildren(image, copy);
+        submit.disabled = true;
+        if (item.declaration_error || !item.mod_ids?.length) {
+            setStatus(item.declaration_error || "No Mod ID was found in the Steam description footer.", true);
+            return;
+        }
+        const fieldset = document.createElement("fieldset");
+        fieldset.className = "mod-id-choices";
+        const legend = document.createElement("legend");
+        legend.textContent = "Mod IDs to review";
+        fieldset.append(legend);
+        const choices = [];
+        item.mod_ids.forEach((id) => {
+            const label = document.createElement("label");
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.name = "mod_ids";
+            input.value = id;
+            const ruling = Object.hasOwn(item.reviewed_ids || {}, id) ? item.reviewed_ids[id] : "";
+            input.disabled = Boolean(ruling);
+            input.checked = item.mod_ids.length === 1 && !ruling;
+            label.append(input, document.createTextNode(ruling ? `${id} · ${ruling}` : id));
+            fieldset.append(label);
+            if (!ruling) choices.push(input);
+        });
+        const updateSubmit = () => { submit.disabled = !choices.some((input) => input.checked); };
+        if (choices.length > 1) {
+            const selectAll = document.createElement("button");
+            selectAll.type = "button";
+            selectAll.textContent = "Select all";
+            selectAll.addEventListener("click", () => {
+                choices.forEach((input) => { input.checked = true; });
+                updateSubmit();
+            });
+            fieldset.append(selectAll);
+        }
+        fieldset.addEventListener("change", updateSubmit);
+        copy.append(fieldset);
+        setStatus(choices.length ? "" : "All declared Mod IDs already have a review or ruling.", !choices.length);
+        updateSubmit();
     };
 
     const renderResults = (items) => {
@@ -125,18 +156,16 @@ window.RatRacePages.register((pageSignal) => {
             const title = document.createElement("strong");
             title.textContent = item.title;
             const details = document.createElement("small");
-            details.textContent = item.existing
-                ? `Workshop ID: ${item.workshop_id} · ${item.ruling}`
-                : `Workshop ID: ${item.workshop_id}`;
+            details.textContent = `Workshop ID: ${item.workshop_id}`;
             copy.append(title, details);
             option.append(image, copy);
-            option.addEventListener("click", () => chooseItem(item));
+            option.addEventListener("click", () => lookup(item.workshop_id));
             results.appendChild(option);
         });
     };
 
-    const lookup = async () => {
-        const query = search.value.trim();
+    const lookup = async (exactId) => {
+        const query = exactId || search.value.trim();
         clearSelection();
         results.replaceChildren();
         if (query.length < 3) {

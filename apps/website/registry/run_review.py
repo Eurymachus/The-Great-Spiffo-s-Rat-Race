@@ -329,6 +329,13 @@ def build_run_review(current_submission):
             "message": f"{len(events):,} ledger events decoded in sequence.",
         },
     ]
+    from .workshop_catalogue import run_mod_review_reasons
+
+    findings.extend({
+        "level": "warning",
+        "title": reason,
+        "message": "A moderator must review this mod evidence before automatic approval can proceed.",
+    } for reason in run_mod_review_reasons(decoded.projection))
     if decoded.bootstrapped:
         findings.append(
             {

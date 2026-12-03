@@ -587,6 +587,7 @@ class WorkshopModAdmin(admin.ModelAdmin):
     list_display = (
         "title",
         "workshop_id",
+        "mod_id",
         "ruling",
         "is_recommended",
         "previous_unstable_ruling",
@@ -595,9 +596,10 @@ class WorkshopModAdmin(admin.ModelAdmin):
         "updated_at",
     )
     list_filter = ("ruling", "is_recommended", "previous_unstable_ruling")
-    search_fields = ("title", "workshop_id", "submission_reason")
+    search_fields = ("title", "workshop_id", "mod_id", "submission_reason")
     readonly_fields = (
         "workshop_id",
+        "mod_id",
         "title",
         "steam_url",
         "preview_url",
@@ -615,7 +617,7 @@ class WorkshopModAdmin(admin.ModelAdmin):
         ("Participant request", {"fields": ("submitted_by", "submission_reason", "created_at")}),
         ("Previous Unstable policy", {"fields": ("previous_unstable_ruling", "unstable_ruling_notes")}),
         ("Review audit", {"fields": ("reviewed_by", "reviewed_at", "updated_at")}),
-        ("Steam Workshop metadata", {"classes": ("collapse",), "fields": ("workshop_id", "title", "steam_url", "preview_url", "creator_steam_id", "steam_checked_at")}),
+        ("Steam Workshop metadata", {"classes": ("collapse",), "fields": ("workshop_id", "mod_id", "title", "steam_url", "preview_url", "creator_steam_id", "steam_checked_at")}),
     )
 
     class Media:

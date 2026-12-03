@@ -25,13 +25,17 @@ class Command(BaseCommand):
             except SteamWorkshopError as exc:
                 failures.append(f"{workshop_id}: {exc}")
                 continue
-            existing = WorkshopMod.objects.filter(workshop_id=workshop_id).first()
+            declared = steam_item.pop("mod_ids", [])
+            steam_item.pop("declaration_error", None)
+            existing = WorkshopMod.objects.filter(workshop_id=workshop_id).order_by("pk").first()
             defaults = {
                 **steam_item,
                 "previous_unstable_ruling": previous_ruling,
                 "unstable_ruling_notes": f"{note} {HISTORICAL_UNSTABLE_SOURCE}",
                 "steam_checked_at": timezone.now(),
             }
+            if declared:
+                defaults["declared_mod_ids"] = declared
             if existing is None:
                 defaults["ruling"] = WorkshopMod.Ruling.PENDING
                 WorkshopMod.objects.create(**defaults)

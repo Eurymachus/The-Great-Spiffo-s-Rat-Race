@@ -128,9 +128,11 @@ def review_triggers(submission):
     """Compare only new evidence with the currently accepted baseline."""
     from .run_review import build_run_review
     baseline = submission.run.approved_submission
-    if not baseline:
-        return ["First approval for this run"]
     decoded = decode_run_export_cached(submission.raw_export)
+    if not baseline:
+        from .workshop_catalogue import run_mod_review_reasons
+
+        return ["First approval for this run", *run_mod_review_reasons(decoded.projection)]
     before = decode_run_export_cached(baseline.raw_export)
     reasons = [f["title"] for f in build_run_review(submission)["findings"]
                if f["level"] in {"warning", "danger"}

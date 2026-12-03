@@ -9,7 +9,7 @@
 
   <aside class="mods-guidance" aria-label="Mod eligibility guidance">
     <div>
-      <p>Only mods marked <strong>Allowed</strong> or <strong>Required</strong> in this catalogue may be used in a Rat Race 2.0 run. <strong>Disallowed</strong> and unlisted mods cannot be used.</p>
+      <p>Only mods marked <strong>Allowed</strong> or <strong>Required</strong> in this catalogue may be used in a Rat Race 2.0 run. <strong>Disallowed</strong> and unlisted mods cannot be used. If a Workshop item bundles several mods, check the ruling for the exact Mod ID you use.</p>
       <p>Not sure whether a mod qualifies? {% if release_controls.workshop_submissions %}Read the rules, then submit it for review before using it.{% else %}Read the rules or ask in the public Discord discussions.{% endif %}</p>
     </div>
     <button type="button" class="dashboard-header-action" data-mod-rules-open>More Info</button>
@@ -114,7 +114,7 @@
     <header><div><p class="account-dashboard-kicker">Team review</p><h2 id="mod-submit-title">Submit a mod for review</h2></div><button type="button" class="mods-secondary-action" data-mod-submit-close>Close</button></header>
     <div class="mod-submit-content">
       {% if request.user.is_authenticated %}
-      <p>Find a Project Zomboid Workshop mod by name, Workshop ID or full Steam URL, then tell the team why it should be considered.</p>
+      <p>Find a Project Zomboid Workshop item by name, Workshop ID or Steam URL, then select the Mod IDs you want reviewed.</p>
       <form method="post" action="{% url 'registry:mods' %}" novalidate data-mod-review-form data-workshop-lookup-url="{% url 'registry:workshop_mod_lookup' %}">
         {% csrf_token %}
         <div class="field mod-workshop-finder{% if submission_form.workshop_id.errors %} has-error{% endif %}">

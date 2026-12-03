@@ -93,6 +93,34 @@ class SubmissionPolicyTests(TestCase):
         approve_submission(sub.pk, self.staff)
         return sub
 
+    def test_unchanged_mod_snapshot_requires_review_after_ruling_changes(self):
+        from .models import WorkshopMod
+
+        mod = WorkshopMod.objects.create(
+            workshop_id="3586216562", mod_id="Variant", title="Bundle", ruling="allowed",
+        )
+        from .workshop_catalogue import REQUIRED_MOD
+
+        projection = {
+            **decode_run_export(make_export()).projection,
+            "activeMods": [
+                {"workshopId": REQUIRED_MOD[0], "modId": REQUIRED_MOD[1]},
+                {"workshopId": mod.workshop_id, "modId": mod.mod_id},
+            ],
+        }
+        first = self.submission(projection=projection)
+        approve_submission(first.pk, self.staff)
+        mod.ruling = "disallowed"
+        mod.save(update_fields=["ruling"])
+        update = self.submission(projection=projection, generated=1784800200)
+        route_run(first.run_id)
+        update.refresh_from_db()
+        self.assertEqual(update.status, RunSubmission.Status.RECEIVED)
+        self.assertTrue(any("Disallowed mod: Variant" in reason for reason in update.routing_reasons))
+        approve_submission(update.pk, self.staff)
+        update.refresh_from_db()
+        self.assertEqual(update.status, RunSubmission.Status.APPROVED)
+
     def test_new_run_needs_human_then_clean_updates_advance_in_order(self):
         first = self.submission()
         second = self.submission(generated=1784800200)

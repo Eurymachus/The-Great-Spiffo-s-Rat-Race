@@ -216,6 +216,7 @@ def make_export(
     projection = projection or {
         "schema": 1,
         "currentKills": kills,
+        "activeMods": [{"modId": "TGSRR", "workshopId": "3554864233"}],
         "character": {
             "starting": {"displayName": "Starting Survivor"},
             "chosenStartingRegion": {

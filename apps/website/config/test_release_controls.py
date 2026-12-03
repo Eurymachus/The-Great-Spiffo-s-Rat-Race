@@ -197,6 +197,7 @@ class ReleaseBoundaryTests(TestCase):
         with patch("registry.views.fetch_project_zomboid_workshop_item", return_value={
             "workshop_id": "9999999999", "title": "New Mod",
             "steam_url": "https://steamcommunity.com/sharedfiles/filedetails/?id=9999999999",
+            "mod_ids": ["NewMod"],
         }):
             self.assertEqual(self.client.post("/mods/", {"workshop_id": "9999999999", "reason": "Review this mod"}).status_code, 302)
         self.assertEqual(WorkshopMod.objects.get(workshop_id="9999999999").ruling, "pending")

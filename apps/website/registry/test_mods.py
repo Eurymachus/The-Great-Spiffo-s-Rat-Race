@@ -26,12 +26,14 @@ class ModsPageTests(TestCase):
         )
         WorkshopMod.objects.create(
             workshop_id="1234567890",
+            mod_id="AllowedExample",
             title="Allowed Example",
             steam_url="https://steamcommunity.com/sharedfiles/filedetails/?id=1234567890",
             ruling=WorkshopMod.Ruling.ALLOWED,
         )
         WorkshopMod.objects.create(
             workshop_id="1234567891",
+            mod_id="DisallowedExample",
             title="Disallowed Example",
             steam_url="https://steamcommunity.com/sharedfiles/filedetails/?id=1234567891",
             ruling=WorkshopMod.Ruling.DISALLOWED,
@@ -88,7 +90,9 @@ class ModsPageTests(TestCase):
         self.assertIn(">Allowed Example</a>", results)
         self.assertIn("mod-ruling-allowed", results)
         self.assertIn('src="https://example.com/mod-preview.png"', results)
-        for detail in ("Example rationale", "42 Steam subscribers", "mod-entry-categories"):
+        self.assertIn('popover="auto"', results)
+        self.assertIn("Example rationale", results)
+        for detail in ("42 Steam subscribers", "mod-entry-categories"):
             self.assertNotIn(detail, results)
         self.assertContains(page, "mod-entry-preview")  # Required remains illustrated.
 
@@ -101,7 +105,7 @@ class ModsPageTests(TestCase):
 
         self.assertContains(page, "Recommended mods")
         self.assertContains(page, "Recommended")
-        self.assertContains(page, "Allowed Example", count=1)
+        self.assertContains(page, ">Allowed Example</a>", count=1)
 
     def test_disallowed_filter_keeps_recommended_and_required_above_search(self):
         recommended = WorkshopMod.objects.get(workshop_id="1234567890")
@@ -111,7 +115,7 @@ class ModsPageTests(TestCase):
         page = self.client.get(reverse("registry:mods"), {"ruling": "disallowed"})
 
         self.assertContains(page, "Recommended mods")
-        self.assertContains(page, "Allowed Example", count=1)
+        self.assertContains(page, ">Allowed Example</a>", count=1)
         self.assertContains(page, "Disallowed Example")
         html = page.content.decode()
         self.assertLess(html.index("Required mods"), html.index("Recommended mods"))
@@ -166,13 +170,14 @@ class ModsPageTests(TestCase):
                 else:
                     self.assertContains(page, "New Workshop mod requests are currently closed.")
 
-    def test_duplicate_submission_preserves_reason_and_shows_ruling(self):
+    @patch("registry.views.fetch_project_zomboid_workshop_item", return_value={"mod_ids": ["AllowedExample"]})
+    def test_duplicate_submission_preserves_reason_and_shows_ruling(self, fetch):
         self.client.force_login(self.racer)
         page = self.client.post(
             reverse("registry:mods"),
             {"workshop_id": "1234567890", "reason": "Useful quality of life."},
         )
-        self.assertContains(page, "already Allowed")
+        self.assertContains(page, "already has a review or ruling")
         self.assertContains(page, "Useful quality of life.")
         self.assertContains(page, "data-open-on-load")
 
@@ -201,7 +206,7 @@ class ModsPageTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["results"][0]["title"], "Better Containers")
-        self.assertFalse(response.json()["results"][0]["existing"])
+        self.assertEqual(response.json()["results"][0]["reviewed_ids"], {})
         fetch_item.assert_called_once_with("3586216562")
 
     @patch("registry.views.search_project_zomboid_workshop_items")
@@ -222,8 +227,7 @@ class ModsPageTests(TestCase):
         )
 
         result = response.json()["results"][0]
-        self.assertTrue(result["existing"])
-        self.assertEqual(result["ruling"], "Allowed")
+        self.assertEqual(result["reviewed_ids"], {"AllowedExample": "Allowed"})
 
     @patch("registry.views.fetch_project_zomboid_workshop_item")
     def test_valid_steam_item_creates_pending_review(self, fetch_item):
@@ -233,6 +237,7 @@ class ModsPageTests(TestCase):
             "steam_url": "https://steamcommunity.com/sharedfiles/filedetails/?id=1234567892",
             "preview_url": "https://example.com/preview.jpg",
             "creator_steam_id": "76561198000000000",
+            "mod_ids": ["NewExample"],
         }
         self.client.force_login(self.racer)
         response = self.client.post(

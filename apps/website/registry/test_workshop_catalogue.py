@@ -1,12 +1,15 @@
 from datetime import timedelta
+from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from .models import ChallengeRun, Participant, RunSubmission, WorkshopMod
-from .steam_workshop import SteamWorkshopError
-from .workshop_catalogue import approved_workshop_usage, refresh_workshop_metadata, refresh_workshop_usage
+from .steam_workshop import SteamWorkshopError, declared_mod_ids
+from .workshop_catalogue import approved_workshop_usage, refresh_workshop_metadata, refresh_workshop_usage, run_mod_review_reasons
 
 
 class WorkshopCatalogueTests(TestCase):
@@ -69,3 +72,78 @@ class WorkshopCatalogueTests(TestCase):
         refresh_workshop_usage()
         self.mod.refresh_from_db()
         self.assertIsNone(self.mod.participant_usage)
+
+    def test_only_explicit_footer_declarations_are_accepted(self):
+        description = "<p>Mod ID: ExampleOnly</p>Prose mentions Mod ID: arbitrary.<br><b>Workshop ID:</b> 3586216562<br>[b]Mod ID:[/b] REORDER_CONTAINERS\nMod IDs: EURY_CONTAINERS, REORDER_CONTAINERS"
+        self.assertEqual(declared_mod_ids(description, "3586216562"), ["REORDER_CONTAINERS", "EURY_CONTAINERS"])
+        for bad, reason in (
+            ("Example: Mod ID: abc", "No Mod ID"),
+            ("Mod ID: abc\nThanks for reading", "No Mod ID"),
+            ("Workshop ID: 123456\nMod ID: abc", "conflicts"),
+            ("Mod ID: two words", "invalid"),
+        ):
+            with self.subTest(bad=bad), self.assertRaisesMessage(SteamWorkshopError, reason):
+                declared_mod_ids(bad, "3586216562")
+
+    @patch("registry.views.fetch_project_zomboid_workshop_item")
+    @patch("registry.views.exceeded", return_value=False)
+    def test_submit_siblings_and_reject_missing_invalid_and_duplicate_selections(self, rate_limit, fetch):
+        user = Participant.objects.create_user(email="variant@example.test", nickname="Variant user", status="verified")
+        self.client.force_login(user)
+        url = reverse("registry:mods")
+        data = {"workshop_id": "3586216562", "reason": "Separate sibling reviews"}
+        metadata = {"workshop_id": "3586216562", "title": "Bundle", "steam_url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3586216562"}
+        fetch.side_effect = lambda _: {**metadata, "mod_ids": []}
+        self.assertContains(self.client.post(url, data), "No Mod ID was found")
+        fetch.side_effect = lambda _: {**metadata, "mod_ids": ["One", "Two", "Three"]}
+        self.assertContains(self.client.post(url, data), "Select at least one")
+        self.assertContains(self.client.post(url, {**data, "mod_ids": ["one"]}), "no longer match")
+        self.assertRedirects(self.client.post(url, {**data, "mod_ids": ["One", "Two"]}), url)
+        rows = WorkshopMod.objects.filter(workshop_id="3586216562")
+        rows.filter(mod_id="One").update(ruling="allowed")
+        self.assertContains(self.client.post(url, {**data, "mod_ids": ["One"]}), "already has a review")
+        self.assertRedirects(self.client.post(url, {**data, "mod_ids": ["Three"]}), url)
+        self.assertCountEqual(rows.values_list("mod_id", "ruling"), [("One", "allowed"), ("Two", "pending"), ("Three", "pending")])
+
+    def test_group_same_rulings_and_keep_history_from_authorizing_a_variant(self):
+        self.mod.declared_mod_ids = ["One", "Two", "Three", "Four"]
+        self.mod.save(update_fields=["declared_mod_ids"])
+        for mod_id, ruling in (("One", "allowed"), ("Two", "allowed"), ("Three", "disallowed")):
+            WorkshopMod.objects.create(workshop_id=self.mod.workshop_id, mod_id=mod_id, title=self.mod.title, ruling=ruling)
+        url = reverse("registry:mods")
+        page = self.client.get(url, {"view": "list", "q": "Steam mod"})
+        for text in ("One · Two", "Three", "Four", "Needs review"):
+            self.assertContains(page, text)
+        self.assertContains(page, ">Steam mod</a>", count=3)
+        page = self.client.get(url, {"ruling": "allowed", "q": "Steam mod"})
+        self.assertContains(page, "One · Two")
+        self.assertNotContains(page, ">Three<")
+
+    def test_run_review_checks_exact_pairs_and_current_rulings(self):
+        required = {"workshopId": "3554864233", "modId": "TGSRR"}
+        variant = {"workshopId": self.mod.workshop_id, "modId": "One"}
+        self.assertIn("no approved ruling", run_mod_review_reasons({"activeMods": [required, variant]})[0])
+        row = WorkshopMod.objects.create(workshop_id=self.mod.workshop_id, mod_id="One", title=self.mod.title, ruling="allowed")
+        self.assertEqual(run_mod_review_reasons({"activeMods": [required, variant]}), [])
+        row.ruling = "disallowed"
+        row.save(update_fields=["ruling"])
+        reasons = " ".join(run_mod_review_reasons({"activeMods": [
+            variant, {"workshopId": "987654", "modId": "One"}, {"workshopId": "", "modId": "Local"},
+        ]}))
+        for expected in ("Disallowed mod", "does not match", "missing or invalid Steam Workshop ID", "Required Rat Race mod is missing"):
+            self.assertIn(expected, reasons)
+
+    def test_migration_maps_only_the_official_required_mod_and_keeps_history(self):
+        from django.apps import apps
+        from django.db import connection
+
+        self.mod.public_rationale = "Historical reason"
+        self.mod.save(update_fields=["public_rationale"])
+        required = WorkshopMod.objects.get(workshop_id="3554864233")
+        WorkshopMod.objects.filter(pk=required.pk).update(mod_id="", declared_mod_ids=[])
+        migration = import_module("registry.migrations.0004_workshop_mod_variants")
+        migration.map_official_mod(apps, SimpleNamespace(connection=connection))
+        self.mod.refresh_from_db()
+        required.refresh_from_db()
+        self.assertEqual((required.mod_id, required.declared_mod_ids), ("TGSRR", ["TGSRR"]))
+        self.assertEqual((self.mod.mod_id, self.mod.ruling, self.mod.public_rationale), ("", "allowed", "Historical reason"))

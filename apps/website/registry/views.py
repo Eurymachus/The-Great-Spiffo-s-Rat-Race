@@ -79,10 +79,12 @@ from .submission_approval import route_run
 from .run_public import build_public_run_context
 from .steam_workshop import (
     SteamWorkshopError,
+    MOD_ID_PATTERN,
     fetch_project_zomboid_workshop_item,
     search_project_zomboid_workshop_items,
 )
 from .challenge_modes import resolve_challenge_mode
+from .workshop_catalogue import public_workshop_entries
 from .notifications import notify
 from .legacy_submissions import calculate_legacy_progress
 from .rate_limit import exceeded, request_ip
@@ -873,34 +875,43 @@ def mods_catalogue(request):
             response_status = 429
         elif form.is_valid():
             workshop_id = form.cleaned_data["workshop_id"]
-            existing = WorkshopMod.objects.filter(workshop_id=workshop_id).first()
-            if existing:
-                form.add_error(
-                    "workshop_id",
-                    f"This mod is already {existing.get_ruling_display()}.",
-                )
-            else:
-                try:
-                    steam_item = fetch_project_zomboid_workshop_item(workshop_id)
-                except SteamWorkshopError as exc:
-                    form.add_error("workshop_id", str(exc))
-                else:
-                    try:
+            try:
+                steam_item = fetch_project_zomboid_workshop_item(workshop_id)
+                declared = steam_item.pop("mod_ids", [])
+                declaration_error = steam_item.pop("declaration_error", "")
+                if not declared:
+                    raise SteamWorkshopError(declaration_error or "No Mod ID was found in the Steam description footer. Ask the uploader to add one.")
+                selected = request.POST.getlist("mod_ids")
+                if not selected and len(declared) == 1:
+                    selected = declared
+                if not selected:
+                    raise SteamWorkshopError("Select at least one Mod ID to review.")
+                if len(selected) > 50 or len(set(selected)) != len(selected) or any(
+                    not MOD_ID_PATTERN.fullmatch(value) or value not in declared for value in selected
+                ):
+                    raise SteamWorkshopError("The selected Mod IDs no longer match Steam. Search for the item again and reselect its current IDs.")
+                with transaction.atomic():
+                    rows = WorkshopMod.objects.select_for_update().filter(workshop_id=workshop_id).order_by("pk")
+                    existing = set(rows.values_list("mod_id", flat=True))
+                    if existing.intersection(selected):
+                        raise SteamWorkshopError("A selected Mod ID already has a review or ruling. Select only the remaining IDs.")
+                    for mod_id in selected:
                         WorkshopMod.objects.create(
                             **steam_item,
+                            mod_id=mod_id,
                             ruling=WorkshopMod.Ruling.PENDING,
                             submission_reason=form.cleaned_data["reason"],
                             submitted_by=request.user,
                             steam_checked_at=timezone.now(),
                         )
-                    except IntegrityError:
-                        form.add_error(
-                            "workshop_id",
-                            "This mod has already been submitted for review.",
-                        )
-                    else:
-                        messages.success(request, "Mod submitted for team review.")
-                        return redirect("registry:mods")
+                    WorkshopMod.objects.filter(pk=rows.first().pk).update(declared_mod_ids=declared)
+            except SteamWorkshopError as exc:
+                form.add_error("workshop_id", str(exc))
+            except IntegrityError:
+                form.add_error("workshop_id", "A selected Mod ID already has a review or ruling. Search again to see the remaining IDs.")
+            else:
+                messages.success(request, "Mod submitted for team review.")
+                return redirect("registry:mods")
 
     query = request.GET.get("q", "").strip()[:100]
     ruling = request.GET.get("ruling", "all")
@@ -909,7 +920,7 @@ def mods_catalogue(request):
         view_mode = "cards"
     if ruling not in {"all", WorkshopMod.Ruling.ALLOWED, WorkshopMod.Ruling.DISALLOWED}:
         ruling = "all"
-    public_mods = list(WorkshopMod.objects.exclude(ruling=WorkshopMod.Ruling.PENDING))
+    public_mods = public_workshop_entries()
     required_mods = [mod for mod in public_mods if mod.ruling == WorkshopMod.Ruling.REQUIRED]
     recommended_mods = [mod for mod in public_mods if mod.is_recommended]
     categories = {}
@@ -923,7 +934,8 @@ def mods_catalogue(request):
         mod for mod in public_mods
         if mod.ruling != WorkshopMod.Ruling.REQUIRED and not mod.is_recommended
         and (ruling == "all" or mod.ruling == ruling)
-        and (search_query in mod.title.casefold() or search_query in mod.workshop_id)
+        and (search_query in mod.title.casefold() or search_query in mod.workshop_id
+             or any(search_query in mod_id.casefold() for mod_id in mod.displayed_mod_ids))
         and (not selected_categories or any(category.casefold() in selected_categories for category in mod.steam_categories))
     ]
     filters = QueryDict(mutable=True)
@@ -995,20 +1007,15 @@ def workshop_mod_lookup(request):
     except SteamWorkshopError as exc:
         return JsonResponse({"error": str(exc)}, status=503)
 
-    existing = {
-        mod.workshop_id: mod
-        for mod in WorkshopMod.objects.filter(
-            workshop_id__in=[item["workshop_id"] for item in items]
-        )
-    }
+    existing = {}
+    for mod in WorkshopMod.objects.filter(workshop_id__in=[item["workshop_id"] for item in items]).exclude(mod_id=""):
+        existing.setdefault(mod.workshop_id, {})[mod.mod_id] = mod.get_ruling_display()
     results = []
     for item in items:
-        mod = existing.get(item["workshop_id"])
         results.append(
             {
                 **item,
-                "existing": bool(mod),
-                "ruling": mod.get_ruling_display() if mod else "",
+                "reviewed_ids": existing.get(item["workshop_id"], {}),
             }
         )
     return JsonResponse({"results": results})

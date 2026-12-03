@@ -1,6 +1,7 @@
 from administration.provider_credentials import get_provider_credentials, ProviderConfigurationError
 import json
 import re
+from html import unescape
 from django.utils.html import strip_tags
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -19,6 +20,39 @@ STEAM_WORKSHOP_QUERY_URL = (
 
 class SteamWorkshopError(Exception):
     pass
+
+
+MOD_ID_PATTERN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+WORKSHOP_ID_PATTERN = re.compile(r"[0-9]{6,20}")
+
+
+def declared_mod_ids(description, workshop_id):
+    """Read the final declaration block. Examples in description prose are ignored."""
+    text = re.sub(r"(?i)<br\s*/?>|</(?:p|div|li)>|\[br\s*/?\]|\[/(?:p|list|h[1-6])\]", "\n", unescape(description))
+    text = strip_tags(text)
+    text = re.sub(r"(?i)\[/?(?:b|i|u|s|p|list|h[1-6]|code|quote)(?:=[^\]\n]*)?\]|\[\*\]", "", text)
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    declarations = []
+    while lines:
+        match = re.fullmatch(r"(Workshop ID|Mod IDs?)\s*:\s*(.*)", lines[-1], re.I)
+        if not match:
+            break
+        declarations.append((match[1].casefold(), match[2]))
+        lines.pop()
+    ids = []
+    workshop_ids = []
+    for label, value in reversed(declarations):
+        if label == "workshop id":
+            workshop_ids.append(value)
+        else:
+            ids.extend(part.strip() for part in value.split(","))
+    if workshop_ids and set(workshop_ids) != {str(workshop_id)}:
+        raise SteamWorkshopError("The Workshop ID in the description footer conflicts with this item. Ask the uploader to correct it and search again.")
+    if not ids:
+        raise SteamWorkshopError("No Mod ID was found in the Steam description footer. Ask the uploader to add a Mod ID declaration, then search again.")
+    if len(ids) > 50 or not all(MOD_ID_PATTERN.fullmatch(value) for value in ids):
+        raise SteamWorkshopError("The Steam description footer has invalid Mod ID declarations. Ask the uploader to list the exact IDs and search again.")
+    return list(dict.fromkeys(ids))
 
 
 def fetch_workshop_details(workshop_ids):
@@ -70,11 +104,13 @@ def workshop_catalogue_metadata(item):
 def fetch_project_zomboid_workshop_item(workshop_id):
     details = fetch_workshop_details([workshop_id])
     item = details[0] if details else {}
-    if str(item.get("publishedfileid", "")) != str(workshop_id) or item.get("result") != 1:
+    if not isinstance(item, dict) or str(item.get("publishedfileid", "")) != str(workshop_id) or item.get("result") != 1:
         raise SteamWorkshopError("That Steam Workshop item could not be found.")
-    if int(item.get("consumer_app_id") or 0) != PROJECT_ZOMBOID_APP_ID:
+    if str(item.get("consumer_app_id")) != str(PROJECT_ZOMBOID_APP_ID):
         raise SteamWorkshopError("That Workshop item is not for Project Zomboid.")
-    return {
+    if item.get("file_type", item.get("filetype", 0)) not in (0, "0"):
+        raise SteamWorkshopError("Select an individual Project Zomboid mod, rather than a collection.")
+    details = {
         "workshop_id": str(workshop_id),
         "title": str(item.get("title") or f"Workshop item {workshop_id}")[:255],
         "steam_url": (
@@ -84,6 +120,11 @@ def fetch_project_zomboid_workshop_item(workshop_id):
         "preview_url": str(item.get("preview_url") or "")[:1000],
         "creator_steam_id": str(item.get("creator") or "")[:32],
     }
+    try:
+        details["mod_ids"] = declared_mod_ids(str(item.get("description") or ""), workshop_id)
+    except SteamWorkshopError as exc:
+        details.update(mod_ids=[], declaration_error=str(exc))
+    return details
 
 
 def search_project_zomboid_workshop_items(search_text, *, limit=8):

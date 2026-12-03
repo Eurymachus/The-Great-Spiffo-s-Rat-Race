@@ -3,13 +3,32 @@
     {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
   </div>
   <div class="mod-entry-copy">
-    {% if mod.ruling == 'required' %}<span class="mod-ruling mod-ruling-required">{{ mod.get_ruling_display }}</span>{% endif %}
-    <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
+    <div class="mod-entry-title">
+      <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
+      {% if compact and mod.variant_reasons or mod.ruling == 'required' or mod.is_recommended %}
+        <button type="button" class="mod-ruling-info" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" aria-label="About {{ mod.title }}">i</button>
+        <div id="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" class="mod-ruling-popover" popover="auto" role="region" aria-label="Ruling for {{ mod.title }}">
+          <strong>{% if mod.is_recommended %}Recommended (optional){% else %}{{ mod.get_ruling_display }} ruling{% endif %}</strong>
+          {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
+            <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
+          {% elif mod.public_rationale %}<p>{{ mod.public_rationale|linebreaksbr }}</p>
+          {% elif mod.variant_reasons %}
+            {% for mod_id, reason in mod.variant_reasons %}<p><strong>{{ mod_id }}</strong> {{ reason|linebreaksbr }}</p>{% endfor %}
+          {% elif mod.steam_description %}<p>{{ mod.steam_description }}</p>
+          {% elif mod.is_recommended %}<p>This mod is allowed and optional.</p>
+          {% endif %}
+          <button type="button" class="mods-secondary-action" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" popovertargetaction="hide" autofocus>Close</button>
+        </div>
+      {% endif %}
+    </div>
+    {% if mod.displayed_mod_ids %}<small class="mod-entry-identifiers" aria-label="Mod IDs">{{ mod.displayed_mod_ids|join:" · " }}</small>{% endif %}
     {% if not compact %}
-    {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
-      <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
-    {% elif mod.public_rationale or mod.steam_description %}
-      <p>{% firstof mod.public_rationale mod.steam_description as description %}{{ description|truncatechars:280 }}</p>
+    {% if mod.ruling != 'required' and not mod.is_recommended %}
+      {% if mod.variant_reasons and not mod.public_rationale %}
+        {% for mod_id, reason in mod.variant_reasons %}<p><strong>{{ mod_id }}</strong> {{ reason|truncatechars:280 }}</p>{% endfor %}
+      {% elif mod.public_rationale or mod.steam_description %}
+        <p>{% firstof mod.public_rationale mod.steam_description as description %}{{ description|truncatechars:280 }}</p>
+      {% endif %}
     {% endif %}
     {% if mod.steam_categories %}
       <ul class="mod-entry-categories" aria-label="Steam categories">
@@ -24,5 +43,5 @@
     </small>
     {% endif %}
   </div>
-  {% if mod.ruling != 'required' %}<span class="mod-ruling mod-ruling-{{ mod.ruling }}">{{ mod.get_ruling_display }}</span>{% endif %}
+  <span class="mod-ruling mod-ruling-{% if mod.is_recommended %}recommended{% else %}{{ mod.ruling }}{% endif %}">{% if mod.is_recommended %}Recommended{% elif mod.ruling == 'unreviewed' %}Needs review{% else %}{{ mod.get_ruling_display }}{% endif %}</span>
 </article>

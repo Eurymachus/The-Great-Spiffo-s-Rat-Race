@@ -283,7 +283,8 @@ class WorkshopMod(models.Model):
         NOT_REVIEWED = "not_reviewed", "Not reviewed"
         UNKNOWN = "unknown", "Unknown"
 
-    workshop_id = models.CharField(max_length=20, unique=True)
+    workshop_id = models.CharField(max_length=20)
+    mod_id = models.CharField(max_length=128, blank=True, help_text="Case-sensitive Project Zomboid mod ID.")
     title = models.CharField(max_length=255)
     steam_url = models.URLField(max_length=500)
     preview_url = models.URLField(max_length=1000, blank=True)
@@ -323,6 +324,7 @@ class WorkshopMod(models.Model):
     )
     steam_checked_at = models.DateTimeField(blank=True, null=True)
     steam_categories = models.JSONField(default=list, blank=True, editable=False)
+    declared_mod_ids = models.JSONField(default=list, blank=True, editable=False)
     steam_description = models.CharField(max_length=400, blank=True, editable=False)
     steam_subscribers = models.PositiveBigIntegerField(null=True, editable=False)
     steam_metadata_refreshed_at = models.DateTimeField(null=True, editable=False)
@@ -336,6 +338,7 @@ class WorkshopMod(models.Model):
         verbose_name = "Workshop mod"
         verbose_name_plural = "Workshop mods"
         constraints = (
+            models.UniqueConstraint(fields=("workshop_id", "mod_id"), name="workshop_mod_pair_unique"),
             models.CheckConstraint(
                 condition=models.Q(is_recommended=False) | models.Q(ruling="allowed"),
                 name="recommended_workshop_mod_is_allowed",
@@ -343,7 +346,7 @@ class WorkshopMod(models.Model):
         )
 
     def __str__(self):
-        return self.title
+        return f"{self.title} ({self.mod_id})" if self.mod_id else self.title
 
 
 class ExploitRuling(models.Model):

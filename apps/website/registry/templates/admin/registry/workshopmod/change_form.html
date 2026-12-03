@@ -9,6 +9,7 @@
           <p class="mod-review-kicker">Mod approval review</p>
           <h2>{{ original.title }}</h2>
           <p>Steam Workshop ID: <strong>{{ original.workshop_id }}</strong></p>
+          <p>Mod ID: <strong>{{ original.mod_id|default:"Unmapped legacy ruling" }}</strong></p>
           <a class="button" href="{{ original.steam_url }}" target="_blank" rel="noopener noreferrer">View on Steam</a>
         </div>
         <span class="mod-review-status status-{{ original.ruling }}">{{ original.get_ruling_display }}</span>

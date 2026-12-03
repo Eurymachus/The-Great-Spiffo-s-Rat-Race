@@ -1424,7 +1424,7 @@
 .mods-category-options label { display: flex; align-items: start; gap: .4rem; }
 .mods-category-options a { color: var(--theme-accent-hover); }
 .mod-entry { --mod-thumbnail-size: 6rem; --mod-thumbnail-inset: 1rem; display: grid; grid-template-columns: var(--mod-thumbnail-size) minmax(0, 1fr); align-items: center; padding-inline-start: var(--mod-thumbnail-inset); overflow: hidden; }
-.mod-entry:not(.mod-entry-required) { grid-template-columns: var(--mod-thumbnail-size) minmax(0, 1fr) auto; padding-inline-end: var(--mod-thumbnail-inset); }
+.mod-entry { grid-template-columns: var(--mod-thumbnail-size) minmax(0, 1fr) auto; padding-inline-end: var(--mod-thumbnail-inset); }
 .mod-entry > .mod-ruling { justify-self: end; }
 .mod-entry-preview { display: grid; place-items: center; width: var(--mod-thumbnail-size); height: var(--mod-thumbnail-size); margin-block: .5rem; box-sizing: border-box; background: var(--theme-surface-alt); }
 .mod-entry-preview img { display: block; width: 100%; height: 100%; aspect-ratio: 1; object-fit: contain; }
@@ -1433,6 +1433,17 @@
 .mod-entry-copy h4 a,
 .mod-entry-copy h4 a:visited { color: var(--theme-accent-hover); }
 .mod-entry-copy h4 a:hover { color: var(--theme-text); }
+.mod-entry-title { display: flex; align-items: center; gap: .5rem; }
+.mod-entry-title h4 { min-width: 0; }
+.mod-ruling-info { flex: 0 0 auto; display: grid; place-items: center; min-width: 1.75rem; min-height: 1.75rem; padding: 0; border: 1px solid var(--theme-border); border-radius: 50%; background: var(--theme-surface-alt); color: var(--theme-accent-hover); font: inherit; cursor: pointer; }
+.mod-ruling-popover { width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
+.mod-ruling-popover p { margin-block: .65rem; }
+@media (max-width: 420px) { .mod-entry > .mod-ruling { max-width: 6.5rem; font-size: .65rem; } }
+.mod-entry-identifiers { display: block; color: var(--theme-muted); }
+.mod-ruling-unreviewed { color: var(--theme-muted); }
+.mod-id-choices { min-width: 0; margin: .5rem 0; }
+.mod-id-choices label { display: flex; align-items: start; gap: .45rem; overflow-wrap: anywhere; }
+.mod-id-choices input { flex: 0 0 auto; }
 .mod-entry-copy p { margin: 0 0 .45rem; color: var(--theme-muted); }
 .mod-entry-stats, .mod-entry-categories { display: flex; flex-wrap: wrap; gap: .3rem .75rem; color: var(--theme-muted); }
 .mod-entry-categories { margin: 0 0 .4rem; padding: 0; list-style: none; font-size: .75rem; }
