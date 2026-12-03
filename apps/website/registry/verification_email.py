@@ -12,9 +12,9 @@ def current_brand_titles():
     return settings.SITE_FULL_TITLE, settings.SITE_SHORT_TITLE, settings.SITE_TAGLINE
 
 
-def send_verification_email(participant: Participant, verification_url: str) -> None:
+def send_verification_email(participant: Participant, verification_url: str) -> int:
     full_title, short_title, tagline = current_brand_titles()
-    send_mail(
+    return send_mail(
         subject=f"Verify your {short_title} nickname",
         message=(
             f"Hello {participant.nickname},\n\n"

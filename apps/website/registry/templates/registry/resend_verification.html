@@ -7,7 +7,7 @@
 <section class="card">
     {% if submitted %}
         <h2>Check your email</h2>
-        <p>If a pending registration exists for that address, a new verification link has been sent.</p>
+        <p>If a pending registration exists for that address, look for a new verification link. If no email arrives, you can <a href="{% url 'registry:resend' %}">try again</a>.</p>
         <p>Can’t find the email? Check your Junk or Spam folder. If it’s there, mark it as “Not junk” to help future emails reach your inbox.</p>
         {% if development_verification_url %}
             <div class="development-link">

@@ -5,10 +5,15 @@
 {% block content %}
 <section class="card confirmation">
     <p class="success-mark" aria-hidden="true">✉</p>
-    <h2>Check your email</h2>
+    <h2>{% if registration_mail_failed %}Verification email couldn’t be sent{% else %}Check your email{% endif %}</h2>
     <p><strong>{{ nickname }}</strong> is pending verification.</p>
-    <p>Open the verification link we sent to finish reserving your nickname.</p>
+    {% if registration_mail_failed %}
+        <p>Your registration is saved. Request a new verification email to activate your account.</p>
+        <p><a class="dashboard-header-action" href="{% url 'registry:resend' %}">Resend verification email</a></p>
+    {% else %}
+        <p>Open the verification link we sent to finish reserving your nickname.</p>
         <p>Can’t find the email? Check your Junk or Spam folder. If it’s there, mark it as “Not junk” to help future emails reach your inbox.</p>
+    {% endif %}
     {% if development_verification_url %}
         <div class="development-link">
             <strong>Local development shortcut</strong>

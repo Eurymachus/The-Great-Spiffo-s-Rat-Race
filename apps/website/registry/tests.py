@@ -1296,6 +1296,44 @@ class RegistrationTests(TestCase):
         self.assertRedirects(response, reverse("registry:thanks"))
         self.assertEqual(Participant.objects.get().nationality.code, "GB")
 
+    def test_verification_delivery_failure_offers_resend_and_preserves_pending_account(self):
+        from urllib.error import URLError
+
+        with patch("registry.views.send_verification_email", side_effect=URLError("private detail")):
+            with self.assertLogs("registry.views", level="WARNING") as logs:
+                response = self.client.post(reverse("registry:register"), self.registration_data(), follow=True)
+        self.assertContains(response, "Verification email couldn’t be sent")
+        self.assertContains(response, f'href="{reverse("registry:resend")}">Resend verification email')
+        self.assertNotContains(response, "Open the verification link we sent")
+        self.assertNotIn("private detail", " ".join(logs.output))
+        participant = Participant.objects.get()
+        self.assertEqual(participant.status, Participant.Status.PENDING)
+        self.assertFalse(participant.is_active)
+        self.assertIsNone(participant.verification_sent_at)
+        self.assertEqual(len(mail.outbox), 0)
+
+        response = self.client.post(reverse("registry:resend"), {"email": participant.email})
+        self.assertContains(response, "Check your email")
+        participant.refresh_from_db()
+        self.assertIsNotNone(participant.verification_sent_at)
+        self.assertFalse(participant.is_active)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertContains(self.client.get(reverse("registry:thanks")), "Open the verification link we sent")
+
+    def test_failed_resend_does_not_disclose_pending_registration(self):
+        participant = Participant.objects.create_user(email="pending@example.com", nickname="Pending")
+        url = reverse("registry:resend")
+        with patch("registry.views.send_verification_email", return_value=0) as send:
+            with self.assertLogs("registry.views", level="WARNING"):
+                pending = self.client.post(url, {"email": participant.email})
+            unknown = self.client.post(url, {"email": "unknown@example.com"})
+        send.assert_called_once()
+        for response in (pending, unknown):
+            self.assertContains(response, "If a pending registration exists for that address")
+            self.assertNotContains(response, "has been sent")
+        participant.refresh_from_db()
+        self.assertIsNone(participant.verification_sent_at)
+
     def test_registration_rejects_unknown_nationality(self):
         response = self.client.post(
             reverse("registry:register"), self.registration_data(nationality="XX")

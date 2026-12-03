@@ -8,6 +8,7 @@ from smtplib import SMTPException
 from urllib.error import URLError
 
 from django.conf import settings
+from administration.provider_credentials import ProviderConfigurationError
 from config.release_controls import enabled, admin_preview, current_state
 from config.staging_email import StagingEmailBlocked
 from operations.runtime_state import rate_limit_retry_at
@@ -309,7 +310,16 @@ def issue_verification(participant, request):
             kwargs={"token": create_verification_token(participant)},
         )
     )
-    send_verification_email(participant, verification_url)
+    try:
+        sent = send_verification_email(participant, verification_url)
+    except (StagingEmailBlocked, SMTPException, OSError, ProviderConfigurationError) as exc:
+        logging.getLogger(__name__).warning(
+            "Verification email delivery failed (%s).", type(exc).__name__,
+        )
+        return None
+    if not sent:
+        logging.getLogger(__name__).warning("Verification email backend accepted no messages.")
+        return None
     participant.verification_sent_at = timezone.now()
     participant.save(update_fields=("verification_sent_at",))
     return verification_url
@@ -435,9 +445,11 @@ def register(request):
         verification_url = issue_verification(participant, request)
         request.session["registered_nickname"] = participant.nickname
         request.session["registered_participant_id"] = str(participant.pk)
+        request.session["registration_mail_failed"] = verification_url is None
         request.session.pop(AGE_ELIGIBILITY_SESSION_KEY, None)
         request.session.pop(AGE_ELIGIBILITY_HANDOFF_KEY, None)
-        if settings.DEBUG:
+        request.session.pop("development_verification_url", None)
+        if settings.DEBUG and verification_url:
             request.session["development_verification_url"] = verification_url
         return redirect("registry:thanks")
     return render(
@@ -471,6 +483,11 @@ def thanks(request):
         )
     context = {
         "nickname": nickname,
+        "registration_mail_failed": (
+            request.session.get("registration_mail_failed", False)
+            and participant is not None
+            and participant.verification_sent_at is None
+        ),
         "development_verification_url": request.session.get(
             "development_verification_url"
         ),
@@ -516,7 +533,7 @@ def resend_verification(request):
                 participant.status = Participant.Status.PENDING
                 participant.save(update_fields=("status",))
                 verification_url = issue_verification(participant, request)
-                if settings.DEBUG:
+                if settings.DEBUG and verification_url:
                     development_verification_url = verification_url
     return render(
         request,
