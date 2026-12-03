@@ -1,5 +1,34 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Steam-backed Mods catalogue, 3 December 2026
+
+Staging runs `baa68a19da879106e32e1fc784f8ac2eab58aa1d` with
+`registry.0003_workshop_catalogue_cache`, retaining the signup recovery fix.
+Required and optional Recommended mods stay above search. Categories use
+OR matching and combine with search and ruling. Illustrated and List keep
+the active filters. Workshop links and ID searches still resolve.
+
+The staging worker checks hourly, requests up to 50 due items at a time
+from Steam GetPublishedFileDetails and limits each item's attempts to once
+per 24 hours. It keeps the last good data on failures and distinguishes
+missing subscriber counts from zero. The official mod cached Hardmode
+and 3,270 subscribers at 00:40:15 GMT. Build 42 was excluded from categories.
+Usage reads verified participants' latest approved snapshots on active
+official runs and deduplicates across their runs. Staging lacked reliable
+usage evidence, so usage remains unavailable. The bounded scan also leaves
+usage unavailable if it finds incomplete snapshots or exceeds 500 eligible
+runs. Periodic refresh is staging-only in this build.
+
+All 24 focused tests and the JavaScript syntax check passed. An additional
+worker shutdown test also failed on the preceding staging build because its
+test case disallows database access. Staging preview returned 200 for Mods
+and anonymous access returned construction 503. Chrome checks of the staging
+render at 1440 px and 390 px verified square, contained previews and category
+selection without overflow. Staging readiness returned 200 with one web and
+worker. Checkpoint `backup-20261203T003929Z-a56ca693` passed verification.
+Release controls and previews matched baseline. Live stayed healthy on
+`14442b3` with its previous process IDs and configuration.
+
 ## Staging signup verification recovery, 3 December 2026
 
 Staging runs `d7fa987b1b48ca3c81fe4ae5e57084bde4a7439a`. Expected

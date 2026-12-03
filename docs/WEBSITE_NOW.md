@@ -1,5 +1,14 @@
 # Website: Current Focus
 
+## Steam-backed Mods catalogue on staging (3 December 2026)
+
+Staging build `baa68a1` pins Required and optional Recommended mods above
+search. Steam category and subscriber caches refresh in the staging worker.
+The official mod cached Hardmode and 3,270 subscribers on its first refresh.
+Approved active-run snapshots could not support a trustworthy usage count
+on staging, so the page shows Usage not yet available. Live remains on
+`14442b3` pending review.
+
 ## Signup verification recovery on staging (3 December 2026)
 
 Staging build `d7fa987` tells participants when a verification email could
