@@ -24,7 +24,9 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   let signalSlowRequest;
   const slowStarted = new Promise(resolve => { signalSlowRequest = resolve; });
   const old = await backend((request, response) => {
-    if (request.url === '/slow') {
+    if (request.url === '/') {
+      response.end('old direct');
+    } else if (request.url === '/slow') {
       releaseSlowRequest = () => response.end('old');
       signalSlowRequest();
     } else {
@@ -55,6 +57,13 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   t.after(() => processHandle.kill());
   await once(processHandle.stdout, 'data');
   const origin = `http://127.0.0.1:${port}`;
+  const direct = `http://127.0.0.1:${old.address().port}`;
+  const proxied = await fetch(origin);
+  const original = await fetch(direct);
+  assert.equal(proxied.headers.get('x-ratrace-origin-proxy'), '1');
+  assert.equal(original.headers.get('x-ratrace-origin-proxy'), null);
+  assert.equal(await proxied.text(), 'old direct');
+  assert.equal(await original.text(), 'old direct');
   const pending = fetch(origin + '/slow');
   await slowStarted;
   assert.notEqual(await select(next.address().port, 'incorrect'), 0);
@@ -73,6 +82,8 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   assert.equal(await select('maintenance', ''), 0);
   const unavailable = await fetch(origin);
   assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('x-ratrace-origin-proxy'), '1');
   assert.equal(unavailable.headers.get('retry-after'), '60');
   assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  assert.equal(await (await fetch(direct)).text(), 'old direct');
 });

@@ -27,6 +27,7 @@ function maintenance(response) {
 
 function serve(port, slots, state) {
   const server = http.createServer((request, response) => {
+    response.setHeader('X-RatRace-Origin-Proxy', '1');
     let selected;
     try {
       selected = Number(fs.readFileSync(state, 'utf8').trim());
@@ -39,7 +40,9 @@ function serve(port, slots, state) {
       hostname: loopback, port: selected, path: request.url,
       method: request.method, headers: forwardHeaders(request.headers),
     }, incoming => {
-      response.writeHead(incoming.statusCode, forwardHeaders(incoming.headers));
+      const headers = forwardHeaders(incoming.headers);
+      headers['x-ratrace-origin-proxy'] = '1';
+      response.writeHead(incoming.statusCode, headers);
       incoming.on('error', error => response.destroy(error));
       incoming.pipe(response);
     });

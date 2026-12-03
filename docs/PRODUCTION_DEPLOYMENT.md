@@ -107,6 +107,42 @@ not route through the trial proxy, so the loopback result does not
 establish interruption-free Cloudflare cutover.
 ### Origin proxy implementation and live adoption
 
+The production preflight on 3 December restored the verified live package
+`backup-20261203T042007Z-a9333cd2` into an isolated PostgreSQL cluster.
+All 5,160 manifest entries matched. The exact candidate applied registry
+0003 and 0004, mapped the required TGSRR variant and preserved the
+Workshop row count. The other application tables remained identical.
+A separate rollback restore matched all 97 baseline tables. The candidate
+used staging's dependencies because the live virtual environment lacks
+`django-countries`. Prepare and validate a separate candidate environment
+before touching the running live one.
+
+The isolated restore also exercised the real database heartbeat with one
+heartbeat publisher at a time and no worker jobs. Old web/new web readiness
+was 200/503 with the old publisher, 503/503 after it stopped and 503/200
+with the new publisher. This verifies readiness gating and the deliberate
+gap. The rehearsal did not start the production worker or execute jobs.
+
+**First proxy bootstrap:** prebind the proxy on a free loopback port and
+initially select the existing healthy web listener as a slot. Keep the
+current listener running. Through the proxy test Host, HTTPS, readiness,
+ordinary routes and the maintenance response. Then edit only the intended
+hostname's Cloudflare published route service URL to point to the new
+port. Keep the previous service URL and listener available while public
+probes confirm the `X-RatRace-Origin-Proxy: 1` marker and expected
+statuses. If that fails, revert the route URL while both listeners are
+still up. Before stopping the original listener, account for route
+propagation across connectors. No DNS or tunnel service restart is needed
+for the published-route edit.
+
+The staging prebind test proxied the existing web without stopping it.
+The proxy returned 200 with its marker, then a deliberate 503 with
+Retry-After and no-store, then 200 after selecting the original service.
+Public staging remained 200 directly on that service. The trial removed
+the temporary proxy. Cloudflare route editing remains unverified because
+this session lacks working dashboard or API access. Complete a monitored
+staging route edit and reversal before live ingress adoption.
+
 `deployment/windows/rat-race-origin.mjs` uses the host's Node.js runtime.
 It binds only to loopback and accepts exactly two configured backend ports.
 A protected local state file selects the backend for each new request.
@@ -141,9 +177,9 @@ For subsequent compatible releases:
    and startup recovery. Keep the state file, executables and logs in a
    protected deployment directory. Set up automatic proxy restart and
    keep the Cloudflare origin pointed to the stable listener. Bootstrap
-   itself needs a maintenance window or a separately rehearsed edge route
-   change. Verify public Host, HTTPS, assets, session continuity and
-   readiness through Cloudflare before proceeding.
+   via the separately rehearsed published-route change above. Verify public
+   Host, HTTPS, assets, session continuity and readiness through Cloudflare
+   before proceeding.
 2. Start only candidate web with its own release files, static manifest,
    logs and process control. Preserve old hashed assets for in-flight
    pages. Run application checks directly on the candidate. Keep one

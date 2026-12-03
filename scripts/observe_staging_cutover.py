@@ -31,6 +31,7 @@ def sample(path, timeout, origin, hostname):
         with response:
             result["status"] = response.status
             result["maintenance"] = response.headers.get("X-RatRace-Maintenance") == "1"
+            result["origin_proxy"] = response.headers.get("X-RatRace-Origin-Proxy") == "1"
             result["cache"] = response.headers.get("CF-Cache-Status", "")
             if path == "/health/ready/" and response.status == 200:
                 result["release"] = json.loads(response.read(8192)).get("release")
