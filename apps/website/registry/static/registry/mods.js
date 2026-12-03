@@ -20,25 +20,70 @@ window.RatRacePages.register((pageSignal) => {
         panel.style.left = `${left}px`;
         panel.style.top = `${flip ? anchor.top - gap - size.height : anchor.bottom + gap}px`;
     };
-    document.querySelectorAll(".mod-ruling-info").forEach((button) => {
-        const panel = button.popoverTargetElement;
-        panel?.addEventListener("toggle", (event) => {
-            if (event.newState === "open") {
-                openRuling = {button, panel};
-                positionRuling();
-            } else if (openRuling?.panel === panel) {
-                openRuling = null;
-            }
-        }, {signal: pageSignal});
-    });
+    document.addEventListener("toggle", (event) => {
+        const panel = event.target;
+        if (!panel.matches?.(".mod-ruling-popover")) return;
+        if (event.newState === "open") {
+            const button = panel.parentElement.querySelector(".mod-ruling-info");
+            openRuling = {button, panel};
+            positionRuling();
+        } else if (openRuling?.panel === panel) {
+            openRuling = null;
+        }
+    }, {capture: true, signal: pageSignal});
     window.addEventListener("resize", positionRuling, {signal: pageSignal});
     document.addEventListener("scroll", positionRuling, {capture: true, signal: pageSignal});
 
-    const categories = document.querySelector("[data-mod-categories]");
-    categories?.addEventListener("change", () => {
-        categories.querySelector("[data-category-count]").textContent =
-            categories.querySelectorAll("input:checked").length;
-    }, {signal: pageSignal});
+    const filters = document.querySelector("[data-mod-filters]");
+    if (filters) {
+        const categoryCount = filters.querySelector("[data-category-count]");
+        const clearCategories = filters.querySelector("[data-clear-mod-categories]");
+        const filterResults = document.querySelector("[data-mod-filter-results]");
+        let pending;
+        const refresh = async () => {
+            pending?.abort();
+            const request = new AbortController();
+            pending = request;
+            const params = new URLSearchParams(new FormData(filters));
+            const url = new URL(filters.action);
+            url.search = params;
+            categoryCount.textContent = params.getAll("category").length;
+            filterResults.setAttribute("aria-busy", "true");
+            try {
+                const response = await fetch(url, {signal: request.signal});
+                if (!response.ok) throw new Error("Mods request failed");
+                const html = new DOMParser().parseFromString(await response.text(), "text/html");
+                if (pending !== request || request.signal.aborted) return;
+                const replacement = html.querySelector("[data-mod-filter-results]");
+                if (!replacement) throw new Error("Mods results unavailable");
+                openRuling?.panel.hidePopover();
+                filterResults.replaceChildren(...replacement.childNodes);
+                clearCategories.href = html.querySelector("[data-clear-mod-categories]").getAttribute("href");
+                if (url.href !== location.href) {
+                    history.replaceState({...history.state, pageScroll: [scrollX, scrollY]}, "", location.href);
+                    history.pushState({...history.state}, "", url);
+                }
+            } catch {
+                if (!request.signal.aborted) location.assign(url);
+            } finally {
+                if (pending === request) {
+                    pending = null;
+                    filterResults.removeAttribute("aria-busy");
+                }
+            }
+        };
+        filters.addEventListener("change", (event) => {
+            if (event.target.matches('[name="ruling"], [name="category"]')) refresh();
+        }, {signal: pageSignal});
+        clearCategories.addEventListener("click", (event) => {
+            if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            filters.querySelectorAll('[name="category"]:checked').forEach((box) => { box.checked = false; });
+            refresh();
+        }, {signal: pageSignal});
+        pageSignal.addEventListener("abort", () => pending?.abort(), {once: true});
+        window.addEventListener("popstate", () => pending?.abort(), {signal: pageSignal});
+    }
 
     const connectDialog = (dialogSelector, openSelector, closeSelector) => {
         const dialog = document.querySelector(dialogSelector);

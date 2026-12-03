@@ -29,7 +29,7 @@
     </div>
   </section>
 
-  <form class="mods-controls" method="get" action="{% url 'registry:mods' %}">
+  <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
     <input type="hidden" name="view" value="{{ view_mode }}">
     <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
     <fieldset>
@@ -44,13 +44,13 @@
         {% for key, label in categories %}
           <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
         {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
-        <a class="dashboard-header-action" href="?{{ clear_categories_query }}">Clear categories</a>
+        <a class="dashboard-header-action" href="?{{ clear_categories_query }}" data-clear-mod-categories>Clear categories</a>
       </div>
     </details>
     <button type="submit" class="dashboard-header-action">Search</button>
   </form>
 
-  <section class="mods-results" aria-live="polite">
+  <section class="mods-results" aria-live="polite" data-mod-filter-results>
     <header>
       <h3>Mod rulings</h3>
       <div class="mods-results-actions">
