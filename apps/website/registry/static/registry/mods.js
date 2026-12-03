@@ -139,7 +139,12 @@ window.RatRacePages.register((pageSignal) => {
         selection.replaceChildren(image, copy);
         submit.disabled = true;
         if (item.declaration_error || !item.mod_ids?.length) {
-            setStatus(item.declaration_error || "No Mod ID was found in the Steam description footer.", true);
+            const message = document.createElement("p");
+            message.className = "mod-id-unavailable";
+            message.setAttribute("role", "alert");
+            message.textContent = item.declaration_error || "No Mod ID was found in the Steam description footer. Ask the uploader to add one, then search again.";
+            selection.append(message);
+            setStatus();
             return;
         }
         const fieldset = document.createElement("fieldset");
@@ -163,14 +168,18 @@ window.RatRacePages.register((pageSignal) => {
             input.value = id;
             const ruling = Object.hasOwn(item.reviewed_ids || {}, id) ? item.reviewed_ids[id] : "";
             input.disabled = Boolean(ruling);
-            input.checked = !ruling && (item.mod_ids.length === 1 ||
-                (item.workshop_id === initialWorkshopId && restoreChoices.has(id)));
+            input.checked = !ruling && item.workshop_id === initialWorkshopId && restoreChoices.has(id);
             const text = document.createElement("span");
             text.textContent = ruling ? `${id} · ${ruling}` : id;
             label.append(input, text);
             fieldset.append(label);
             if (!ruling) choices.push(input);
         });
+        if (choices.length === 1) {
+            choices[0].checked = true;
+            legend.textContent = "Mod ID to review";
+            caption.textContent = legend.textContent;
+        }
         restoreChoices.clear();
         let selectAll;
         const updateSubmit = () => {
@@ -190,7 +199,14 @@ window.RatRacePages.register((pageSignal) => {
         }
         fieldset.addEventListener("change", updateSubmit);
         selection.append(fieldset);
-        setStatus(choices.length ? "" : "All declared Mod IDs already have a review or ruling.", !choices.length);
+        if (!choices.length) {
+            const message = document.createElement("p");
+            message.className = "mod-id-unavailable";
+            message.setAttribute("role", "status");
+            message.textContent = "All declared Mod IDs already have a review or ruling.";
+            fieldset.append(message);
+        }
+        setStatus();
         updateSubmit();
     };
 
