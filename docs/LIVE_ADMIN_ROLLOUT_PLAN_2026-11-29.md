@@ -1,5 +1,21 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mod ID picker styling, 3 December 2026
+
+Staging `bd1bb10` groups Mod IDs in a themed, labelled panel with full-row
+checkbox targets and a compact Select all / Clear selection action. One
+available declared ID still auto-selects when it is the only declaration.
+Selections survive ordinary form errors while still eligible against Steam.
+
+All 30 focused tests and the JavaScript syntax check passed. Chrome checked
+the deployed modal using the staging lookup response at 1440, 390 and 320 px,
+including long IDs, selection and clearing, single-ID behavior and error
+recovery. No review was submitted. Checkpoint
+`backup-20261203T024728Z-c71d12fb` verified. The cutover stopped only scoped
+staging processes after a cooperative timeout. No migrations applied.
+Staging had one ready web and worker, public gates and previews matched
+baseline, and live remained on `14442b3`.
+
 ## Staging Mods layout repair and Better Containers reset, 3 December 2026
 
 Staging runs `d0c55c5`. The global full-width button set the old info
