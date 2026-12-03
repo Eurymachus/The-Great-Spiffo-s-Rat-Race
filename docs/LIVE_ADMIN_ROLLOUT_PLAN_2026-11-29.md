@@ -1,5 +1,31 @@
 # Admin-first live preflight and rollout plan
 
+## Staging catalogue visibility and consistent mod rows, 3 December 2026
+
+Staging `757f72c` includes public visibility fix `6ac2322` and picker
+fix `2ce651e`. Only decided exact-pair rulings enter public groups, search
+results, or category facets. Undecided variants remain unapproved for RR2.
+Better Containers' existing Allowed `EURY_CONTAINERS` record was preserved.
+Both page modes show that ID. Steam lookup confirmed `REORDER_CONTAINERS`
+is the sole eligible ID, and the picker shows it selected with the Allowed
+sibling disabled. Missing declarations and fully reviewed items explain
+why Submit is disabled. The exact cause of the earlier ID-less browser
+display was unverified.
+
+Ordinary Illustrated rulings now use the same preview, title, Mod ID,
+category and metrics layout as Required. Rationale is in the themed
+anchored popover. Compact List retains its small preview and status with
+rationale in the same popover. The actual staging catalogue and a
+populated Recommended fixture were verified in Chrome to 320 px, including
+the opened popover. The picker was checked at 1440, 390 and 320 px with
+single, multiple, blocked and missing-declaration cases. No new review was
+submitted. All 31 focused tests and the JavaScript syntax check passed.
+
+Final rollback checkpoint `backup-20261203T025632Z-889b386c` verified.
+No migrations applied. Staging readiness returned 200 with one web and
+worker. Public gates and all previews matched baseline. Live remained
+on `14442b3` with unchanged processes and settings.
+
 ## Staging Mod ID picker styling, 3 December 2026
 
 Staging `bd1bb10` groups Mod IDs in a themed, labelled panel with full-row
