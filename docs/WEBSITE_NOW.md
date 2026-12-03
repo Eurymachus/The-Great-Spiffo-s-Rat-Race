@@ -16,6 +16,12 @@ public probes. One live web and worker are ready. Rollback checkpoint
 `backup-20261203T222101Z-5a3eacbd` verified 5,160 entries and passed the
 post-deployment scheduled integrity check.
 
+The post-rollout audit confirmed that both hosts are healthy on
+`715d2fd`. Construction is on. Public registration, Workshop submissions,
+Rules, RR1 claims and updates, RR2 and YouTube connect are off on both
+hosts. IP preview and Construction and Registration Admin preview
+remain on. RR1 Admin preview is off on both hosts.
+
 ## RR1 rankings follow release control on staging (3 December 2026)
 
 Staging `715d2fd` gates the Rat Race 1.0 Leaderboard and Hall of Fame,
@@ -38,7 +44,9 @@ approved addresses qualify for the existing per-feature Admin preview
 flags, including Construction and Registration. Global registration and
 submission gates remain closed. Both addresses reached the regular
 signup age gate through the live proxy, and an unmatched public request
-still received construction 503. No test account or email was created.
+still received construction 503. The deployment checks did not submit
+the form. The owner subsequently confirmed that live signup,
+verification email delivery and activation, and sign-in all worked.
 Disable IP preview in Release controls after the test. Accounts and
 sessions remain.
 
