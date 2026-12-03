@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## RR1 rankings follow release control on staging (3 December 2026)
+
+Staging `715d2fd` gates the Rat Race 1.0 Leaderboard and Hall of Fame,
+their legacy redirects and navigation under RR1 claims and updates.
+Both ranking routes returned the RR1 closed page with Construction
+preview available and RR1 Admin preview off. Isolated tests from the
+packaged release verified access and navigation when RR1 Admin preview
+is selected. No saved release switches changed. The owner can review
+both states with RR1 Enabled left off.
+
+No migrations were needed. Verified staging rollback package
+`backup-20261203T221603Z-7cca075e`. One staging web and worker are ready.
+Live stays on `85c6550`.
+
 ## Live IP preview for signup acceptance (3 December 2026)
 
 Live `85c6550` has IP preview enabled for two confirmed exact addresses.
