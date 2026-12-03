@@ -61,7 +61,7 @@
         </nav>
       </div>
     </header>
-    <div class="mods-list mods-ruling-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
+    <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
       {% for mod in mods %}
       {% if view_mode == 'list' %}
         {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}

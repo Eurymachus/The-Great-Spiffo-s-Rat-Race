@@ -1568,13 +1568,13 @@
     .mods-results-actions { align-items: flex-end; flex-direction: column; }
     .mod-entry { --mod-thumbnail-size: 4.25rem; --mod-thumbnail-inset: .75rem; }
     .mods-view-toggle { display: none; }
-    .mods-results .mods-ruling-list .mod-entry { --mod-thumbnail-size: 2rem; gap: .75rem; }
-    .mods-ruling-list .mod-entry-preview { margin-block: .25rem; }
-    .mods-results .mods-ruling-list .mod-entry-copy { padding: .45rem 0; }
-    .mods-ruling-list .mod-entry-copy h4 { margin-block: .15rem; }
-    .mods-ruling-list .mod-entry-identifiers { margin-bottom: 0; }
-    .mods-ruling-list .mod-entry-categories,
-    .mods-ruling-list .mod-entry-stats { display: none; }
+    .mods-results .mods-list .mod-entry { --mod-thumbnail-size: 2rem; gap: .75rem; }
+    .mods-results .mod-entry-preview { margin-block: .25rem; }
+    .mods-results .mods-list .mod-entry-copy { padding: .45rem 0; }
+    .mods-results .mod-entry-copy h4 { margin-block: .15rem; }
+    .mods-results .mod-entry-identifiers { margin-bottom: 0; }
+    .mods-results .mod-entry-categories,
+    .mods-results .mod-entry-stats { display: none; }
     .mods-category-options { inset-inline: 0 auto; }
     .mod-entry-copy { padding: .45rem .6rem; }
     .mod-entry-copy h4 { font-size: 1rem; }

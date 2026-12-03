@@ -86,7 +86,7 @@ class ModsPageTests(TestCase):
         self.assertContains(page, "mods-list-compact")
         self.assertContains(page, 'name="view" value="list"')
         self.assertContains(page, 'view=list" class="is-active"')
-        _, results = page.content.decode().split('<div class="mods-list mods-ruling-list mods-list-compact">', 1)
+        _, results = page.content.decode().split('<div class="mods-list mods-list-compact">', 1)
         self.assertIn(">Allowed Example</a>", results)
         self.assertIn("mod-ruling-allowed", results)
         self.assertIn('src="https://example.com/mod-preview.png"', results)
