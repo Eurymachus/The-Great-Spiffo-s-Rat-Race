@@ -6,7 +6,7 @@
     <div class="mod-entry-title">
       <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
       {% if compact and mod.variant_reasons or mod.ruling == 'required' or mod.is_recommended %}
-        <button type="button" class="mod-ruling-info" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" aria-label="About {{ mod.title }}">i</button>
+        <button type="button" class="mod-ruling-info" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" aria-label="About {{ mod.title }}">{% include "registry/includes/info_icon.html" %}</button>
         <div id="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" class="mod-ruling-popover" popover="auto" role="region" aria-label="Ruling for {{ mod.title }}">
           <strong>{% if mod.is_recommended %}Recommended (optional){% else %}{{ mod.get_ruling_display }} ruling{% endif %}</strong>
           {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
