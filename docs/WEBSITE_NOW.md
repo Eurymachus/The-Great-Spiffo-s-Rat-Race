@@ -1,5 +1,22 @@
 # Website: Current Focus
 
+## Compatible code-only handoff rehearsed on staging (3 December 2026)
+
+Staging served candidate web `543a572` through its Cloudflare proxy while
+the prior `715d2fd` worker remained healthy. A deliberately broken
+candidate was refused. The valid candidate served for 30 seconds, then
+the proxy restored the original web. All 844 public probes returned
+expected statuses with zero maintenance responses or 502s. The staging
+proxy remains supervised on port 8005, currently selecting the original
+`715d2fd` web on port 8002. Live remains `715d2fd` with no host changes.
+
+The [standard deployment process](PRODUCTION_DEPLOYMENT.md#handoff-for-a-compatible-release)
+now provides a guarded code-only handoff command. The staging scheduled
+backup integrity check passed after adopting the slot-aware bundle and
+confirmed readiness through the selected origin and proxy. No new backup
+was captured for the rehearsal. Production adoption still requires its
+own authorization and backup-bundle update.
+
 ## RR1 rankings follow release control on live (3 December 2026)
 
 The owner verified both RR1 pages with Admin preview off and on in

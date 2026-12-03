@@ -29,6 +29,18 @@ function Run-Check($command) {
     & $python $tool $command --root $root @environmentArgument
     if ($LASTEXITCODE -ne 0) { throw "Staging backup $command failed; inspect protected artifacts." }
 }
+function Confirm-SelectedReadiness([object]$task) {
+    $port = Get-RatRaceWebTaskPort $task
+    $releaseId = Split-Path -Leaf (Get-RatRaceTaskPathArgument $task ReleaseRoot $root)
+    $ports = @($port)
+    if (Test-Path -LiteralPath (Join-Path $root 'origin-proxy\slot.txt')) { $ports += 8005 }
+    foreach ($listener in $ports) {
+        $health = Invoke-RestMethod "http://127.0.0.1:$listener/health/ready/" -Headers @{Host='dev.tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 4
+        if ($health.release -ne $releaseId -or -not $health.checks.reference_worker) {
+            throw 'Selected staging web or proxy did not report expected readiness.'
+        }
+    }
+}
 try {
     $locked = $mutex.WaitOne(0)
     if (-not $locked) { throw 'Another backup operation is active.' }
@@ -47,7 +59,9 @@ try {
         if ((Get-ScheduledTaskInfo -TaskName 'RatRaceStagingBackup').LastTaskResult -ne 0) {
             throw 'Task Scheduler reports an unsuccessful backup run.'
         }
-        Save-State $checkPath 'success' 'Complete backup integrity and freshness verified.'
+        Assert-RatRaceWorkerCompatibility $webTask (Get-ScheduledTask -TaskName 'RatRaceStagingWorker') $root
+        Confirm-SelectedReadiness $webTask
+        Save-State $checkPath 'success' 'Backup integrity, freshness and selected web readiness verified.'
     } else {
         Save-State $statusPath 'running' 'Capture starting.'
         $workerTask = Get-ScheduledTask -TaskName 'RatRaceStagingWorker'
@@ -106,11 +120,11 @@ try {
         for ($attempt=0; $attempt -lt 45; $attempt++) {
             Start-Sleep -Seconds 2
             try {
-                $health = Invoke-RestMethod "http://127.0.0.1:$webPort/health/ready/" -Headers @{Host='dev.tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 3
+                Confirm-SelectedReadiness $webTask
                 $processes = @(Get-CimInstance Win32_Process)
                 $web = @(Get-RatRaceDeploymentProcessRoots -Processes $processes -InstallationRoot $root -PythonExecutable $python -Process Web)
                 $worker = @(Get-RatRaceDeploymentProcessRoots -Processes $processes -InstallationRoot $root -PythonExecutable $python -Process Worker)
-                if ($health.release -eq $release -and $web.Count -eq 1 -and $worker.Count -eq 1) { $ready=$true; break }
+                if ($web.Count -eq 1 -and $worker.Count -eq 1) { $ready=$true; break }
             } catch { }
         }
         if (-not $ready) { $failed=$true; $failureStage='staging-readiness' }

@@ -37,8 +37,9 @@ The scheduled integrity check passed again at 21:55:49 GMT.
 
 Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task on
 loopback port 8010. It serves the selected web slot, normally 8000. Port
-8011 is reserved as the second slot. Staging uses its established direct
-listener on 8002. Keep the live proxy running through application releases.
+8011 is reserved as the second slot. Staging Cloudflare ingress uses its
+supervised proxy on 8005, with primary web on 8002 and an alternate slot
+on 8006. Keep the proxy running through application releases.
 The updated backup runners resolve the selected web task from protected
 proxy state and use its configured port for recovery readiness. An
 installed backup bundle predating this change still assumes the original
@@ -131,6 +132,18 @@ Staging uses proxy 8005 and slots 8002 and 8006 for this workflow.
 ```powershell
 pwsh -File deployment/windows/Invoke-RatRaceWebHandoff.ps1 -Environment Staging -CandidateRelease $releaseId -Checkpoint $backupId -Repository (Get-Location).Path -Rehearse
 ```
+
+On 3 December 2026, staging ran the public rehearsal with web and worker
+initially on `715d2fd` and a candidate web on `543a572`. The purposely
+broken task exited with code 1 while the old web remained ready. The valid
+candidate passed full readiness with the unchanged `715d2fd` worker,
+served public traffic from 22:38:36 to 22:39:06 GMT, then rolled back to
+the original web. All 844 public samples returned their expected statuses.
+None returned branded maintenance, 502 or an unexpected response. P95 was
+247 ms and the observed maximum was 479 ms. The proxy supervisor and
+slot-aware backup bundle are installed on staging. The scheduled integrity
+check verified the current selected origin and proxy readiness without
+taking a new backup. The production installation was untouched.
 
 For advance preparation and for troubleshooting a handoff:
 

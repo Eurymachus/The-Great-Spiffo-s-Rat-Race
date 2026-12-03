@@ -106,7 +106,8 @@ try {
         throw 'Public traffic is not reaching the prepared proxy and current release.'
     }
 
-    $slotRoot = Join-Path $proxyRoot "web-$idlePort-$CandidateRelease"
+    $attemptId = [Guid]::NewGuid().ToString('N').Substring(0, 8)
+    $slotRoot = Join-Path $proxyRoot "web-$idlePort-$CandidateRelease-$attemptId"
     if (Test-Path -LiteralPath $slotRoot) { throw 'Candidate slot files already exist.' }
     New-Item -ItemType Directory -Path $slotRoot | Out-Null
     $candidateEnv = Join-Path $slotRoot 'web.env'
