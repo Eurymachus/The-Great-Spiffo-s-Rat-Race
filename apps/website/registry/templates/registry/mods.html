@@ -117,6 +117,7 @@
       <p>Find a Project Zomboid Workshop item by name, Workshop ID or Steam URL, then select the Mod IDs you want reviewed.</p>
       <form method="post" action="{% url 'registry:mods' %}" novalidate data-mod-review-form data-workshop-lookup-url="{% url 'registry:workshop_mod_lookup' %}">
         {% csrf_token %}
+        {{ initial_mod_ids|json_script:"workshop-initial-mod-ids" }}
         <div class="field mod-workshop-finder{% if submission_form.workshop_id.errors %} has-error{% endif %}">
           {{ submission_form.workshop_id }}
           <label for="mod-workshop-search">Find a Workshop mod</label>
@@ -134,7 +135,7 @@
           {{ submission_form.reason }}
           {% for error in submission_form.reason.errors %}<p class="error">{{ error }}</p>{% endfor %}
         </div>
-        <button type="submit" data-mod-review-submit{% if not submission_form.workshop_id.value %} disabled{% endif %}>Submit for review</button>
+        <button type="submit" data-mod-review-submit disabled>Submit for review</button>
       </form>
       {% else %}
       <p>Sign in to your participant account to submit a mod for team review.</p>

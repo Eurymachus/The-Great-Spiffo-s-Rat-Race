@@ -1453,9 +1453,14 @@
 }
 .mod-entry-identifiers { display: block; margin-bottom: .45rem; color: var(--theme-muted); }
 .mod-ruling-unreviewed { color: var(--theme-muted); }
-.mod-id-choices { min-width: 0; margin: .5rem 0; }
-.mod-id-choices label { display: flex; align-items: start; gap: .45rem; overflow-wrap: anywhere; }
-.mod-id-choices input { flex: 0 0 auto; }
+.mod-id-choices { grid-column: 1 / -1; display: grid; gap: .3rem; min-width: 0; margin: 0; padding: .65rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); }
+.mod-id-choices-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; padding: 0 .35rem .35rem; }
+.mod-id-choices .mod-id-bulk-action { width: auto; min-height: 0; margin: 0; padding: .3rem .6rem; font-size: .8rem; }
+.mod-id-choices label { display: flex; align-items: start; gap: .6rem; padding: .45rem .5rem; border-radius: var(--theme-radius); overflow-wrap: anywhere; cursor: pointer; }
+.mod-id-choices label:hover, .mod-id-choices label:focus-within { background: var(--theme-surface-alt); }
+.mod-id-choices label:has(input:disabled) { cursor: default; color: var(--theme-muted); }
+.mod-id-choices input { flex: 0 0 auto; accent-color: var(--theme-accent); }
+.mod-id-choices label span { min-width: 0; }
 .mod-entry-copy p { margin: 0 0 .45rem; color: var(--theme-muted); }
 .mod-entry-stats, .mod-entry-categories { display: flex; flex-wrap: wrap; gap: .3rem .75rem; color: var(--theme-muted); }
 .mod-entry-categories { margin: 0 0 .4rem; padding: 0; list-style: none; font-size: .75rem; }
@@ -1519,9 +1524,9 @@
 .mod-workshop-result strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mod-workshop-result small,
 .mod-workshop-selection small { color: var(--theme-muted); }
-.mod-workshop-selection { display: grid; grid-template-columns: 4rem minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin-top: .65rem; padding: .55rem; border: 1px solid var(--theme-success); border-radius: var(--theme-radius); background: var(--theme-surface-alt); }
-.mod-workshop-selection-existing { border-color: var(--theme-danger); }
-.mod-workshop-existing-status { padding: .25rem .55rem; border: 1px solid var(--theme-danger); border-radius: 999px; color: var(--theme-danger); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+.mod-workshop-selection { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: .75rem; margin-top: .65rem; padding: .65rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface-alt); }
+.mod-workshop-selection > img { object-fit: contain; border-radius: var(--theme-radius); }
+.mod-workshop-selection > img[hidden] + div { grid-column: 1 / -1; }
 .mod-workshop-selection[hidden] { display: none; }
 .mod-review-submit-modal .mod-workshop-selection[hidden] { display: grid; grid-template-columns: 1fr; place-items: center; min-height: 5.2rem; border-color: var(--theme-border); color: var(--theme-muted); visibility: visible; }
 .mod-review-submit-modal .mod-workshop-selection[hidden]::before { content: "Choose a Workshop mod to submit"; font-weight: 700; }

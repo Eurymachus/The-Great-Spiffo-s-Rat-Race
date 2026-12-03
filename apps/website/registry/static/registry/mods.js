@@ -99,6 +99,9 @@ window.RatRacePages.register((pageSignal) => {
     const selection = form.querySelector("[data-workshop-selection]");
     const status = form.querySelector("[data-workshop-status]");
     const submit = form.querySelector("[data-mod-review-submit]");
+    const initialWorkshopId = selectedId.value;
+    const initialChoices = document.getElementById("workshop-initial-mod-ids");
+    const restoreChoices = new Set(initialChoices ? JSON.parse(initialChoices.textContent) : []);
     let timer;
     pageSignal.addEventListener("abort", () => clearTimeout(timer), {once: true});
     let requestNumber = 0;
@@ -114,7 +117,6 @@ window.RatRacePages.register((pageSignal) => {
     const clearSelection = () => {
         selectedId.value = "";
         selection.hidden = true;
-        selection.classList.remove("mod-workshop-selection-existing");
         selection.replaceChildren();
         submit.disabled = true;
     };
@@ -125,9 +127,9 @@ window.RatRacePages.register((pageSignal) => {
         search.value = item.title;
         selection.hidden = false;
         const image = document.createElement("img");
-        image.src = item.preview_url || "";
         image.alt = "";
-        if (!item.preview_url) image.hidden = true;
+        if (item.preview_url) image.src = item.preview_url;
+        else image.hidden = true;
         const copy = document.createElement("div");
         const title = document.createElement("strong");
         title.textContent = item.title;
@@ -143,8 +145,15 @@ window.RatRacePages.register((pageSignal) => {
         const fieldset = document.createElement("fieldset");
         fieldset.className = "mod-id-choices";
         const legend = document.createElement("legend");
+        legend.className = "visually-hidden";
         legend.textContent = "Mod IDs to review";
-        fieldset.append(legend);
+        const heading = document.createElement("div");
+        heading.className = "mod-id-choices-heading";
+        const caption = document.createElement("strong");
+        caption.setAttribute("aria-hidden", "true");
+        caption.textContent = legend.textContent;
+        heading.append(caption);
+        fieldset.append(legend, heading);
         const choices = [];
         item.mod_ids.forEach((id) => {
             const label = document.createElement("label");
@@ -154,24 +163,33 @@ window.RatRacePages.register((pageSignal) => {
             input.value = id;
             const ruling = Object.hasOwn(item.reviewed_ids || {}, id) ? item.reviewed_ids[id] : "";
             input.disabled = Boolean(ruling);
-            input.checked = item.mod_ids.length === 1 && !ruling;
-            label.append(input, document.createTextNode(ruling ? `${id} · ${ruling}` : id));
+            input.checked = !ruling && (item.mod_ids.length === 1 ||
+                (item.workshop_id === initialWorkshopId && restoreChoices.has(id)));
+            const text = document.createElement("span");
+            text.textContent = ruling ? `${id} · ${ruling}` : id;
+            label.append(input, text);
             fieldset.append(label);
             if (!ruling) choices.push(input);
         });
-        const updateSubmit = () => { submit.disabled = !choices.some((input) => input.checked); };
+        restoreChoices.clear();
+        let selectAll;
+        const updateSubmit = () => {
+            submit.disabled = !choices.some((input) => input.checked);
+            if (selectAll) selectAll.textContent = choices.every((input) => input.checked) ? "Clear selection" : "Select all";
+        };
         if (choices.length > 1) {
-            const selectAll = document.createElement("button");
+            selectAll = document.createElement("button");
             selectAll.type = "button";
-            selectAll.textContent = "Select all";
+            selectAll.className = "dashboard-header-action mod-id-bulk-action";
             selectAll.addEventListener("click", () => {
-                choices.forEach((input) => { input.checked = true; });
+                const checked = !choices.every((input) => input.checked);
+                choices.forEach((input) => { input.checked = checked; });
                 updateSubmit();
             });
-            fieldset.append(selectAll);
+            heading.append(selectAll);
         }
         fieldset.addEventListener("change", updateSubmit);
-        copy.append(fieldset);
+        selection.append(fieldset);
         setStatus(choices.length ? "" : "All declared Mod IDs already have a review or ruling.", !choices.length);
         updateSubmit();
     };
@@ -235,6 +253,7 @@ window.RatRacePages.register((pageSignal) => {
     };
 
     search.addEventListener("input", () => {
+        restoreChoices.clear();
         requestNumber += 1;
         clearTimeout(timer);
         clearSelection();

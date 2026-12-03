@@ -962,6 +962,7 @@ def mods_catalogue(request):
             "list_query": filters.urlencode(),
             "submission_form": form,
             "open_submission_modal": open_submission_modal,
+            "initial_mod_ids": [value for value in request.POST.getlist("mod_ids")[:50] if MOD_ID_PATTERN.fullmatch(value)],
         },
         status=response_status,
     )
