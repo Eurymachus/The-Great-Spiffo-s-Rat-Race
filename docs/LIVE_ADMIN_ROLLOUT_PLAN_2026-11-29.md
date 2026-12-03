@@ -1,5 +1,15 @@
 # Admin-first live preflight and rollout plan
 
+## Staging compact Mods preview icons, 3 December 2026
+
+Staging `b16c92d` adds a 32 px square contained preview to List rows
+alongside the linked title and ruling. Three focused tests passed. Chrome
+verified icon and badge centring at 1440, 390 and 320 px. Staging readiness
+returned 200 with one web and one worker. Checkpoint
+`backup-20261203T021153Z-05004bf0` verified. Only scoped staging processes
+were stopped after a cooperative shutdown timeout. No migrations applied.
+Release controls and previews were preserved. Live remained on `14442b3`.
+
 ## Staging text-only Mods List view, 3 December 2026
 
 Staging build `0654e4e` renders List results with a linked title and centred
