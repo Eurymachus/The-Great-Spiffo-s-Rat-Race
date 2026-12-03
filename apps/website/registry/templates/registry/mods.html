@@ -63,7 +63,11 @@
     </header>
     <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
       {% for mod in mods %}
-      {% include "registry/includes/workshop_catalogue_entry.html" %}
+      {% if view_mode == 'list' %}
+        {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}
+      {% else %}
+        {% include "registry/includes/workshop_catalogue_entry.html" %}
+      {% endif %}
       {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
     </div>
   </section>
