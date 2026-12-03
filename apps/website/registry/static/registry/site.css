@@ -1536,7 +1536,6 @@
     .mods-results > header { align-items: flex-start; flex-wrap: wrap; gap: .4rem 1rem; }
     .mods-results > header > span { white-space: nowrap; }
     .mods-results-actions { align-items: flex-end; flex-direction: column; }
-    .mods-view-toggle { display: none; }
     .mod-entry { --mod-thumbnail-size: 4.25rem; --mod-thumbnail-inset: .75rem; }
     .mods-category-options { inset-inline: 0 auto; }
     .mod-entry-copy { padding: .45rem .6rem; }
