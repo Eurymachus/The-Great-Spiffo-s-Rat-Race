@@ -322,6 +322,12 @@ class WorkshopMod(models.Model):
         related_name="submitted_workshop_mods",
     )
     steam_checked_at = models.DateTimeField(blank=True, null=True)
+    steam_categories = models.JSONField(default=list, blank=True, editable=False)
+    steam_description = models.CharField(max_length=400, blank=True, editable=False)
+    steam_subscribers = models.PositiveBigIntegerField(null=True, editable=False)
+    steam_metadata_refreshed_at = models.DateTimeField(null=True, editable=False)
+    steam_metadata_attempted_at = models.DateTimeField(null=True, editable=False)
+    participant_usage = models.PositiveIntegerField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

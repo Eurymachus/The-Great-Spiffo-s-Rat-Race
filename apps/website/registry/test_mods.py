@@ -92,15 +92,37 @@ class ModsPageTests(TestCase):
         self.assertContains(page, "Recommended")
         self.assertContains(page, "Allowed Example", count=1)
 
-    def test_disallowed_filter_does_not_show_recommended_section(self):
+    def test_disallowed_filter_keeps_recommended_and_required_above_search(self):
         recommended = WorkshopMod.objects.get(workshop_id="1234567890")
         recommended.is_recommended = True
         recommended.save(update_fields=("is_recommended",))
 
         page = self.client.get(reverse("registry:mods"), {"ruling": "disallowed"})
 
-        self.assertNotContains(page, "Recommended mods")
+        self.assertContains(page, "Recommended mods")
+        self.assertContains(page, "Allowed Example", count=1)
         self.assertContains(page, "Disallowed Example")
+        html = page.content.decode()
+        self.assertLess(html.index("Required mods"), html.index("Recommended mods"))
+        self.assertLess(html.index("Recommended mods"), html.index("Search mods"))
+
+    def test_categories_or_match_and_combine_with_ruling_and_workshop_link(self):
+        WorkshopMod.objects.filter(workshop_id="1234567890").update(steam_categories=["Interface"], steam_subscribers=0)
+        WorkshopMod.objects.filter(workshop_id="1234567891").update(steam_categories=["Vehicles"])
+        url = reverse("registry:mods")
+        page = self.client.get(url, {"category": ["interface", "vehicles"]})
+        self.assertContains(page, "Allowed Example")
+        self.assertContains(page, "Disallowed Example")
+        self.assertContains(page, "0 Steam subscribers")
+        self.assertContains(page, "Usage not yet available")
+        self.assertNotContains(page, "Steam Workshop ID:")
+        page = self.client.get(url, {
+            "category": ["interface", "vehicles"], "ruling": "allowed",
+            "q": "https://steamcommunity.com/sharedfiles/filedetails/?id=1234567890",
+        })
+        self.assertContains(page, "Allowed Example")
+        self.assertNotContains(page, "Disallowed Example")
+        self.assertContains(page, "category=interface&amp;category=vehicles")
 
     def test_mods_page_explains_current_rulings_and_cosmetic_exception(self):
         page = self.client.get(reverse("registry:mods"))

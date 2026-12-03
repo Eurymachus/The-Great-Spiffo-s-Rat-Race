@@ -1,0 +1,25 @@
+<article class="mod-entry{% if mod.ruling == 'required' %} mod-entry-required{% elif mod.is_recommended %} mod-entry-recommended{% endif %}">
+  <div class="mod-entry-preview" aria-hidden="true">
+    {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
+  </div>
+  <div class="mod-entry-copy">
+    <span class="mod-ruling mod-ruling-{{ mod.ruling }}">{{ mod.get_ruling_display }}</span>
+    <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
+    {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
+      <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
+    {% elif mod.public_rationale or mod.steam_description %}
+      <p>{% firstof mod.public_rationale mod.steam_description as description %}{{ description|truncatechars:280 }}</p>
+    {% endif %}
+    {% if mod.steam_categories %}
+      <ul class="mod-entry-categories" aria-label="Steam categories">
+        {% for category in mod.steam_categories %}<li>{{ category }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    <small class="mod-entry-stats">
+      <span{% if mod.steam_metadata_refreshed_at %} title="Steam metadata refreshed {{ mod.steam_metadata_refreshed_at|date:'j M Y H:i T' }}"{% endif %}>
+        {% if mod.steam_subscribers is not None %}{{ mod.steam_subscribers }} Steam subscriber{{ mod.steam_subscribers|pluralize }}{% else %}Steam subscribers unavailable{% endif %}
+      </span>
+      <span>{% if mod.participant_usage is not None %}{{ mod.participant_usage }} Rat Racer{{ mod.participant_usage|pluralize }} using this{% else %}Usage not yet available{% endif %}</span>
+    </small>
+  </div>
+</article>

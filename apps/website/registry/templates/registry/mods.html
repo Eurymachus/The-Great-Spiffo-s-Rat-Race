@@ -15,48 +15,40 @@
     <button type="button" class="dashboard-header-action" data-mod-rules-open>More Info</button>
   </aside>
 
+  <section class="mods-results">
+    <header><h3>Required mods</h3></header>
+    <div class="mods-list">
+      {% for mod in required_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No required mods are listed.</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="mods-results mods-recommended">
+    <header><h3>Recommended mods</h3><span>Optional</span></header>
+    <div class="mods-list">
+      {% for mod in recommended_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No recommended mods are listed yet.</p>{% endfor %}
+    </div>
+  </section>
+
   <form class="mods-controls" method="get" action="{% url 'registry:mods' %}">
     <input type="hidden" name="view" value="{{ view_mode }}">
-    <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Mod name or Workshop ID"></label>
+    <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
     <fieldset>
       <legend>Ruling</legend>
       <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
       <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
       <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
     </fieldset>
+    <details class="mods-categories" data-mod-categories>
+      <summary>Categories (<span data-category-count>{{ selected_categories|length }}</span>)</summary>
+      <div class="mods-category-options">
+        {% for key, label in categories %}
+          <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
+        {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
+        <a href="?{{ clear_categories_query }}">Clear categories</a>
+      </div>
+    </details>
     <button type="submit" class="dashboard-header-action">Search</button>
   </form>
-
-  {% for mod in required_mods %}
-  <article class="mod-entry mod-entry-required">
-    {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
-    <div class="mod-entry-copy">
-      <span class="mod-ruling mod-ruling-required">Required</span>
-      <h3><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h3>
-      <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
-      <small>Steam Workshop ID: {{ mod.workshop_id }}</small>
-    </div>
-  </article>
-  {% endfor %}
-
-  {% if recommended_mods %}
-  <section class="mods-results mods-recommended">
-    <header><h3>Recommended mods</h3><span>{{ recommended_mods|length }} recommendation{{ recommended_mods|length|pluralize }}</span></header>
-    <div class="mods-list">
-      {% for mod in recommended_mods %}
-      <article class="mod-entry mod-entry-recommended">
-        {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
-        <div class="mod-entry-copy">
-          <span class="mod-ruling mod-ruling-recommended">Recommended</span>
-          <h3><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h3>
-          {% if mod.public_rationale %}<p>{{ mod.public_rationale }}</p>{% endif %}
-          <small>Steam Workshop ID: {{ mod.workshop_id }}</small>
-        </div>
-      </article>
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
 
   <section class="mods-results" aria-live="polite">
     <header>
@@ -64,23 +56,15 @@
       <div class="mods-results-actions">
         <span>{{ mods|length }} result{{ mods|length|pluralize }}</span>
         <nav class="mods-view-toggle" aria-label="Mod result view">
-          <a href="?q={{ query|urlencode }}&amp;ruling={{ selected_ruling }}&amp;view=cards"{% if view_mode == 'cards' %} class="is-active" aria-current="page"{% endif %}>Illustrated</a>
-          <a href="?q={{ query|urlencode }}&amp;ruling={{ selected_ruling }}&amp;view=list"{% if view_mode == 'list' %} class="is-active" aria-current="page"{% endif %}>List</a>
+          <a href="?{{ cards_query }}"{% if view_mode == 'cards' %} class="is-active" aria-current="page"{% endif %}>Illustrated</a>
+          <a href="?{{ list_query }}"{% if view_mode == 'list' %} class="is-active" aria-current="page"{% endif %}>List</a>
         </nav>
       </div>
     </header>
     <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
       {% for mod in mods %}
-      <article class="mod-entry">
-        {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
-        <div class="mod-entry-copy">
-          <span class="mod-ruling mod-ruling-{{ mod.ruling }}">{{ mod.get_ruling_display }}</span>
-          <h3><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h3>
-          {% if mod.public_rationale %}<p>{{ mod.public_rationale }}</p>{% endif %}
-          <small>Steam Workshop ID: {{ mod.workshop_id }}</small>
-        </div>
-      </article>
-      {% empty %}<p class="mods-empty">No mods match this search and ruling filter.</p>{% endfor %}
+      {% include "registry/includes/workshop_catalogue_entry.html" %}
+      {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
     </div>
   </section>
 

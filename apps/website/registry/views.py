@@ -25,7 +25,7 @@ from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import Http404, JsonResponse, StreamingHttpResponse
+from django.http import Http404, JsonResponse, QueryDict, StreamingHttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.encoding import force_bytes
@@ -909,27 +909,45 @@ def mods_catalogue(request):
         view_mode = "cards"
     if ruling not in {"all", WorkshopMod.Ruling.ALLOWED, WorkshopMod.Ruling.DISALLOWED}:
         ruling = "all"
-    mods = WorkshopMod.objects.filter(
-        ruling__in=(WorkshopMod.Ruling.ALLOWED, WorkshopMod.Ruling.DISALLOWED)
-    )
-    if ruling != "all":
-        mods = mods.filter(ruling=ruling)
-    if query:
-        mods = mods.filter(Q(title__icontains=query) | Q(workshop_id__icontains=query))
-    recommended_mods = mods.filter(is_recommended=True)
-    mods = mods.filter(is_recommended=False)
+    public_mods = list(WorkshopMod.objects.exclude(ruling=WorkshopMod.Ruling.PENDING))
+    required_mods = [mod for mod in public_mods if mod.ruling == WorkshopMod.Ruling.REQUIRED]
+    recommended_mods = [mod for mod in public_mods if mod.is_recommended]
+    categories = {}
+    for mod in public_mods:
+        for category in mod.steam_categories:
+            categories.setdefault(category.casefold(), category)
+    selected_categories = set(request.GET.getlist("category")) & categories.keys()
+    query_id = re.fullmatch(r"https?://steamcommunity\.com/sharedfiles/filedetails/\?id=([0-9]{1,20})(?:&.*)?", query, re.I)
+    search_query = query_id[1] if query_id else query.casefold()
+    mods = [
+        mod for mod in public_mods
+        if mod.ruling != WorkshopMod.Ruling.REQUIRED and not mod.is_recommended
+        and (ruling == "all" or mod.ruling == ruling)
+        and (search_query in mod.title.casefold() or search_query in mod.workshop_id)
+        and (not selected_categories or any(category.casefold() in selected_categories for category in mod.steam_categories))
+    ]
+    filters = QueryDict(mutable=True)
+    filters.update({"q": query, "ruling": ruling, "view": view_mode})
+    clear_categories_query = filters.urlencode()
+    filters.setlist("category", sorted(selected_categories))
+    filters["view"] = "cards"
+    cards_query = filters.urlencode()
+    filters["view"] = "list"
     return render(
         request,
         "registry/mods.html",
         {
-            "required_mods": WorkshopMod.objects.filter(
-                ruling=WorkshopMod.Ruling.REQUIRED
-            ),
+            "required_mods": required_mods,
             "recommended_mods": recommended_mods,
             "mods": mods,
             "query": query,
             "selected_ruling": ruling,
             "view_mode": view_mode,
+            "categories": sorted(categories.items(), key=lambda pair: pair[0]),
+            "selected_categories": selected_categories,
+            "clear_categories_query": clear_categories_query,
+            "cards_query": cards_query,
+            "list_query": filters.urlencode(),
             "submission_form": form,
             "open_submission_modal": open_submission_modal,
         },

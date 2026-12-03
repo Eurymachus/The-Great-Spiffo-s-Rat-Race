@@ -1,5 +1,6 @@
 import time
 from io import StringIO
+from django.conf import settings
 
 from django.core.management import call_command
 from django.core.management.base import BaseCommand
@@ -125,8 +126,15 @@ class Command(BaseCommand):
         heartbeat.start()
         self.stdout.write("Reference update worker ready.")
         next_picker_expiry = 0
+        next_workshop_refresh = 0
         try:
             while not stop_requested():
+                if not once and getattr(settings, "STAGING_ENVIRONMENT", False) and time.monotonic() >= next_workshop_refresh:
+                    from registry.workshop_catalogue import refresh_workshop_metadata, refresh_workshop_usage
+
+                    self.stdout.write(f"Workshop catalogue: refreshed {refresh_workshop_metadata()} items.")
+                    refresh_workshop_usage()
+                    next_workshop_refresh = time.monotonic() + 3600
                 if time.monotonic() >= next_picker_expiry:
                     from registry.youtube_integration import expire_youtube_picker_cache, maintain_youtube_accounts
                     expired = expire_youtube_picker_cache()
