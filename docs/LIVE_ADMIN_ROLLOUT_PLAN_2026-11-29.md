@@ -1,5 +1,16 @@
 # Admin-first live preflight and rollout plan
 
+## Staging compact mobile catalogue, 3 December 2026
+
+Staging `95fab02` uses compact rows in Required, Recommended and Mod
+rulings at 680 px and below. The view switch is hidden on mobile. Items
+retain the 32 px preview, title, Mod IDs, anchored info and centred status.
+Chrome checked populated rows at 320 and 390 px and both sides of the
+breakpoint. The selected desktop view returned on resizing back to 1440 px.
+All 11 checks passed. Backup `backup-20261203T103733Z-096fae01` verified.
+Staging returned readiness 200 with one web and worker. Gates and previews
+matched baseline. Live remained on `14442b3`.
+
 ## Staging catalogue visibility and consistent mod rows, 3 December 2026
 
 Staging `757f72c` includes public visibility fix `6ac2322` and picker
