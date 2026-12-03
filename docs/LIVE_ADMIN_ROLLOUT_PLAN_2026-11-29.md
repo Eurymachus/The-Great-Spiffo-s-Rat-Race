@@ -1,5 +1,37 @@
 # Admin-first live preflight and rollout plan
 
+## Staging per-Mod-ID reviews and RR2 export checks, 3 December 2026
+
+Staging runs `fb3cf1d960d131dc1d32702b3edfd03d9a8c27f5` with
+`registry.0004_workshop_mod_variants`. It preserves old ruling records and
+maps only the known official pair `3554864233` / `TGSRR`. The original
+Better Containers decision and rationale were preserved. Its separate
+variants still need review. Steam returned both declared example IDs,
+`REORDER_CONTAINERS` and `EURY_CONTAINERS`, through the deployed parser.
+
+New requests use a fresh Steam declaration and explicit per-ID selection
+where needed. The catalogue groups IDs by Workshop item and verdict. List,
+Required and Recommended use right-aligned status and click-to-open ruling
+information. Browser fixtures at 1440, 390 and 320 px verified mixed
+verdict rows, pinned badge alignment, sizing, Select all, and Escape
+dismissal. Staging Mods and the admin record rendered in superuser preview.
+No real submissions were created.
+
+RR2 routing checks current exact rulings and the required pair against
+approved-flow exports. Mod findings can stop automatic approval and remain
+reviewable by a moderator under existing restrictions. There is no RR1
+requirement. Steam subscriber and participant usage totals describe the
+Workshop item and may appear on more than one of its verdict rows.
+
+All 163 focused tests and JavaScript syntax passed. Readiness returned 200
+with one web and one worker. The cooperative shutdown timed out and only
+verified staging processes were stopped. Rollback checkpoint
+`backup-20261203T022821Z-c1d0a39e` passed verification. Anonymous Mods,
+Workshop lookup and run submission were behind construction. Anonymous
+Workshop POST returned 503. All release controls and previews matched
+baseline, and live remained healthy on `14442b3` with unchanged processes
+and configuration.
+
 ## Staging compact Mods preview icons, 3 December 2026
 
 Staging `b16c92d` adds a 32 px square contained preview to List rows

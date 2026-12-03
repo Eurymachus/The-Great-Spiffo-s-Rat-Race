@@ -1,5 +1,22 @@
 # Decisions
 
+## 2026-12-03 - Review Workshop mod variants by exact pair
+
+Use the uploader's Steam footer for internal Project Zomboid Mod IDs.
+Missing, invalid or conflicting declarations block new requests and require
+an uploader correction. Preserve case. Recheck the declaration on submit
+and create one review per Workshop ID and Mod ID, with independent votes
+and rulings. Keep the Workshop artwork, categories and subscriber cache at
+the item level. Group catalogue IDs only when they share an item and ruling.
+The List and pinned sections put ruling prose behind accessible info buttons.
+
+Keep old package-level rulings as history. Map only the known official
+`3554864233` / `TGSRR` pair and require a fresh review for ambiguous variants.
+For RR2, match the latest export's active mods to the current exact rulings.
+Missing required evidence, unknown pairs, mismatches and disallowed mods
+require a moderator. Other approval checks still apply. A later ruling change
+affects subsequent reviews even if the run's mod list stays the same.
+
 ## 2026-11-30 - Public YouTube picker, deliberate unlisted links allowed
 
 The API-backed picker offers and caches public videos only. Exclude unlisted,

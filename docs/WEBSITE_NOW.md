@@ -1,5 +1,12 @@
 # Website: Current Focus
 
+## Per-Mod-ID Workshop review on staging (3 December 2026)
+
+Staging `fb3cf1d` reviews an exact Workshop ID and internal Mod ID pair.
+The catalogue groups IDs with the same Workshop item and ruling. RR2
+approval routes unresolved mod evidence to a moderator. Workshop and run
+submissions remain closed. Live stays on `14442b3` pending review.
+
 ## Steam-backed Mods catalogue on staging (3 December 2026)
 
 Staging build `baa68a1` pins Required and optional Recommended mods above
