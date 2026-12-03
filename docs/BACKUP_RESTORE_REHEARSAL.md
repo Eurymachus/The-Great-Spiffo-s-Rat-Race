@@ -1,5 +1,17 @@
 # Live backup and isolated restore rehearsal
 
+## Coordinated backup recovery verification
+
+A controlled backup test verified that the maintenance page remained
+available while writers were paused and that normal service resumed
+after the web and its worker were healthy. Continuous checks found
+no unexpected responses. Public release controls were preserved.
+
+The backup archive was not completed because a required permissions
+helper was missing from the bundle. The helper was installed and
+verified on a disposable folder. A read-only archive diagnostic also
+passed. A complete retry and isolated restore remain pending approval.
+
 ## Recurring live package restored in isolation, 2 December 2026
 
 OSWALD restored `backup-20261202T042005Z-3d9af073`, the first regular 04:20 GMT
