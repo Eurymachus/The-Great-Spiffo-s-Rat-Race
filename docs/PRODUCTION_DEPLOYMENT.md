@@ -62,9 +62,49 @@ every timeout and unexpected status, any worker readiness dip, and any
 branded maintenance response. Treat the expected construction 503 separately.
 Also test a long in-flight request and a durable authenticated session with
 a staging test account. A result with full readiness interruption is a
-partial handoff even if no 502 occurs. No proxy or tunnel changes were made
-as part of this investigation.
+partial handoff even if no 502 occurs. No proxy or tunnel changes were made during the initial investigation.
 
+### Controlled staging trial (3 December 2026, GMT)
+
+The staging rollback package `backup-20261203T112304Z-c37d3382` passed
+the existing integrity verifier before each phase. The trial used the
+deployed website release `884b5b8` in both isolated slots, with the
+existing staging worker and database throughout. No application release,
+schema migration or configuration change was applied.
+
+The public bootstrap on port 8002 was aborted. The original web listener
+closed, but its logger did not report a clean exit within 30 seconds.
+Task Scheduler initially still considered the original web task running.
+Recovery stopped and restarted that exact task. Public probes recorded
+96 HTTP 502 samples per route between 19:31:56 and 19:33:31. Readiness
+returned at 19:33:32. Public bootstrap and shutdown need a separate
+maintenance procedure before live adoption.
+
+The follow-up bound the proxy to private port 8005 while the original
+public listener stayed on 8002. An intentional bad candidate startup
+was refused at 19:34:42, leaving slot 8003 selected. The valid 8004
+candidate passed full same-release readiness and took traffic at
+19:34:55. The previous slot sealed and exited at 19:35:25 after a
+30-second drain window. Candidate application access logs confirmed
+that probes reached the replacement. The proxy unit test also held a
+request open across a switch and verified that it completed on the old
+backend. It tested Host and HTTPS forwarding and the deliberate
+maintenance response.
+
+All 720 loopback samples returned the expected status. Time to headers
+was 172 ms at p95 and 269 ms maximum, with the readiness probe also
+reading its JSON body. The trial wrapper reported an observer-exit error
+after sampling. Independent review of the complete JSON log found no
+unexpected status, cache hit, maintenance response or missing release.
+Both temporary web slots and the proxy were removed. The original
+staging web and worker tasks were healthy and enabled. Live readiness
+still reported `14442b3` and its listener PID was unchanged. All 165
+isolated website regression tests and the proxy handoff test passed.
+This trial separated web switching from an application upgrade.
+Authenticated session continuity, a cross-release worker swap and the
+migration/restore path remain separate checks. The public edge did
+not route through the trial proxy, so the loopback result does not
+establish interruption-free Cloudflare cutover.
 ### Origin proxy implementation and live adoption
 
 `deployment/windows/rat-race-origin.mjs` uses the host's Node.js runtime.
