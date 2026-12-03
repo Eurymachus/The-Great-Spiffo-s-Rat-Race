@@ -3,9 +3,10 @@
 ## Reusable IP preview controls on staging (3 December 2026)
 
 Staging `85c6550` adds the IP preview toggle and exact public IP list
-at the top of Release controls. The toggle is off, the list is empty
-and the hostname-scoped ingress proof has not been configured. Preview
-still follows each feature's existing Admin preview flag, and testers
+at the top of Release controls. Two owner-confirmed addresses are saved,
+the master toggle is off and the staging ingress proof is verified.
+Construction and Registration Admin preview are already selected.
+Preview still follows each feature's existing flag, and testers
 use the normal signup age and verification flow. Turning it off withdraws
 IP eligibility without deleting accounts or sessions. See the
 [IP preview runbook](PRODUCTION_DEPLOYMENT.md#ip-preview-ingress).
@@ -15,6 +16,14 @@ Migration administration.0007 applied after verified checkpoint
 and the local proxy header-forwarding test passed. Staging is ready with
 one web and worker. Anonymous signup and an invalid proof both returned
 construction 503 with no-store. Live remains healthy on `884b5b8`.
+
+The hostname-scoped Cloudflare rule passed the real staging ingress
+check. The app accepted a normal edge request and one with a forged
+caller proof, confirming Cloudflare overwrote the latter. Direct
+loopback checks with a missing or forged proof were rejected. Signup
+returned construction 503 and no-store for all four probes because
+IP preview stayed off. The temporary observer was removed from the
+serving configuration and staging readiness was verified afterward.
 
 ## Live website release and standard deployments (3 December 2026)
 
