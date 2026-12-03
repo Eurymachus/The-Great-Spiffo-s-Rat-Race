@@ -1,5 +1,53 @@
 # Production Deployment Contract
 
+## Live origin adoption and website promotion (3 December 2026)
+
+The Cloudflare routes for `tgsrr.com` and `www.tgsrr.com` now point to
+`http://127.0.0.1:8010`. The persistent SYSTEM task
+`RatRaceOriginProxy` owns that loopback listener, starts at boot and has
+restart-on-failure configured. It initially forwarded to the unchanged
+`14442b3` web on port 8000. The edge marker first appeared at 20:33:26
+GMT. No origin errors were observed during the route edit. Staging stays
+on 8002 and the scheduling hostname stays on 8765.
+
+Live now runs `884b5b89580c48f516fced83ef90730ac8dfb6bf` with a
+separate stage-pinned Python environment. The release includes signup
+verification-mail recovery and the expanded Mods catalogue, review and
+filtering controls. The live database and environment were preserved.
+Construction, existing previews, closed public gates, provider records,
+participant accounts and streaming connections were compared across the
+cutover. Fresh rollback package `backup-20261203T203701Z-bcf3bc45`
+verified 5,160 entries. Scheduled integrity check passed after cutover
+at 20:38:51 GMT against the same package.
+
+Two pre-migration guard failures each briefly returned branded
+maintenance and restored the original app before stopping any writer.
+The first detected a Windows console host. The second exposed a
+culture-sensitive logger timestamp comparison. Both guards were corrected
+and preflighted while public service stayed up. The final maintenance
+window ran 20:36:34 to 20:37:49 GMT. When the old writers did not exit
+within the cooperative timeout, the rollout stopped only their verified
+tasks and Python processes. The fresh backup was captured with writers
+stopped. Registry 0003 and 0004 committed atomically at 20:37:42, and the
+new web and singleton worker passed full readiness before the proxy
+reopened traffic. The web keeps port 8000, which the scheduled backup
+runner expects for its post-capture readiness check.
+
+Of 1,492 public samples from 20:32:18 to 20:38:30 GMT, 320 were expected
+branded maintenance responses across four routes. There were zero
+unexpected responses and zero HTTP 502s. P95 measured 223 ms and the
+maximum was 1,137 ms. Post-cutover readiness returned release
+`884b5b8` with one logical web and worker. Home, About and Privacy
+returned 200. Registration, Mods, Rules and YouTube connect stayed
+construction-blocked. The public Mods JavaScript matched the reviewed
+file byte-for-byte. The canonical www redirect preserved path and query.
+
+The direct origin on port 8000 can bypass the proxy's listener if
+Cloudflare needs its prior route restored. That returns traffic to the
+current build. Rolling the application back across the registry schema
+change uses the verified pre-migration restore plan and requires
+reconciling writes since the checkpoint.
+
 ## Proposed staging traffic handoff (3 December 2026)
 
 During the search-icon release, Cloudflare reported host error 502 at
@@ -112,10 +160,11 @@ The production preflight on 3 December restored the verified live package
 All 5,160 manifest entries matched. The exact candidate applied registry
 0003 and 0004, mapped the required TGSRR variant and preserved the
 Workshop row count. The other application tables remained identical.
-A separate rollback restore matched all 97 baseline tables. The candidate
-used staging's dependencies because the live virtual environment lacks
-`django-countries`. Prepare and validate a separate candidate environment
-before touching the running live one.
+A separate rollback restore matched all 97 baseline tables. The initial
+rehearsal used a legacy live virtual environment that lacked
+`django-countries`. The active live task environment already included it.
+The candidate was prepared in a separate environment pinned to the
+verified staging dependencies and passed `pip check` and Django checks.
 
 The isolated restore also exercised the real database heartbeat with one
 heartbeat publisher at a time and no worker jobs. Old web/new web readiness
@@ -138,10 +187,15 @@ for the published-route edit.
 The staging prebind test proxied the existing web without stopping it.
 The proxy returned 200 with its marker, then a deliberate 503 with
 Retry-After and no-store, then 200 after selecting the original service.
-Public staging remained 200 directly on that service. The trial removed
-the temporary proxy. Cloudflare route editing remains unverified because
-this session lacks working dashboard or API access. Complete a monitored
-staging route edit and reversal before live ingress adoption.
+Public staging remained 200 directly on that service.
+
+On 3 December the owner coordinated a monitored Cloudflare route edit for
+`dev.tgsrr.com` from port 8002 to the prebound proxy on 8005 and back.
+The public proxy marker first appeared at 20:28:10 GMT and disappeared
+after reversal at 20:29:46. All 768 probes returned expected statuses,
+including 384 through the proxy, with 242 ms p95 latency and 462 ms
+maximum. The sample includes 43 seconds after reversal. The original
+staging web process never stopped and the temporary proxy was removed.
 
 `deployment/windows/rat-race-origin.mjs` uses the host's Node.js runtime.
 It binds only to loopback and accepts exactly two configured backend ports.
