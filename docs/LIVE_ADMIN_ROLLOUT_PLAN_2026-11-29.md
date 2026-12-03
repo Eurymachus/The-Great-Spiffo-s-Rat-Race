@@ -1,5 +1,16 @@
 # Admin-first live preflight and rollout plan
 
+## Staging integrated Mod rulings toolbar, 3 December 2026
+
+Staging `8cae98d` puts the search and filters directly below the Mod rulings
+header and its divider. Immediate requests update the count, view links and
+results while keeping the toolbar and focus in place. Chrome verified the
+deployed layout and tested keyboard filtering, the dropdown, and Back/Forward
+with server-rendered fixtures at desktop and mobile widths down to 320 px.
+All 31 tests passed. Checkpoint `backup-20261203T111408Z-f94d9538` verified.
+No migrations applied. Staging was ready with one web and worker. Gates and
+previews were preserved, and live remained on `14442b3`.
+
 ## Staging Mods outer panel, 3 December 2026
 
 Staging `da7cd1f` uses the dashboard's bordered outer panel and 16 px
