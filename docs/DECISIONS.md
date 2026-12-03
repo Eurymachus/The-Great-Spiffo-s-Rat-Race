@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12-03 - Standard live website cutover and maintenance
+
+Keep the persistent proxy available during releases. For compatible
+releases, prestart candidate web, maintain one worker and select the
+candidate only after exact-release readiness. Observe public traffic
+through the switch and bounded drain. Additive PostgreSQL migrations
+qualify for this path only after locking, data and old/new compatibility
+checks. Use expand-contract releases or planned branded maintenance for
+incompatible changes, a coordinated writer pause or a disruptive
+infrastructure change. Reopen only after full readiness and use a
+verified restore when the old release cannot use the current schema.
+Release controls and admin previews carry forward.
+[Standard deployment process](PRODUCTION_DEPLOYMENT.md#standard-windows-deployment-process)
+
 ## 2026-12-03 - Review Workshop mod variants by exact pair
 
 Use the uploader's Steam footer for internal Project Zomboid Mod IDs.

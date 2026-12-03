@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Live website release and standard deployments (3 December 2026)
+
+Live runs `884b5b8` with signup verification recovery and the revised
+Mods catalogue and review flow. Both live Cloudflare routes use the
+persistent proxy on port 8010. Staging runs the same application build
+on its original port 8002. Construction and the closed registration and
+submission gates are preserved.
+
+The [standard deployment process](PRODUCTION_DEPLOYMENT.md#standard-windows-deployment-process)
+defines when to prestart and switch an idle web slot and when to serve
+branded maintenance for a writer pause or incompatible change. The live
+promotion recorded zero 502s, about 76 seconds of maintenance and two
+brief pre-migration pauses. Verified rollback checkpoint
+`backup-20261203T203701Z-bcf3bc45` passed the post-release integrity check.
+This supersedes the live deployment status in the staging notes below.
+
 ## Per-Mod-ID Workshop review on staging (3 December 2026)
 
 Staging `fb3cf1d` reviews an exact Workshop ID and internal Mod ID pair.

@@ -1,5 +1,158 @@
 # Production Deployment Contract
 
+## Standard Windows deployment process
+
+Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task on
+loopback port 8010. It serves the selected web slot, normally 8000. Port
+8011 is reserved as the second slot. Staging uses its established direct
+listener on 8002. Keep the live proxy running through application releases.
+The scheduled live backup checks post-capture readiness directly on port
+8000. An alternate slot can be used for a controlled handoff, but before
+leaving it as the steady-state origin, update and rehearse the backup
+runner against the new port. Leaving a healthy web on 8011 alone does
+not satisfy the existing backup runner.
+
+### Choose the release path
+
+| Change | Standard path |
+| --- | --- |
+| No database changes | Prestart candidate web on the idle slot. Confirm runtime and session compatibility, static asset availability, the rollback checkpoint and a singleton worker transition. Switch only after full candidate readiness. Use maintenance if the checkpoint requires a writer pause or the worker or infrastructure transition prevents acceptable service. |
+| Backward-compatible additive migration | Online deployment is an option only after testing the actual PostgreSQL version, migration SQL and locks, representative data volume and backfill, and old and new application and worker reads and writes against the expanded schema. Check the lock budget and abort/recovery procedure. If compatibility or bounded locking is unproven, use maintenance or split the change into compatible releases. |
+| Incompatible schema, destructive change, data transform or infrastructure interruption | Prefer staged expand, migrate and contract releases when each step can safely coexist. Otherwise use planned maintenance. Examples include changing uniqueness semantics, code that assumes a different data shape, and replacing the only reachable listener. A rehearsal must cover the production-like upgrade and recovery path. |
+
+A route-only proxy bootstrap is a separate infrastructure operation. Prebind
+and verify the new proxy against the existing healthy listener, then change
+the intended Cloudflare route while both listeners are available. Confirm
+the public marker and traffic before retiring the old route or listener.
+Keep the previous route value for immediate reversal. A route edit can
+recover ingress but cannot undo an application migration.
+
+### Prepare and observe every release
+
+1. Pin the reviewed commit and compare it against the serving release.
+   Review migrations, dependency pins, assets, runtime paths and process
+   capacity. Prepare a separate release directory and candidate environment
+   from the tested dependencies. Preserve protected settings, release
+   controls and admin preview values. Confirm `migrate --plan` and
+   `check_production_deployment` using the intended environment. Keep
+   session keys and provider credentials in protected configuration.
+2. Establish a verified rollback checkpoint. For schema or data changes,
+   rehearse upgrade and restore on isolated production-like data. Record
+   the package ID, manifest verification and how subsequent writes would
+   be reconciled. The current coordinated backup requires stopped writers.
+   A previous package is usable for a no-pause run only if its recovery
+   point and coverage are acceptable for that release. Never describe
+   an uncoordinated live copy as a consistent checkpoint.
+3. Start continuous probes from a client hitting the public Cloudflare
+   endpoint. Start at least 15 seconds before changes. Leave them running
+   through the switch and for at least 30 seconds after normal traffic
+   returns. The observer checks home, Privacy, readiness and the
+   construction-blocked Mods route. Update the expected statuses in the
+   probe if an independently authorized release changes those gates.
+
+   ```powershell
+   python scripts/observe_staging_cutover.py --origin https://tgsrr.com --seconds 300
+   ```
+
+   Size the duration for the real window or extend the observation before
+   it expires. Capture JSON lines. The observer exits nonzero for any
+   maintenance response as well as unexpected responses, so classify
+   planned maintenance from the marker and status in the evidence.
+
+### Handoff for a compatible release
+
+1. Start only the candidate web on the idle slot. Use
+   `deployment/windows/Start-RatRaceScheduledProcess.ps1` with
+   `-Process Web`, explicit `-ReleaseRoot`, `-EnvironmentFile`,
+   `-PythonExecutable`, `-LogFile` and slot `-Port`. Give the candidate
+   separate logs and process control. Verify the expected release at
+   `/health/live/`, representative pages and assets, and candidate
+   database and runtime access. Liveness alone is insufficient. Preserve
+   old hashed assets and session compatibility through the drain.
+2. Drain and stop the old worker before starting the candidate worker.
+   Run only one worker. Check for active or queued work before the
+   transition. Full `/health/ready/` requires a recent worker heartbeat
+   from the same release. It can briefly fail on the old web during the
+   worker exchange while ordinary pages remain available. Observe and
+   report that gap. If a readiness gap or continuing writes are unsafe,
+   use planned maintenance. On a failed candidate worker, return to the
+   old worker if it still supports the active schema.
+3. Check full candidate readiness and the exact release, then select the
+   candidate. Use the release identifier reported by Django. This command
+   changes the slot only if the candidate returns HTTP 200, ready status
+   and the exact expected release.
+
+   ```powershell
+   $releaseId = 'candidate-release-id'
+   node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 8011 tgsrr.com $releaseId
+   ```
+
+4. Verify public traffic before stopping the previous web. Keep the old
+   web available for a monitored, bounded drain. Requests in progress
+   continue on their original slot. Check process identity, listener
+   ownership and logger exit separately before stopping or replacing a
+   slot. The proxy does not retry writes or support WebSocket upgrades.
+
+### Planned maintenance and recovery
+
+Select maintenance before stopping the only usable origin, quiescing
+writers for a consistent checkpoint, or applying an incompatible change.
+The proxy keeps serving a branded HTTP 503 with `Retry-After: 60`,
+`Cache-Control: no-store` and `X-RatRace-Maintenance: 1`. This is
+deliberate downtime. Keep public observation running and confirm the
+response through Cloudflare before pausing services.
+
+```powershell
+node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 maintenance
+```
+
+1. Drain in-flight requests and jobs. Stop the scoped live web and worker
+   and disable their launch triggers. Confirm no deployment writer,
+   active job or other live database client remains before capture. Use
+   the coordinated live workflow in
+   [Backup and restore rehearsal](BACKUP_RESTORE_REHEARSAL.md).
+   The protected `Run-RatRaceLiveBackup.ps1 -Mode Capture` wrapper
+   restarts the old services on exit. When writers must remain paused
+   throughout migration, call the existing protected `live_backup.py
+   capture` command under the live maintenance lock with the explicit live
+   `--environment`, `--backups` and `--logs` paths after verifying
+   the scoped stop. That command refuses active jobs or other database
+   clients and verifies the newly captured package. Do not start a
+   competing scheduled capture during the deployment.
+2. Apply only the reviewed migration plan. Reconcile code-owned roles and
+   permissions with `manage.py bootstrap_roles` and prepare static files
+   with `manage.py collectstatic --noinput` as part of the release
+   procedure. The generic Windows `Prepare-RatRaceRelease.ps1` runs
+   migration, role bootstrap and static collection in order. Any
+   explicitly staged or transactional migration procedure must preserve
+   those checks and avoid running an unreviewed migration twice.
+3. Start candidate web and then the single candidate worker. Check
+   liveness, full readiness, expected release, durable configuration,
+   closed gates, records affected by the migration and representative
+   routes/assets. Reopen only after full readiness. Use the slot selection
+   command above with the candidate port. The 3 December migration reused
+   port 8000, so the selected port in that command was 8000.
+4. On failure before migration, restore the original web and worker,
+   verify readiness, then select their port. After migration, restart old
+   code only when bidirectional schema and data compatibility was proven.
+   Otherwise retain maintenance while repairing forward or performing
+   the rehearsed restore with the correct release and protected
+   configuration. Account for all writes since the checkpoint before
+   restoring. Public gates require separate authorization to open.
+
+### Record completion
+
+Verify the public release, proxy marker, expected route statuses and
+assets, canonical redirect, one logical web and worker, enabled backup
+schedules and preserved release controls. Verify staging or other
+independent routes stayed intact when relevant. Record and push the
+pinned build, migrations, checkpoint and verification, selected slot,
+readiness and postchecks, observed latency, timeout and HTTP status
+counts, maintenance interval and any remaining recovery limits. Count
+construction-blocked responses separately from branded maintenance.
+The 3 December rollout recorded zero 502s and about 76 seconds of planned
+maintenance, plus two brief guard-related pauses. This establishes the
+observed result for that rollout.
 ## Live origin adoption and website promotion (3 December 2026)
 
 The Cloudflare routes for `tgsrr.com` and `www.tgsrr.com` now point to
@@ -48,7 +201,7 @@ current build. Rolling the application back across the registry schema
 change uses the verified pre-migration restore plan and requires
 reconciling writes since the checkpoint.
 
-## Proposed staging traffic handoff (3 December 2026)
+## Staging traffic handoff investigation (3 December 2026)
 
 During the search-icon release, Cloudflare reported host error 502 at
 11:18:01 GMT. Its staging target was the single Uvicorn listener at
@@ -56,61 +209,15 @@ During the search-icon release, Cloudflare reported host error 502 at
 the replacement's bind log had been written by 11:18:34.584. The
 roughly 48-second log gap brackets the reported error. The staging
 installer takes the app offline for the coordinated backup and release
-preparation before starting the replacement. Live has the same single
-listener pattern on port 8000. Both public staging readiness and homepage
+preparation before starting the replacement. At the time, live also used
+a single direct listener on port 8000. Both public staging readiness and homepage
 returned 200 afterward.
 
 The subsequent search-focus deployment reproduced the interruption under a
 one-second public edge probe. All four routes returned 502 for 54 consecutive
 samples from 11:22:47.827 through 11:23:40.872 GMT. The next sample at
 11:23:41.871 recovered, with readiness on the new build. This is a measured
-baseline for the current process.
-
-For a separately authorized staging trial, put a persistent loopback HTTP
-proxy behind the staging hostname and provision two private web slots,
-for example ports 8002 and 8003. Recheck the ports and capacity before
-installation. At inspection the host had about 15 GiB free RAM and
-213 GiB free disk on G:. Preserve the HTTP Host and trusted Cloudflare
-forwarding semantics. Give each web slot its own log and process-control
-directory, and stage static manifests per slot with immutable access to
-existing asset URLs. Both slots use the same protected session and app
-configuration for compatible releases.
-
-1. Prepare the candidate before touching active traffic. For a release
-   with no migration, or a proven backward-compatible expansion, start
-   just candidate web on the idle port. Check the exact release plus
-   database, runtime state, storage, normal pages and assets. Use a
-   loopback-only web probe that does not require a same-release worker.
-   The current public readiness endpoint includes that requirement.
-2. Keep the active worker singleton. Drain it when it is safe, start the
-   candidate worker, and confirm its heartbeat and full candidate
-   readiness. If this fails, resume the prior worker and leave traffic on
-   the old web. Track any full-readiness interruption on the active slot
-   during this worker handoff, even if ordinary pages continue serving.
-3. Switch the persistent proxy to the healthy candidate in one operation.
-   Let old requests, streams and sockets drain for a bounded interval
-   before stopping the old web. Keep the old slot recoverable. If candidate
-   traffic fails, switch back and restart the prior worker as needed,
-   provided the schema still supports both versions. Do not replay writes.
-4. Keep the coordinated backup guarantee. Use an approved compatible
-   checkpoint or a tested write-quiescing mechanism before promising
-   uninterrupted deployment. Incompatible migrations and the current
-   paused-writer backup can still require maintenance. In that case the
-   persistent origin can serve a branded HTTP 503 with Retry-After,
-   no-store and `X-RatRace-Maintenance: 1`. It should answer throughout
-   the pause and retain construction and private-route protection. This
-   avoids a Cloudflare host error while the application remains unavailable.
-
-Before any live proposal, run `scripts/observe_staging_cutover.py` from
-outside the origin for a normal handoff and a failed-candidate rollback.
-Start at least 15 seconds before cutover and continue at least 30 seconds
-after recovery. It samples uncached homepage, privacy, full readiness and
-the construction-blocked Mods route each second. Record the release change,
-every timeout and unexpected status, any worker readiness dip, and any
-branded maintenance response. Treat the expected construction 503 separately.
-Also test a long in-flight request and a durable authenticated session with
-a staging test account. A result with full readiness interruption is a
-partial handoff even if no 502 occurs. No proxy or tunnel changes were made during the initial investigation.
+baseline for the previous direct-origin process.
 
 ### Controlled staging trial (3 December 2026, GMT)
 
@@ -224,35 +331,6 @@ and a restore-based rollback plan. Rehearse upgrade and restore against
 isolated live-derived data before any production migration. Account for
 writes since the checkpoint before selecting restore.
 
-For subsequent compatible releases:
-
-1. Reserve a stable local listener and two private slots. Preflight Node,
-   port bindings, available memory and disk, the scheduled task identity
-   and startup recovery. Keep the state file, executables and logs in a
-   protected deployment directory. Set up automatic proxy restart and
-   keep the Cloudflare origin pointed to the stable listener. Bootstrap
-   via the separately rehearsed published-route change above. Verify public
-   Host, HTTPS, assets, session continuity and readiness through Cloudflare
-   before proceeding.
-2. Start only candidate web with its own release files, static manifest,
-   logs and process control. Preserve old hashed assets for in-flight
-   pages. Run application checks directly on the candidate. Keep one
-   worker and schedule the worker transition separately. The current
-   readiness gate checks that its release matches the web release, so
-   a cross-release worker change can make the old slot report unready
-   even while it still serves pages.
-3. Use `node rat-race-origin.mjs select <state> <listener> <slot-a>
-   <slot-b> <candidate-port> <hostname> <exact-release>` to direct new
-   requests to the ready candidate. Keep the old slot up for a bounded,
-   monitored drain. Validate both listening-port ownership and the logger
-   seal separately. A closed port alone does not prove the logger exited.
-   If a switch must roll back, restore the previous worker when necessary
-   and select the previous healthy slot while the schema remains compatible.
-4. Use `select <state> <listener> <slot-a> <slot-b> maintenance` for
-   deliberate maintenance. The regular paused-writer backup requires
-   quiescing writes, including the singleton worker, and checking the
-   resulting package. Keep public probes running during the window.
-   A branded 503 is deliberate downtime and should be counted as such.
 ## First live phase: administration behind construction (27 November 2026)
 
 The owner approved this deployment sequence. This records the plan, not an
@@ -689,8 +767,10 @@ credentials, exception details, or participant data.
 
 ## Release sequence
 
-The steps below describe the general release obligations. For the current
-native Windows rollout, use the explicit staging/production paths and scripts
+The steps below describe general release obligations. For the live proxy and
+maintenance procedure, use the
+[standard Windows process](#standard-windows-deployment-process). For native
+Windows releases, use the explicit staging/production paths and scripts
 in FIRST_RELEASE_READINESS.md; container/image steps are not Windows commands.
 Back up and pause writes before incompatible migrations. The local candidate's
 staging wrapper rejects active scoped web/worker processes before preparation;
