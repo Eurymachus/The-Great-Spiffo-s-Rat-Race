@@ -1,4 +1,39 @@
 window.RatRacePages.register((pageSignal) => {
+    let openRuling;
+    const positionRuling = () => {
+        if (!openRuling?.panel.matches(":popover-open")) return;
+        const {button, panel} = openRuling;
+        const anchor = button.getBoundingClientRect();
+        const viewportWidth = document.documentElement.clientWidth;
+        const viewportHeight = document.documentElement.clientHeight;
+        if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
+            panel.hidePopover();
+            return;
+        }
+        const gap = 8;
+        const below = Math.max(0, viewportHeight - anchor.bottom - 2 * gap);
+        const above = Math.max(0, anchor.top - 2 * gap);
+        const flip = below < panel.scrollHeight + 2 && above > below;
+        panel.style.maxHeight = `${Math.min(viewportHeight * .7, 384, flip ? above : below)}px`;
+        const size = panel.getBoundingClientRect();
+        const left = Math.min(viewportWidth - size.width - gap, Math.max(gap, anchor.left));
+        panel.style.left = `${left}px`;
+        panel.style.top = `${flip ? anchor.top - gap - size.height : anchor.bottom + gap}px`;
+    };
+    document.querySelectorAll(".mod-ruling-info").forEach((button) => {
+        const panel = button.popoverTargetElement;
+        panel?.addEventListener("toggle", (event) => {
+            if (event.newState === "open") {
+                openRuling = {button, panel};
+                positionRuling();
+            } else if (openRuling?.panel === panel) {
+                openRuling = null;
+            }
+        }, {signal: pageSignal});
+    });
+    window.addEventListener("resize", positionRuling, {signal: pageSignal});
+    document.addEventListener("scroll", positionRuling, {capture: true, signal: pageSignal});
+
     const categories = document.querySelector("[data-mod-categories]");
     categories?.addEventListener("change", () => {
         categories.querySelector("[data-category-count]").textContent =
