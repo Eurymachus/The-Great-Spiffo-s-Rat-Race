@@ -1,5 +1,15 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods ruling badge alignment, 3 December 2026
+
+Staging build `7d8195d` places Allowed and Disallowed badges in a third
+column, right-aligned and vertically centred. Required retains its label
+with the title. Three focused checks and Chrome geometry checks at 1440 px
+and 390 px passed. Readiness returned 200 with one web and one worker.
+Checkpoint `backup-20261203T011943Z-a3f394b5` verified. The cutover stopped
+only scoped staging processes after a cooperative shutdown timeout. Release
+controls and previews were preserved. Live remained on `14442b3`.
+
 ## Staging Mods thumbnail refinement, 3 December 2026
 
 Staging runs `fbae49f8c791c8a3f2797ddc59ed12b62288ebed`. Chrome checks of
