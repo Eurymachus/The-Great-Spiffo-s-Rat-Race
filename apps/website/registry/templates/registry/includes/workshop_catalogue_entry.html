@@ -3,7 +3,7 @@
     {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
   </div>
   <div class="mod-entry-copy">
-    <span class="mod-ruling mod-ruling-{{ mod.ruling }}">{{ mod.get_ruling_display }}</span>
+    {% if mod.ruling == 'required' %}<span class="mod-ruling mod-ruling-required">{{ mod.get_ruling_display }}</span>{% endif %}
     <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
     {% if mod.ruling == 'required' and mod.workshop_id == '3554864233' %}
       <p>The official Rat Race mod is required for Rat Race 2.0 runs only. Rat Race 1.0 continues under its existing rules.</p>
@@ -22,4 +22,5 @@
       <span>{% if mod.participant_usage is not None %}{{ mod.participant_usage }} Rat Racer{{ mod.participant_usage|pluralize }} using this{% else %}Usage not yet available{% endif %}</span>
     </small>
   </div>
+  {% if mod.ruling != 'required' %}<span class="mod-ruling mod-ruling-{{ mod.ruling }}">{{ mod.get_ruling_display }}</span>{% endif %}
 </article>
