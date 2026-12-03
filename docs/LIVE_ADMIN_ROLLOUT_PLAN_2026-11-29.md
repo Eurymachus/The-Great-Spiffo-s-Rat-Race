@@ -1,5 +1,19 @@
 # Admin-first live preflight and rollout plan
 
+## Staging text-only Mods List view, 3 December 2026
+
+Staging build `0654e4e` renders List results with a linked title and centred
+right-aligned ruling. Illustrated and the pinned sections retain their
+details. Steam Workshop details have no structured internal Project
+Zomboid mod ID, so List omits that field. The numeric Workshop ID remains
+available for search. The view toggle is visible on narrow screens and
+keeps filters. Three focused checks passed. Chrome verified long-title
+wrapping, badge alignment and keyboard focus at 1440, 390 and 320 px.
+
+Readiness returned 200 with one web and one worker. No migrations applied.
+Checkpoint `backup-20261203T020716Z-04167835` passed verification. Release
+controls and previews were preserved. Live remained on `14442b3`.
+
 ## Staging Mods ruling badge alignment, 3 December 2026
 
 Staging build `7d8195d` places Allowed and Disallowed badges in a third
