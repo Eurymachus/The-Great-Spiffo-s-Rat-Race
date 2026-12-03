@@ -78,6 +78,7 @@ class ModsPageTests(TestCase):
     def test_compact_list_view_is_selectable_and_preserved_by_filter_form(self):
         WorkshopMod.objects.filter(workshop_id="1234567890").update(
             steam_categories=["Vehicles"], steam_subscribers=42, public_rationale="Example rationale",
+            preview_url="https://example.com/mod-preview.png",
         )
         page = self.client.get(reverse("registry:mods"), {"view": "list"})
         self.assertContains(page, "mods-list-compact")
@@ -86,7 +87,8 @@ class ModsPageTests(TestCase):
         _, results = page.content.decode().split('<div class="mods-list mods-list-compact">', 1)
         self.assertIn(">Allowed Example</a>", results)
         self.assertIn("mod-ruling-allowed", results)
-        for detail in ("mod-entry-preview", "Example rationale", "42 Steam subscribers", "mod-entry-categories"):
+        self.assertIn('src="https://example.com/mod-preview.png"', results)
+        for detail in ("Example rationale", "42 Steam subscribers", "mod-entry-categories"):
             self.assertNotIn(detail, results)
         self.assertContains(page, "mod-entry-preview")  # Required remains illustrated.
 

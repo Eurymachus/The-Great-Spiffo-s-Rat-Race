@@ -1,7 +1,7 @@
 <article class="mod-entry{% if mod.ruling == 'required' %} mod-entry-required{% elif mod.is_recommended %} mod-entry-recommended{% endif %}">
-  {% if not compact %}<div class="mod-entry-preview" aria-hidden="true">
+  <div class="mod-entry-preview" aria-hidden="true">
     {% if mod.preview_url %}<img src="{{ mod.preview_url }}" alt="" width="256" height="256" loading="lazy">{% endif %}
-  </div>{% endif %}
+  </div>
   <div class="mod-entry-copy">
     {% if mod.ruling == 'required' %}<span class="mod-ruling mod-ruling-required">{{ mod.get_ruling_display }}</span>{% endif %}
     <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
