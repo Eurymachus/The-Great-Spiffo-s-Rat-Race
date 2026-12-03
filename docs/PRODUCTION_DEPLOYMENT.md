@@ -1,5 +1,31 @@
 # Production Deployment Contract
 
+## First live no-maintenance web handoff (3 December 2026)
+
+At 23:29:53 GMT the public proxy began serving the staging-rehearsed
+web release `543a572` on `RatRaceWebAlternate`, port 8011. The original
+`715d2fd` singleton worker kept its process and heartbeat. The candidate
+had no migrations, dependency updates, static asset changes or
+release-setting edits. The previous web on port 8000 drained and sealed
+cleanly. Its task is disabled with its release and environment intact.
+For a compatible code rollback, re-enable and start that task while
+8011 serves, verify `715d2fd` readiness, then select 8000 through the
+proxy. No database restore is needed for this code rollback.
+
+The live observer recorded 580 public probes over 144 seconds, including
+91 seconds after the first candidate readiness response. All returned
+their expected statuses, with zero branded maintenance responses and
+zero 502s. P95 latency was 236 ms. Outside preview, signup and both RR1
+ranking pages returned the normal construction 503. The complete
+release-control record including IP preview and its allowlist matched
+the preflight snapshot. Staging was unchanged.
+
+The slot-aware backup check passed with 8011 selected at 23:31:05 GMT
+against `backup-20261203T222101Z-5a3eacbd` (5,160 entries).
+Direct and proxied readiness both reported `543a572`. No live capture
+or application rollback was performed. Scheduled capture and recovery
+from the alternate slot remain separate from this verification.
+
 ## Live slot-aware backup bundle (3 December 2026)
 
 Live backup actions now use the protected

@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Live no-maintenance web handoff verified (3 December 2026)
+
+Live web now serves `543a572` through port 8011. The `715d2fd` singleton
+worker continued running, and the old web on port 8000 drained cleanly
+with its rollback task retained. Across 580 public probes over 144
+seconds, there were zero maintenance responses, 502s or unexpected
+statuses. Registration, public submissions and all other release
+settings including IP previews matched the preflight snapshot.
+
+Scheduled backup integrity passed on the alternate task using the
+existing checkpoint `backup-20261203T222101Z-5a3eacbd`. No new
+capture ran. Staging remains on `715d2fd`. See the
+[live cutover receipt](PRODUCTION_DEPLOYMENT.md#first-live-no-maintenance-web-handoff-3-december-2026).
+
 ## Slot-aware backup tooling installed on live (3 December 2026)
 
 Live backup capture, check and retention-preview task actions now use
