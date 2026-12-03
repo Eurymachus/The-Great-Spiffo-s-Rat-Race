@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Reusable IP preview controls on staging (3 December 2026)
+
+Staging `85c6550` adds the IP preview toggle and exact public IP list
+at the top of Release controls. The toggle is off, the list is empty
+and the hostname-scoped ingress proof has not been configured. Preview
+still follows each feature's existing Admin preview flag, and testers
+use the normal signup age and verification flow. Turning it off withdraws
+IP eligibility without deleting accounts or sessions. See the
+[IP preview runbook](PRODUCTION_DEPLOYMENT.md#ip-preview-ingress).
+
+Migration administration.0007 applied after verified checkpoint
+`backup-20261203T212807Z-37f81f3c`. Twenty-three isolated website tests
+and the local proxy header-forwarding test passed. Staging is ready with
+one web and worker. Anonymous signup and an invalid proof both returned
+construction 503 with no-store. Live remains healthy on `884b5b8`.
+
 ## Live website release and standard deployments (3 December 2026)
 
 Live runs `884b5b8` with signup verification recovery and the revised
