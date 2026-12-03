@@ -3,7 +3,7 @@ from importlib import import_module
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -97,6 +97,12 @@ class WorkshopCatalogueTests(TestCase):
         response = self.client.get(reverse("registry:mods"))
         self.assertContains(response, "Features Options Details")
         self.assertNotContains(response, "[h1]")
+
+    @override_settings(WORKSHOP_CATALOGUE_HIDDEN_IDS=("123456",))
+    def test_hidden_workshop_item_leaves_review_history_untouched(self):
+        self.assertNotContains(self.client.get(reverse("registry:mods")), self.mod.title)
+        self.mod.refresh_from_db()
+        self.assertEqual(self.mod.ruling, "allowed")
 
     @patch("registry.views.fetch_project_zomboid_workshop_item")
     @patch("registry.views.exceeded", return_value=False)
