@@ -3,7 +3,6 @@ from copy import copy
 from datetime import timedelta
 from urllib.parse import urlsplit
 
-from django.conf import settings
 from django.db.models import F, Min, Q
 from django.utils import timezone
 
@@ -109,7 +108,7 @@ def refresh_workshop_metadata():
 
 def public_workshop_entries():
     rows_by_workshop = {}
-    for row in WorkshopMod.objects.exclude(workshop_id__in=settings.WORKSHOP_CATALOGUE_HIDDEN_IDS).order_by("pk"):
+    for row in WorkshopMod.objects.order_by("pk"):
         rows_by_workshop.setdefault(row.workshop_id, []).append(row)
     entries = []
     for rows in rows_by_workshop.values():

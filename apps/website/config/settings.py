@@ -318,10 +318,6 @@ STEAMCMD_USERNAME = os.environ.get("STEAMCMD_USERNAME", "")
 # the existing Unlisted test item; no item-creation command is supported.
 LEADERBOARD_PUBLISH_ENABLED = os.environ.get("LEADERBOARD_PUBLISH_ENABLED", "false").lower() == "true"
 LEADERBOARD_WORKSHOP_ID = os.environ.get("LEADERBOARD_WORKSHOP_ID", "")
-WORKSHOP_CATALOGUE_HIDDEN_IDS = tuple(
-    value.strip() for value in os.environ.get("WORKSHOP_CATALOGUE_HIDDEN_IDS", "").split(",")
-    if value.strip()
-)
 LEADERBOARD_STEAM_USERNAME = os.environ.get("LEADERBOARD_STEAM_USERNAME", "")
 LEADERBOARD_PACKAGE_ROOT = os.environ.get("LEADERBOARD_PACKAGE_ROOT", "")
 LEADERBOARD_UPLOAD_TIMEOUT = 300
