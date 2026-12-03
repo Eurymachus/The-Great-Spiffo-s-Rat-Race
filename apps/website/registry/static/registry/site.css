@@ -1440,7 +1440,7 @@
 .mod-ruling-popover { position: fixed; inset: auto; margin: 0; width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 1rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
 .mod-ruling-popover p { margin-block: .65rem; }
 @media (max-width: 420px) { .mod-entry > .mod-ruling { max-width: 6.5rem; font-size: .65rem; } }
-.mod-entry-identifiers { display: block; color: var(--theme-muted); }
+.mod-entry-identifiers { display: block; margin-bottom: .45rem; color: var(--theme-muted); }
 .mod-ruling-unreviewed { color: var(--theme-muted); }
 .mod-id-choices { min-width: 0; margin: .5rem 0; }
 .mod-id-choices label { display: flex; align-items: start; gap: .45rem; overflow-wrap: anywhere; }
@@ -1474,6 +1474,7 @@
 .mods-list-compact .mod-entry-preview { margin-block: .25rem; }
 .mods-list-compact .mod-entry-copy { padding: .45rem 0; }
 .mods-list-compact .mod-entry-copy h4 { margin-block: .15rem; font-size: 1rem; }
+.mods-list-compact .mod-entry-identifiers { margin-bottom: 0; }
 .mods-empty { margin: 0; padding: 2rem; color: var(--theme-muted); text-align: center; }
 .mod-submit-modal { width: min(92vw, 36rem); padding: 0; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
 .mod-submit-modal::backdrop { background: rgba(0, 0, 0, .72); backdrop-filter: blur(3px); }
