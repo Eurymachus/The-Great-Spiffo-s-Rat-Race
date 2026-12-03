@@ -78,6 +78,10 @@ window.RatRacePages.register((pageSignal) => {
         filters.addEventListener("change", (event) => {
             if (event.target.matches('[name="ruling"], [name="category"]')) refresh();
         }, {signal: pageSignal});
+        filters.addEventListener("submit", (event) => {
+            event.preventDefault();
+            refresh();
+        }, {signal: pageSignal});
         clearCategories.addEventListener("click", (event) => {
             if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();
