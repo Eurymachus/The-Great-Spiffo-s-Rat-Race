@@ -1,5 +1,19 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods thumbnail refinement, 3 December 2026
+
+Staging runs `fbae49f8c791c8a3f2797ddc59ed12b62288ebed`. Chrome checks of
+staging-rendered HTML measured a centred 96 px square with 16 px inset at
+1440 px, a 68 px square with 12 px inset at 390 px, and centred compact
+thumbnails of about 58 px. Images retained contain fitting. All three
+focused checks passed. Metadata and category selection remained available.
+
+The first staging cutover returned to the previous build when a process
+exited during shutdown. The retry completed with verified checkpoint
+`backup-20261203T005900Z-a7e20a81`, no migrations, and readiness 200 with one
+web and one worker. Existing switches and previews were preserved. Live
+remained ready on `14442b3` with unchanged process IDs and settings.
+
 ## Staging Steam-backed Mods catalogue, 3 December 2026
 
 Staging runs `baa68a19da879106e32e1fc784f8ac2eab58aa1d` with
