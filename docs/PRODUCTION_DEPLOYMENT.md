@@ -1,5 +1,38 @@
 # Production Deployment Contract
 
+## Live IP preview release (3 December 2026)
+
+Live runs `85c6550` on web port 8000 through the existing proxy on 8010.
+The reviewed staging build adds the reusable IP preview controls.
+Migration `administration.0007_releaseconfiguration_ip_preview` applied
+atomically after checkpoint `backup-20261203T214859Z-ae9f0780` verified
+5,160 entries. The migration starts the new setting off with an empty
+list. The cutover compared existing release controls, provider records
+and accounts before reopening the usual construction traffic.
+
+The branded maintenance window ran from 21:48:54 to 21:49:32 GMT.
+The first 564 continuous public samples included 152 expected
+maintenance responses and zero unexpected responses. Live web and the
+singleton worker passed full readiness. Staging remained healthy on
+`85c6550` through its original listener on port 8002.
+
+The apex-only Cloudflare rule adds the production ingress proof and
+overwrites a forged caller value. Direct requests with a missing or
+forged proof were refused. A proof on another apex route authenticates
+ingress only. The application still checks the exact IP and each
+feature's Admin preview flag. The temporary verification web was drained
+and the regular origin stayed in service on slot 8000.
+
+The operator enabled IP preview for the two owner-confirmed addresses.
+Construction and Registration Admin preview were already selected.
+Existing per-feature previews and public gates were preserved. Both
+addresses returned the normal signup age gate with private, no-store
+when sent through the live proxy under controlled ingress headers.
+A real public Cloudflare request from outside the allowlist returned
+the construction 503 with no-store. No account or email was created.
+The www path still redirects to the apex and preserves the query.
+The scheduled integrity check passed again at 21:55:49 GMT.
+
 ## Standard Windows deployment process
 
 Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task on

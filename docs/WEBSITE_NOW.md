@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Live IP preview for signup acceptance (3 December 2026)
+
+Live `85c6550` has IP preview enabled for two confirmed exact addresses.
+The verified production ingress proof is separate from staging. The
+approved addresses qualify for the existing per-feature Admin preview
+flags, including Construction and Registration. Global registration and
+submission gates remain closed. Both addresses reached the regular
+signup age gate through the live proxy, and an unmatched public request
+still received construction 503. No test account or email was created.
+Disable IP preview in Release controls after the test. Accounts and
+sessions remain.
+
+Migration administration.0007 applied after verified checkpoint
+`backup-20261203T214859Z-ae9f0780`. Live and staging are healthy on
+`85c6550`. See the [cutover receipt and ingress runbook](PRODUCTION_DEPLOYMENT.md).
+
 ## Reusable IP preview controls on staging (3 December 2026)
 
 Staging `85c6550` adds the IP preview toggle and exact public IP list
