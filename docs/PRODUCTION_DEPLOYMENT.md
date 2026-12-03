@@ -1,5 +1,70 @@
 # Production Deployment Contract
 
+## Proposed staging traffic handoff (3 December 2026)
+
+During the search-icon release, Cloudflare reported host error 502 at
+11:18:01 GMT. Its staging target was the single Uvicorn listener at
+`127.0.0.1:8002`. The old process logged shutdown by 11:17:46.851 and
+the replacement's bind log had been written by 11:18:34.584. The
+roughly 48-second log gap brackets the reported error. The staging
+installer takes the app offline for the coordinated backup and release
+preparation before starting the replacement. Live has the same single
+listener pattern on port 8000. Both public staging readiness and homepage
+returned 200 afterward.
+
+The subsequent search-focus deployment reproduced the interruption under a
+one-second public edge probe. All four routes returned 502 for 54 consecutive
+samples from 11:22:47.827 through 11:23:40.872 GMT. The next sample at
+11:23:41.871 recovered, with readiness on the new build. This is a measured
+baseline for the current process.
+
+For a separately authorized staging trial, put a persistent loopback HTTP
+proxy behind the staging hostname and provision two private web slots,
+for example ports 8002 and 8003. Recheck the ports and capacity before
+installation. At inspection the host had about 15 GiB free RAM and
+213 GiB free disk on G:. Preserve the HTTP Host and trusted Cloudflare
+forwarding semantics. Give each web slot its own log and process-control
+directory, and stage static manifests per slot with immutable access to
+existing asset URLs. Both slots use the same protected session and app
+configuration for compatible releases.
+
+1. Prepare the candidate before touching active traffic. For a release
+   with no migration, or a proven backward-compatible expansion, start
+   just candidate web on the idle port. Check the exact release plus
+   database, runtime state, storage, normal pages and assets. Use a
+   loopback-only web probe that does not require a same-release worker.
+   The current public readiness endpoint includes that requirement.
+2. Keep the active worker singleton. Drain it when it is safe, start the
+   candidate worker, and confirm its heartbeat and full candidate
+   readiness. If this fails, resume the prior worker and leave traffic on
+   the old web. Track any full-readiness interruption on the active slot
+   during this worker handoff, even if ordinary pages continue serving.
+3. Switch the persistent proxy to the healthy candidate in one operation.
+   Let old requests, streams and sockets drain for a bounded interval
+   before stopping the old web. Keep the old slot recoverable. If candidate
+   traffic fails, switch back and restart the prior worker as needed,
+   provided the schema still supports both versions. Do not replay writes.
+4. Keep the coordinated backup guarantee. Use an approved compatible
+   checkpoint or a tested write-quiescing mechanism before promising
+   uninterrupted deployment. Incompatible migrations and the current
+   paused-writer backup can still require maintenance. In that case the
+   persistent origin can serve a branded HTTP 503 with Retry-After,
+   no-store and `X-RatRace-Maintenance: 1`. It should answer throughout
+   the pause and retain construction and private-route protection. This
+   avoids a Cloudflare host error while the application remains unavailable.
+
+Before any live proposal, run `scripts/observe_staging_cutover.py` from
+outside the origin for a normal handoff and a failed-candidate rollback.
+Start at least 15 seconds before cutover and continue at least 30 seconds
+after recovery. It samples uncached homepage, privacy, full readiness and
+the construction-blocked Mods route each second. Record the release change,
+every timeout and unexpected status, any worker readiness dip, and any
+branded maintenance response. Treat the expected construction 503 separately.
+Also test a long in-flight request and a durable authenticated session with
+a staging test account. A result with full readiness interruption is a
+partial handoff even if no 502 occurs. No proxy or tunnel changes were made
+as part of this investigation.
+
 ## First live phase: administration behind construction (27 November 2026)
 
 The owner approved this deployment sequence. This records the plan, not an

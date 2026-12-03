@@ -1,5 +1,20 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods search focus and cutover monitoring, 3 December 2026
+
+Staging `884b5b8` handles Search and Enter through the results-only update.
+The input, caret, Search button and other filter controls retain focus.
+Chrome verified repeated Enter, Search, filters and history at desktop,
+390 and 320 px. All 31 focused tests and the JS syntax check passed.
+Checkpoint `backup-20261203T112304Z-c37d3382` verified. The cutover stopped
+only scoped staging processes after a cooperative timeout. No migrations
+applied. Live and all release controls were preserved.
+
+The public staging probe recorded 54 consecutive 502 samples on each of
+four paths during the current cutover, with the first healthy sample on
+the new build at 11:23:41 GMT. See the production deployment contract
+for the proposed staging-only proxy handoff and acceptance checks.
+
 ## Staging Mods search icon, 3 December 2026
 
 Staging `8a6f1a6` replaces the visible search label with an inset
