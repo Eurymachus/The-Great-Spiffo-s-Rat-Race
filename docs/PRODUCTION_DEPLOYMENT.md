@@ -1,5 +1,31 @@
 # Production Deployment Contract
 
+## Live slot-aware backup bundle (3 December 2026)
+
+Live backup actions now use the protected
+`G:\RatRace\backup-operations\web-slots-d68c89f` bundle. It uses the
+slot-aware implementation reviewed in staging. The previous bundle and
+the original capture, check and retention-preview task XML are retained
+for rollback. The task triggers, principal and settings were compared
+before and after changing the actions. Retention remains report-only.
+
+The installed resolver selected `RatRaceWeb` on port 8000. The web
+reported ready directly and through the persistent proxy on 8010. The
+installed resolver also passed an isolated test for the alternate task
+on port 8011, and rejected maintenance and unknown ports. The scheduled
+integrity check passed at 22:55:03 GMT for
+`backup-20261203T222101Z-5a3eacbd` (5,160 entries). The scheduled
+retention preview passed and reported deletion disabled.
+
+This was a tooling-only installation. Live and staging remain healthy
+on `715d2fd` with their original web and worker process identities.
+Construction, public release gates and IP previews were preserved. No
+live backup capture, alternate origin switch or application deployment
+was performed. The next eligible web-only release can use the standard
+handoff with a reviewed worker-compatible candidate and an acceptable
+verified checkpoint. The first live alternate-slot handoff and later
+scheduled capture recovery from that slot remain production checks.
+
 ## Live IP preview release (3 December 2026)
 
 Live runs `85c6550` on web port 8000 through the existing proxy on 8010.
@@ -43,9 +69,8 @@ on 8006. Keep the proxy running through application releases.
 The updated backup runners resolve the selected web task from protected
 proxy state and use its configured port for recovery readiness. An
 installed backup bundle predating this change still assumes the original
-slot. Install and rehearse the updated bundle before leaving an alternate
-slot as the steady-state origin. The live host has not adopted that
-bundle as part of staging validation.
+slot. Live and staging now use slot-aware bundles. Verify capture recovery
+after moving an environment to an alternate steady-state origin.
 
 ### Choose the release path
 

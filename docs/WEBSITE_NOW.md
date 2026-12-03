@@ -1,5 +1,17 @@
 # Website: Current Focus
 
+## Slot-aware backup tooling installed on live (3 December 2026)
+
+Live backup capture, check and retention-preview task actions now use
+`web-slots-d68c89f`, with previous task XML retained for rollback.
+Live remains on `715d2fd` with the same serving web and worker.
+Public registration and submissions remain closed, with IP preview
+preserved. The selected live task on port 8000 and proxy on 8010
+reported ready. Scheduled integrity and report-only retention preview
+passed without a fresh capture. The next compatible web-only release
+can use the [standard handoff](PRODUCTION_DEPLOYMENT.md#handoff-for-a-compatible-release)
+when its checkpoint and compatibility checks pass.
+
 ## Compatible code-only handoff rehearsed on staging (3 December 2026)
 
 Staging served candidate web `543a572` through its Cloudflare proxy while
