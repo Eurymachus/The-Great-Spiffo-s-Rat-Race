@@ -1,5 +1,18 @@
 # Admin-first live preflight and rollout plan
 
+## Staging immediate Mods filters, 3 December 2026
+
+Staging `8000105` applies ruling, category and Clear categories changes
+using the existing server filters. The form stays in place and keeps
+focus and the open dropdown. The URL retains search, filters and view.
+Chrome checks with server-rendered fixtures at 1440, 390 and 320 px
+covered rapid multi-selection, empty results, clearing, keyboard Space,
+updated popovers and Back/Forward navigation. All 31 tests passed.
+Checkpoint `backup-20261203T104318Z-eee6c646` passed verification.
+Only scoped staging processes were stopped after a cooperative timeout.
+No migrations applied. Both environments stayed healthy and gates
+matched baseline. Live remained on `14442b3`.
+
 ## Staging compact mobile catalogue, 3 December 2026
 
 Staging `95fab02` uses compact rows in Required, Recommended and Mod
