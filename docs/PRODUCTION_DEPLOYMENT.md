@@ -765,6 +765,46 @@ collected-static directory. WhiteNoise does not serve this media tree.
 Health responses expose component status only. They must not reveal paths,
 credentials, exception details, or participant data.
 
+## IP preview ingress
+
+Release controls can grant per-feature Admin preview eligibility without
+staff sign-in to anyone sharing an exact listed public IP. Leave the master
+toggle disabled during setup. Retain the existing per-feature flags and
+public gates. To test signup during construction, the Construction and
+Registration Admin preview flags must both be selected. The visitor still
+uses regular signup, verification and sign-in flows. Access to authenticated
+pages still requires the visitor's own account.
+
+Before activation, configure a separate random 32-byte lowercase hex
+token for the environment as `IP_PREVIEW_EDGE_TOKEN` in protected
+application configuration. Use a hostname-scoped Cloudflare [request
+header transform](https://developers.cloudflare.com/rules/transform/request-header-modification/)
+to **Set static** `X-RatRace-Preview-Ingress` to that value, overwriting
+caller-supplied values. Keep the token out of source control, logs, chat
+and responses. Use Cloudflare's `CF-Connecting-IP` with the existing
+trusted Cloudflare setting. Keep the app and origin proxy loopback-only.
+A raw client IP header, untrusted forwarding headers, or a loopback
+request without the matching edge token cannot grant preview access.
+
+Before enabling, verify that the edge supplies its client address and
+overwrites the proof, that a spoofed address or missing proof fails, and
+that Cloudflare does not cache preview responses. The app sends
+`Cache-Control: private, no-store` for eligible requests. Ensure any forced
+cache rule bypasses dynamic application pages. Keep staging and production
+tokens separate. Do not activate on an unverified ingress chain.
+
+Confirm the tester's current public IP in the intended browser. The site's
+`/cdn-cgi/trace` reports it in the `ip=` line. The tester should share
+only that address. Browser VPNs, carrier networks and shared office or
+household connections can change or share the address. The admin list
+accepts one exact public address per line and does not accept CIDRs.
+
+Disable IP preview at the top of Release controls to withdraw eligibility
+on subsequent requests. The list remains for reuse. Disabling leaves
+test accounts and authenticated sessions in place. Remove test accounts
+or revoke specific sessions separately if needed. Removing the edge proof
+also makes the exception fail closed.
+
 ## Release sequence
 
 The steps below describe general release obligations. For the live proxy and

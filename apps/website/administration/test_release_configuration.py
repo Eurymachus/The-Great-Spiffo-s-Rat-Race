@@ -65,7 +65,10 @@ class ReleaseConfigurationTests(TestCase):
         self.assertContains(response, '<th scope="col">Enabled</th>', html=True)
         self.assertContains(response, '<th scope="col">Admin preview</th>', html=True)
         self.assertContains(response, 'id="release-preview-help"', count=1)
+        self.assertContains(response, 'name="ip_preview_addresses"', count=1)
         for name, value in current_state().items():
+            if not isinstance(value, bool):
+                continue
             pattern = rf'<input\b[^>]*\bname="{name}"[^>]*>'
             self.assertRegex(response.content.decode(), pattern)
             checked_pattern = pattern[:-1] + r'\bchecked\b[^>]*>'

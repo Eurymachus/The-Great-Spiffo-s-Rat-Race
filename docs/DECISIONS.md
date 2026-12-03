@@ -1,5 +1,17 @@
 # Decisions
 
+## 2026-12-03 - IP eligibility for release previews
+
+Release-control superusers can enable IP preview for exact public IPv4 and
+IPv6 addresses. The master toggle and list start off and empty. A trusted
+match qualifies only for existing per-feature Admin preview flags.
+Construction preview is also needed while construction is on. The IP
+does not supply identity, staff privileges or object permissions. Demo
+signup uses the regular age, CSRF, Turnstile, rate-limit and verification
+flow. Disable the master toggle to withdraw IP eligibility. Accounts and
+sessions follow their ordinary lifecycle.
+[Ingress setup and acceptance](PRODUCTION_DEPLOYMENT.md#ip-preview-ingress)
+
 ## 2026-12-03 - Standard live website cutover and maintenance
 
 Keep the persistent proxy available during releases. For compatible

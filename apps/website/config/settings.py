@@ -299,6 +299,7 @@ PASSWORD_RESET_EMAIL_RATE_LIMIT = 3
 PASSWORD_RESET_RATE_WINDOW_SECONDS = 60 * 60
 PASSWORD_RESET_TIMEOUT = 60 * 60
 TRUST_CLOUDFLARE_CONNECTING_IP = False
+IP_PREVIEW_EDGE_TOKEN = os.environ.get("IP_PREVIEW_EDGE_TOKEN", "")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

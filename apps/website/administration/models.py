@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.db.utils import OperationalError, ProgrammingError
@@ -83,6 +84,8 @@ class ReleaseConfiguration(models.Model):
     """One environment's public access switches, separate from presentation imports."""
 
     id = models.PositiveSmallIntegerField(primary_key=True, default=1, editable=False)
+    ip_preview_enabled = models.BooleanField("Enable IP preview", default=False)
+    ip_preview_addresses = models.TextField("Public IP addresses", blank=True, max_length=4096)
     construction = models.BooleanField(default=True, help_text="Show the construction page on public routes. Admin and health access remain available.")
     registration = models.BooleanField(default=False, help_text="Allow new accounts. Existing accounts can still sign in when this is off.")
     workshop_submissions = models.BooleanField(default=False, help_text="Allow new Workshop mod requests. Published rulings remain available.")
@@ -106,3 +109,14 @@ class ReleaseConfiguration(models.Model):
 
     def __str__(self):
         return "Release controls"
+
+    def clean(self):
+        super().clean()
+        from config.ip_preview import normalize_addresses
+
+        try:
+            self.ip_preview_addresses = normalize_addresses(self.ip_preview_addresses)
+        except ValidationError as error:
+            raise ValidationError({"ip_preview_addresses": error}) from error
+        if self.ip_preview_enabled and not self.ip_preview_addresses:
+            raise ValidationError({"ip_preview_addresses": "Enter at least one public IP address to enable IP preview."})

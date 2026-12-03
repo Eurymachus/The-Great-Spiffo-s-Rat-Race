@@ -112,7 +112,7 @@ class ProviderConfigurationAdmin(admin.ModelAdmin):
 
 @admin.register(ReleaseConfiguration)
 class ReleaseConfigurationAdmin(admin.ModelAdmin):
-    fields = (
+    control_rows = (
         ("construction", "construction_admin_preview"),
         ("registration", "registration_admin_preview"),
         ("workshop_submissions", "workshop_submissions_admin_preview"),
@@ -120,15 +120,20 @@ class ReleaseConfigurationAdmin(admin.ModelAdmin):
         ("rr1_submissions", "rr1_submissions_admin_preview"),
         ("rr2", "rr2_admin_preview"),
         ("youtube_connect", "youtube_connect_admin_preview"),
-        "updated_at",
     )
+    fields = ("ip_preview_enabled", "ip_preview_addresses", *control_rows, "updated_at")
     readonly_fields = ("updated_at",)
     actions = None
 
     def render_change_form(self, request, context, *args, **kwargs):
         form = context["adminform"].form
+        form.fields["ip_preview_addresses"].widget.attrs.update(
+            rows=3, cols=44, **{"aria-describedby": "release-ip-preview-help"}
+        )
+        context["ip_preview_enabled"] = form["ip_preview_enabled"]
+        context["ip_preview_addresses"] = form["ip_preview_addresses"]
         context["release_control_rows"] = [
-            (form[enabled], form[preview]) for enabled, preview in self.fields[:-1]
+            (form[enabled], form[preview]) for enabled, preview in self.control_rows
         ]
         for _, preview in context["release_control_rows"]:
             preview.field.widget.attrs["aria-describedby"] = "release-preview-help"

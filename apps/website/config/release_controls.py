@@ -68,7 +68,7 @@ def current_state():
 
     try:
         record = ReleaseConfiguration.objects.filter(pk=1).values(
-            "construction", *CONTROLS, *PREVIEW_FIELDS
+            "construction", *CONTROLS, *PREVIEW_FIELDS, "ip_preview_enabled", "ip_preview_addresses"
         ).first()
     except (OperationalError, ProgrammingError):
         # An unavailable database must never open public access.
@@ -77,7 +77,8 @@ def current_state():
 
 
 def admin_preview(control, user=None, state=None):
-    if not (user and user.is_authenticated and user.is_active and user.is_superuser):
+    if not (user and (getattr(user, "_ip_release_preview", False)
+                      or (user.is_authenticated and user.is_active and user.is_superuser))):
         return False
     state = current_state() if state is None else state
     closed = state[control] if control == "construction" else not state[control]

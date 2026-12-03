@@ -39,6 +39,8 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
     } else {
       assert.equal(request.headers.host, 'dev.tgsrr.com');
       assert.equal(request.headers['x-forwarded-proto'], 'https');
+      assert.equal(request.headers['cf-connecting-ip'], '1.1.1.1');
+      assert.equal(request.headers['x-ratrace-preview-ingress'], 'a'.repeat(64));
       response.end('new');
     }
   });
@@ -70,7 +72,13 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   assert.equal((await fs.readFile(state, 'utf8')).trim(), String(old.address().port));
   assert.equal(await select(next.address().port, 'new'), 0);
   const result = await new Promise((resolve, reject) => {
-    http.get(origin, { headers: { Host: 'dev.tgsrr.com', 'X-Forwarded-Proto': 'https' } }, async response => {
+    http.get(origin, { headers: {
+      Host: 'dev.tgsrr.com',
+      'X-Forwarded-Proto': 'https',
+      'CF-Connecting-IP': '1.1.1.1',
+      'X-RatRace-Preview-Ingress': 'a'.repeat(64),
+    } }, async response => {
+      assert.equal(response.headers['x-ratrace-preview-ingress'], undefined);
       let body = '';
       for await (const chunk of response) body += chunk;
       resolve(body);

@@ -369,7 +369,9 @@ def register(request):
         and request.user.is_authenticated
         and request.user.has_perm("branding.change_websitetheme")
     )
-    is_admin_registration_preview = request.method == "GET" and admin_preview("registration", request.user)
+    is_admin_registration_preview = (
+        request.method == "GET" and request.user.is_superuser and admin_preview("registration", request.user)
+    )
     if request.user.is_authenticated and not (is_staff_theme_preview or is_admin_registration_preview):
         return redirect("registry:account")
     if request.method == "GET":

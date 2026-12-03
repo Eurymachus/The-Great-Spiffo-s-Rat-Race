@@ -8,9 +8,20 @@
 
 {% block field_sets %}
   <fieldset class="module aligned release-controls">
+    <h2>IP preview</h2>
+    <div class="form-row">
+      {{ ip_preview_enabled.errors }}
+      {{ ip_preview_enabled }} {{ ip_preview_enabled.label_tag }}
+    </div>
+    <div class="form-row">
+      {{ ip_preview_addresses.errors }}
+      {{ ip_preview_addresses.label_tag }}
+      {{ ip_preview_addresses }}
+      <p id="release-ip-preview-help">Enter one public IPv4 or IPv6 address per line. Anyone sharing an allowed address can use the selected previews. Turn this off to remove IP preview access. Created accounts and existing sign-in sessions remain.</p>
+    </div>
     <details class="release-controls-help">
       <summary>How admin preview works</summary>
-      <p id="release-preview-help">Signed-in active superusers can use the selected feature while public access is closed. Other permissions still apply. Permitted actions can write real data.</p>
+      <p id="release-preview-help">Signed-in active superusers and eligible IP preview visitors can use selected features while public access is closed. Sign-in, permissions and account verification still apply. Permitted actions can write real data.</p>
     </details>
     <table class="release-controls-table">
       <thead>

@@ -2,7 +2,8 @@ from django.conf import settings
 from django.http.request import split_domain_port
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from .release_controls import MESSAGES, enabled, model_available, route_control
+from .ip_preview import trusted_preview_address
+from .release_controls import MESSAGES, current_state, enabled, model_available, route_control
 
 
 class ReleaseControlMiddleware:
@@ -47,6 +48,18 @@ class MaintenanceModeMiddleware:
 
     def __call__(self, request):
         host, _ = split_domain_port(request.get_host().lower())
+        if request.path != "/admin" and not request.path.startswith("/admin/"):
+            address = trusted_preview_address(request)
+            if address:
+                state = current_state()
+                if state.get("ip_preview_enabled") and address in state.get("ip_preview_addresses", "").splitlines():
+                    request.user._ip_release_preview = True
+                    response = self.respond(request, host)
+                    response["Cache-Control"] = "private, no-store"
+                    return response
+        return self.respond(request, host)
+
+    def respond(self, request, host):
         if (
             request.path in self.health_paths
             or (request.method in {"GET", "HEAD"} and request.path in {reverse("registry:privacy"), reverse("registry:about")})
