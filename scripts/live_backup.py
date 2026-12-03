@@ -9,7 +9,7 @@ from staging_backup import verify_latest
 ROOT = Path(r"G:\RatRace")
 
 
-def verify_database(values):
+def verify_database(values, *, stopped):
     import psycopg
 
     with psycopg.connect(
@@ -22,15 +22,16 @@ def verify_database(values):
             cursor.execute(f"SELECT count(*) FROM {table} WHERE status IN ('queued','running','generating','uncertain')")
             if cursor.fetchone()[0]:
                 raise ValueError("Background queue is not idle")
-        cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
-                       "AND pid<>pg_backend_pid() AND backend_type='client backend'")
-        if cursor.fetchone()[0]:
-            raise ValueError("Other live database clients remain")
+        if stopped:
+            cursor.execute("SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() "
+                           "AND pid<>pg_backend_pid() AND backend_type='client backend'")
+            if cursor.fetchone()[0]:
+                raise ValueError("Other live database clients remain")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("capture", "check", "preview"))
+    parser.add_argument("mode", choices=("preflight", "capture", "check", "preview"))
     parser.add_argument("--environment", required=True, type=Path)
     parser.add_argument("--backups", required=True, type=Path)
     parser.add_argument("--logs", required=True, type=Path)
@@ -50,8 +51,11 @@ def main():
             print(json.dumps({"eligible_backups": len(eligible(backups)),
                               "eligible_logs": len(eligible(logs)), "deletion": False}))
             return 0
+        if args.mode == "preflight":
+            verify_database(values, stopped=False)
+            return 0
         if args.mode == "capture":
-            verify_database(values)
+            verify_database(values, stopped=True)
             sources = [checked(Path(values[name])) for name in
                        ("MEDIA_ROOT", "AVATAR_QUARANTINE_ROOT")]
             if not all(path.is_relative_to(root) for path in sources):

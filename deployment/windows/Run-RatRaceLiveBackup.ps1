@@ -11,6 +11,10 @@ $locked = $false
 $paused = @()
 $failure = ''
 $detail = $null
+$maintenance = $false
+$selectionFile = Join-Path $root 'origin-proxy\slot.txt'
+$proxyScript = Join-Path $root 'origin-proxy\rat-race-origin.mjs'
+$webHeaders = @{Host='tgsrr.com';'X-Forwarded-Proto'='https'}
 $phase = 'identify live tasks'
 function Find-Argument($arguments,$name) {
     $match = [regex]::Match($arguments, '(?i)(?:^|\s)-' + $name + '\s+"(G:\\RatRace\\[^"]+)"')
@@ -22,16 +26,32 @@ function Stop-LiveWriters {
     $roots = @(Get-RatRaceDeploymentProcessRoots -Processes $snapshot -InstallationRoot $root -PythonExecutable $python)
     $stageRoot = 'G:\RatRace_Staging'
     $stage = @(Get-RatRaceDeploymentProcessRoots -Processes $snapshot -InstallationRoot $stageRoot -PythonExecutable "$stageRoot\venv\Scripts\python.exe")
-    $ids = @(Get-RatRaceProcessTreeIds -Processes $snapshot -RootProcessIds $roots.ProcessId)
-    $stageIds = @(Get-RatRaceProcessTreeIds -Processes $snapshot -RootProcessIds $stage.ProcessId)
-    if ($roots.Count -ne 2 -or @($ids | Where-Object {$stageIds -contains $_}).Count) { throw 'Live writers are ambiguous.' }
+    if ($roots.Count -ne 2) { throw 'Live writers are ambiguous.' }
+    $family = [Collections.Generic.List[object]]::new()
+    foreach ($writer in $roots) {
+        if ($writer.Name -ne 'powershell.exe' -or $writer.CommandLine -notmatch 'Start-RatRaceScheduledProcess\.ps1') {
+            throw 'Unexpected live launcher.'
+        }
+        $family.Add($writer)
+    }
+    for ($index = 0; $index -lt $family.Count; $index++) {
+        $parent = $family[$index]
+        foreach ($child in $snapshot | Where-Object {$_.ParentProcessId -eq $parent.ProcessId -and $_.CreationDate -ge $parent.CreationDate}) {
+            if ($child.Name -eq 'conhost.exe' -and $child.ExecutablePath -eq "$env:windir\System32\conhost.exe") { continue }
+            if ($child.Name -ne 'python.exe' -or $child.CommandLine -notmatch [regex]::Escape($python) -or
+                $stage.ProcessId -contains $child.ProcessId) { throw 'Unexpected live launcher child.' }
+            $family.Add($child)
+        }
+    }
     $requests = @(foreach ($role in 'web','worker') {
         $taskName = if ($role -eq 'web') { $webTask.TaskName } else { 'RatRaceWorker' }
         $roleLogs = $targets[$taskName].Logs
         $record = Get-Content -LiteralPath "$roleLogs\process-control\$role.json" -Raw | ConvertFrom-Json
-        $process = $snapshot | Where-Object ProcessId -eq $record.pid
+        $process = $family | Where-Object ProcessId -eq $record.pid
         if ($record.state -ne 'running' -or $record.token -notmatch '^[0-9a-f]{32}$' -or
-            $ids -notcontains $record.pid -or $process.CommandLine -notmatch "run_logged_process\.py.*--label\s+$role(?:\s|$)") { throw 'Unexpected live logger.' }
+            -not $process -or $process.CommandLine -notmatch "run_logged_process\.py.*--label\s+$role(?:\s|$)" -or
+            $process.CommandLine -notmatch [regex]::Escape("$roleLogs\process-control") -or
+            [Math]::Abs(($process.CreationDate.ToUniversalTime()-([DateTimeOffset]$record.started_at).UtcDateTime).TotalSeconds) -gt 30) { throw 'Unexpected live logger.' }
         $request = Join-Path "$roleLogs\process-control" ($record.token + '.stop')
         if (Test-Path -LiteralPath $request) { throw 'Live logger stop already requested.' }
         @{Path=$request;Token=$record.token}
@@ -44,18 +64,33 @@ function Stop-LiveWriters {
         Start-Sleep -Milliseconds 500
     } while ([datetime]::UtcNow -lt $until)
     foreach ($name in $names) { Stop-ScheduledTask -TaskName $name }
-    foreach ($id in $ids) {
-        $old = $snapshot | Where-Object ProcessId -eq $id
-        $current = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
-        if ($current -and $old.CreationDate -eq $current.CreationDate) {
-            try { Stop-Process -Id $id -Force -ErrorAction Stop }
+    for ($index=$family.Count-1; $index -ge 0; $index--) {
+        $old = $family[$index]
+        $current = Get-CimInstance Win32_Process -Filter "ProcessId=$($old.ProcessId)"
+        if ($current -and $old.CreationDate -eq $current.CreationDate -and $old.CommandLine -eq $current.CommandLine) {
+            try { Stop-Process -Id $old.ProcessId -Force -ErrorAction Stop }
             catch {
-                $current = Get-CimInstance Win32_Process -Filter "ProcessId=$id"
+                $current = Get-CimInstance Win32_Process -Filter "ProcessId=$($old.ProcessId)"
                 if ($current -and $old.CreationDate -eq $current.CreationDate) { throw }
             }
         }
     }
     Assert-RatRaceDeploymentStopped -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable $python
+}
+function Get-LiveProxyNode {
+    $task = Get-ScheduledTask -TaskName 'RatRaceOriginProxy'
+    $listener = @(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort 8010 -State Listen)
+    if ($task.State -ne 'Running' -or $task.Actions.Count -ne 1 -or $listener.Count -ne 1) {
+        throw 'Live proxy task or listener is ambiguous.'
+    }
+    $node = $task.Actions[0].Execute
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener[0].OwningProcess)"
+    if ($process.ExecutablePath -ne $node -or $process.CommandLine -notmatch [regex]::Escape($proxyScript) -or
+        $process.CommandLine -notmatch [regex]::Escape($selectionFile) -or
+        $process.CommandLine -notmatch '\bserve\b.*\b8010\s+8000\s+8011\s*$') {
+        throw 'Unexpected live proxy process.'
+    }
+    return $node
 }
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
@@ -79,9 +114,24 @@ try {
     if ($target.Release -ne "$root\releases\$release" -or $release -notmatch '^[a-f0-9]{7,40}$') { throw 'Unexpected live release.' }
     $python = $target.Python
     $logDir = $target.Logs
+    $backupTool = Join-Path $PSScriptRoot '..\..\scripts\live_backup.py'
     if ($Mode -eq 'Capture') {
         $phase = 'preflight'
         if ((Get-Volume -DriveLetter G).SizeRemaining -lt 12GB) { throw 'Insufficient free space.' }
+        & $python $backupTool preflight --environment $target.Environment --backups $backupRoot --logs "$logDir\routine"
+        if ($LASTEXITCODE -ne 0) { throw 'Live backup preflight did not pass.' }
+        $node = Get-LiveProxyNode
+        if ((Get-Content -LiteralPath $selectionFile -Raw).Trim() -ne [string]$webPort) { throw 'Live proxy selection changed.' }
+        $health = Invoke-RestMethod 'http://127.0.0.1:8010/health/ready/' -Headers $webHeaders -TimeoutSec 4
+        if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy did not report selected readiness.' }
+        $phase = 'publish branded maintenance'
+        & $node $proxyScript select $selectionFile 8010 8000 8011 maintenance
+        if ($LASTEXITCODE -ne 0) { throw 'Could not select branded maintenance.' }
+        $maintenance = $true
+        $response = @(curl.exe --noproxy '*' -sS --max-time 5 -D - -o NUL -H 'Host: tgsrr.com' 'http://127.0.0.1:8010/health/ready/')
+        if ($LASTEXITCODE -ne 0 -or -not ($response -match '^HTTP/1\.1 503') -or
+            -not ($response -match '^X-RatRace-Maintenance:\s*1') -or -not ($response -match '^Retry-After:\s*60') -or
+            -not ($response -match '^Cache-Control:\s*no-store')) { throw 'Branded maintenance response did not validate.' }
         foreach ($name in $names) {
             Disable-ScheduledTask -TaskName $name | Out-Null
             $paused += $name
@@ -90,7 +140,7 @@ try {
         Stop-LiveWriters
     }
     $phase = $Mode
-    $output = & $python (Join-Path $PSScriptRoot '..\..\scripts\live_backup.py') $Mode.ToLowerInvariant() --environment $target.Environment --backups $backupRoot --logs "$logDir\routine"
+    $output = & $python $backupTool $Mode.ToLowerInvariant() --environment $target.Environment --backups $backupRoot --logs "$logDir\routine"
     if ($LASTEXITCODE -ne 0) { throw (($output | Select-Object -Last 1) -replace '[^a-zA-Z :]', '') }
     $detail = $output | ConvertFrom-Json
 } catch {
@@ -102,16 +152,22 @@ try {
             Enable-ScheduledTask -TaskName $name | Out-Null
             Start-ScheduledTask -TaskName $name
         }
-        if ($paused.Count) {
+        if ($maintenance) {
             $ready = $false
             for ($i=0; $i -lt 35; $i++) {
                 try {
-                    $health = Invoke-RestMethod "http://127.0.0.1:$webPort/health/ready/" -Headers @{Host='tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 4
+                    $health = Invoke-RestMethod "http://127.0.0.1:$webPort/health/ready/" -Headers $webHeaders -TimeoutSec 4
                     if ($health.release -eq $release -and $health.checks.reference_worker) { $ready=$true;break }
                 } catch {}
                 Start-Sleep -Seconds 2
             }
             if (!$ready) { $failure += ' live readiness recovery failed' }
+            else {
+                & $node $proxyScript select $selectionFile 8010 8000 8011 $webPort tgsrr.com $release
+                if ($LASTEXITCODE -ne 0) { throw 'Could not restore the live origin selection.' }
+                $health = Invoke-RestMethod 'http://127.0.0.1:8010/health/ready/' -Headers $webHeaders -TimeoutSec 4
+                if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy recovery did not validate.' }
+            }
         }
     } catch { $failure += ' live task restart failed' }
     if ($locked) {
