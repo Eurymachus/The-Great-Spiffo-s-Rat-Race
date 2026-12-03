@@ -44,7 +44,7 @@
         {% for key, label in categories %}
           <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
         {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
-        <a href="?{{ clear_categories_query }}">Clear categories</a>
+        <a class="dashboard-header-action" href="?{{ clear_categories_query }}">Clear categories</a>
       </div>
     </details>
     <button type="submit" class="dashboard-header-action">Search</button>
