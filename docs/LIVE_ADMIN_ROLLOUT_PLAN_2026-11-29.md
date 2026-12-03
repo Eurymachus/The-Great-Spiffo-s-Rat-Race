@@ -1,5 +1,31 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods layout repair and Better Containers reset, 3 December 2026
+
+Staging runs `d0c55c5`. The global full-width button set the old info
+control's width and squeezed the linked title. The shared standard info icon
+now has a compact hit area, and its themed popover opens next to the icon
+and stays inside the viewport. Mod IDs have approximately 7 px of space
+before the category tags. Categories has a styled trigger and dropdown,
+keyboard focus, and a Clear categories control. Steam description cleanup
+applies to previously cached text as well as new metadata.
+
+Removed the explicitly authorized Better Containers staging item
+(`3586216562`). The exact deletion was one WorkshopMod row and zero votes.
+Other Workshop rows were unchanged. Preview lookup found
+`REORDER_CONTAINERS` and `EURY_CONTAINERS` with no existing review,
+confirming availability for a fresh request without making one. The
+pre-removal checkpoint `backup-20261203T023354Z-7546ddd2` verified.
+
+All 11 focused tests and the JavaScript syntax check passed. The full
+authenticated Illustrated and List pages and a nonempty Recommended
+and List fixture were checked at 2300, 390 and 320 px. Screenshots and
+browser checks verified normal title wrapping, spacing, themed popovers,
+Close, Escape, outside dismissal, and category selection by mouse and
+keyboard. Final checkpoint `backup-20261203T024315Z-5d2fbe09` verified.
+No migrations applied. Readiness returned 200 with one web and one worker.
+Release controls and previews were preserved, and live stayed on `14442b3`.
+
 ## Staging per-Mod-ID reviews and RR2 export checks, 3 December 2026
 
 Staging runs `fb3cf1d960d131dc1d32702b3edfd03d9a8c27f5` with
