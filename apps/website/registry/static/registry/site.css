@@ -1407,8 +1407,10 @@
 .mods-guidance strong { color: var(--theme-text); }
 .mods-guidance > button { flex: 0 0 auto; width: auto; }
 .mods-controls { display: grid; grid-template-columns: minmax(11rem, 1fr) auto auto auto; align-items: end; gap: 1rem; padding: 1rem; }
-.mods-controls > label { display: grid; gap: .35rem; font-weight: 700; }
+.mods-search { position: relative; display: block; min-width: 0; font-weight: 700; }
+.mods-search svg { position: absolute; inset-inline-start: .8rem; inset-block-start: 50%; transform: translateY(-50%); width: 1.125rem; height: 1.125rem; color: var(--theme-muted); pointer-events: none; }
 .mods-controls input[type="search"] { width: 100%; min-height: 2.9rem; padding: .7rem .8rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface-alt); color: var(--theme-text); font: inherit; appearance: none; }
+.mods-controls .mods-search input { padding-inline-start: 2.5rem; }
 .mods-controls input[type="search"]::placeholder { color: var(--theme-muted); opacity: .72; }
 .mods-controls input[type="search"]:focus { outline: 3px solid var(--theme-accent); outline-offset: 0; border-color: var(--theme-accent); }
 .mods-controls fieldset { display: flex; align-items: center; gap: .8rem; min-height: 2.7rem; margin: 0; padding: .35rem .75rem; border: 1px solid var(--theme-border); }

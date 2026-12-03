@@ -43,7 +43,11 @@
       </header>
       <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
         <input type="hidden" name="view" value="{{ view_mode }}">
-        <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
+        <label class="mods-search">
+          <span class="visually-hidden">Search mods</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+          <input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link">
+        </label>
         <fieldset>
           <legend>Ruling</legend>
           <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
