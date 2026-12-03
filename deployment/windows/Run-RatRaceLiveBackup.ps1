@@ -26,11 +26,13 @@ function Stop-LiveWriters {
     $stageIds = @(Get-RatRaceProcessTreeIds -Processes $snapshot -RootProcessIds $stage.ProcessId)
     if ($roots.Count -ne 2 -or @($ids | Where-Object {$stageIds -contains $_}).Count) { throw 'Live writers are ambiguous.' }
     $requests = @(foreach ($role in 'web','worker') {
-        $record = Get-Content -LiteralPath "$logDir\process-control\$role.json" -Raw | ConvertFrom-Json
+        $taskName = if ($role -eq 'web') { $webTask.TaskName } else { 'RatRaceWorker' }
+        $roleLogs = $targets[$taskName].Logs
+        $record = Get-Content -LiteralPath "$roleLogs\process-control\$role.json" -Raw | ConvertFrom-Json
         $process = $snapshot | Where-Object ProcessId -eq $record.pid
         if ($record.state -ne 'running' -or $record.token -notmatch '^[0-9a-f]{32}$' -or
             $ids -notcontains $record.pid -or $process.CommandLine -notmatch "run_logged_process\.py.*--label\s+$role(?:\s|$)") { throw 'Unexpected live logger.' }
-        $request = Join-Path "$logDir\process-control" ($record.token + '.stop')
+        $request = Join-Path "$roleLogs\process-control" ($record.token + '.stop')
         if (Test-Path -LiteralPath $request) { throw 'Live logger stop already requested.' }
         @{Path=$request;Token=$record.token}
     })
@@ -58,18 +60,21 @@ function Stop-LiveWriters {
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (!$locked) { throw 'Maintenance already active.' }
+    $webTask = Get-RatRaceActiveWebTask 'RatRaceWeb' $root
+    $names = @($webTask.TaskName, 'RatRaceWorker')
     $tasks = @(Get-ScheduledTask -TaskName $names)
     if ($tasks.Count -ne 2) { throw 'Expected two live tasks.' }
-    $targets = @(foreach ($task in $tasks) {
+    $webPort = Get-RatRaceWebTaskPort $webTask
+    $targets = @{}
+    foreach ($task in $tasks) {
         if ($task.Actions.Count -ne 1 -or !$task.Settings.Enabled) { throw 'Live task disabled or ambiguous.' }
         $arguments = $task.Actions[0].Arguments
-        [pscustomobject]@{Release=(Find-Argument $arguments 'ReleaseRoot');Environment=(Find-Argument $arguments 'EnvironmentFile');
+        $targets[$task.TaskName] = [pscustomobject]@{Release=(Find-Argument $arguments 'ReleaseRoot');Environment=(Find-Argument $arguments 'EnvironmentFile');
             Python=(Find-Argument $arguments 'PythonExecutable');Logs=(Split-Path (Find-Argument $arguments 'LogFile'))}
-    })
-    $target = $targets[0]
-    foreach ($field in 'Release','Environment','Python','Logs') {
-        if ($target.$field -ne $targets[1].$field) { throw 'Live task paths disagree.' }
     }
+    $target = $targets[$webTask.TaskName]
+    if ($target.Python -ne $targets['RatRaceWorker'].Python) { throw 'Live task runtimes disagree.' }
+    Assert-RatRaceWorkerCompatibility $webTask ($tasks | Where-Object TaskName -eq 'RatRaceWorker') $root
     $release = Split-Path $target.Release -Leaf
     if ($target.Release -ne "$root\releases\$release" -or $release -notmatch '^[a-f0-9]{7,40}$') { throw 'Unexpected live release.' }
     $python = $target.Python
@@ -101,7 +106,7 @@ try {
             $ready = $false
             for ($i=0; $i -lt 35; $i++) {
                 try {
-                    $health = Invoke-RestMethod 'http://127.0.0.1:8000/health/ready/' -Headers @{Host='tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 4
+                    $health = Invoke-RestMethod "http://127.0.0.1:$webPort/health/ready/" -Headers @{Host='tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 4
                     if ($health.release -eq $release -and $health.checks.reference_worker) { $ready=$true;break }
                 } catch {}
                 Start-Sleep -Seconds 2

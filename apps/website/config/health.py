@@ -1,3 +1,5 @@
+import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -65,8 +67,12 @@ def readiness(request):
             checks[name] = False
 
     heartbeat = get_worker_heartbeat_state()
+    compatible_worker = os.environ.get("RATRACE_COMPATIBLE_WORKER_RELEASE", "")
+    worker_releases = {settings.RELEASE_ID}
+    if re.fullmatch(r"[a-f0-9]{7,40}", compatible_worker):
+        worker_releases.add(compatible_worker)
     checks["reference_worker"] = bool(
-        heartbeat and heartbeat.get("release_id") == settings.RELEASE_ID
+        heartbeat and heartbeat.get("release_id") in worker_releases
     )
     ready = all(checks.values())
     return JsonResponse(

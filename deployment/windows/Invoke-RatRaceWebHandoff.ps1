@@ -1,0 +1,175 @@
+param(
+    [Parameter(Mandatory=$true)][ValidateSet('Staging','Live')][string]$Environment,
+    [Parameter(Mandatory=$true)][ValidatePattern('^[a-f0-9]{7,40}$')][string]$CandidateRelease,
+    [Parameter(Mandatory=$true)][ValidatePattern('^backup-\d{8}T\d{6}Z-[a-f0-9]+$')][string]$Checkpoint,
+    [Parameter(Mandatory=$true)][string]$Repository,
+    [ValidateRange(10,300)][int]$RecoveryPointHours = 30,
+    [switch]$Rehearse
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
+$staging = $Environment -eq 'Staging'
+$root = if ($staging) {'G:\RatRace_Staging'} else {'G:\RatRace'}
+$hostName = if ($staging) {'dev.tgsrr.com'} else {'tgsrr.com'}
+$primary = if ($staging) {'RatRaceStagingWeb'} else {'RatRaceWeb'}
+$workerName = if ($staging) {'RatRaceStagingWorker'} else {'RatRaceWorker'}
+$mutexName = if ($staging) {'Global\RatRaceStagingBackup'} else {'Global\RatRaceLiveMaintenance'}
+$proxyPort = if ($staging) {8005} else {8010}
+$slots = if ($staging) {8002,8006} else {8000,8011}
+$proxyRoot = Join-Path $root 'origin-proxy'
+$stateFile = Join-Path $proxyRoot 'slot.txt'
+$proxy = Join-Path $proxyRoot 'rat-race-origin.mjs'
+$node = (Get-Command node).Source
+$headers = @{Host=$hostName;'X-Forwarded-Proto'='https'}
+$candidate = Join-Path $root "releases\$CandidateRelease"
+$mutex = New-Object Threading.Mutex($false, $mutexName)
+
+function Invoke-NodeSelection([int]$Port, [string]$Release) {
+    & $node $proxy select $stateFile $proxyPort $slots[0] $slots[1] $Port $hostName $Release
+    return ($LASTEXITCODE -eq 0)
+}
+
+function Wait-Web([int]$Port, [string]$Release) {
+    $deadline = [DateTime]::UtcNow.AddSeconds(60)
+    do {
+        try {
+            $ready = Invoke-RestMethod "http://127.0.0.1:$Port/health/ready/" -Headers $headers -TimeoutSec 3
+            if ($ready.release -eq $Release -and $ready.checks.reference_worker) { return }
+        } catch {}
+        Start-Sleep -Milliseconds 400
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Web slot $Port did not report full readiness for $Release."
+}
+
+function Stop-WebTask([object]$Task) {
+    $port = Get-RatRaceWebTaskPort $Task
+    if ((Get-Content -LiteralPath $stateFile -Raw).Trim() -eq [string]$port) { throw 'Refusing to stop the selected origin.' }
+    $control = Join-Path (Split-Path -Parent (Get-RatRaceTaskPathArgument $Task LogFile $root)) 'process-control'
+    $descriptor = Join-Path $control 'web.json'
+    $record = Get-Content -LiteralPath $descriptor -Raw | ConvertFrom-Json
+    $proc = Get-CimInstance Win32_Process -Filter "ProcessId=$($record.pid)"
+    if ($record.state -ne 'running' -or $record.token -notmatch '^[a-f0-9]{32}$' -or -not $proc -or
+        $proc.CommandLine -notmatch [regex]::Escape($control) -or
+        $proc.CommandLine -notmatch 'run_logged_process\.py.*--label\s+web(?:\s|$)' -or
+        [Math]::Abs(($proc.CreationDate.ToUniversalTime()-([DateTimeOffset]$record.started_at).UtcDateTime).TotalSeconds) -gt 30) {
+        throw 'Standby web process identity could not be verified.'
+    }
+    Disable-ScheduledTask -InputObject $Task | Out-Null
+    [IO.File]::WriteAllText((Join-Path $control ($record.token+'.stop')),$record.token)
+    $deadline=[DateTime]::UtcNow.AddSeconds(45)
+    do {
+        $receipt = Get-Content -LiteralPath $descriptor -Raw | ConvertFrom-Json
+        if ($receipt.token -eq $record.token -and $receipt.state -eq 'exited' -and $receipt.exit_code -eq 0 -and
+            -not (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue)) {return}
+        Start-Sleep -Milliseconds 400
+    } while ([DateTime]::UtcNow -lt $deadline)
+    throw "Previously selected web slot $port did not seal. The current origin remains selected."
+}
+
+function Assert-EligibleDiff([string]$Baseline) {
+    if ($Baseline -notmatch '^[a-f0-9]{7,40}$') { throw 'Unexpected installed release identity.' }
+    $paths = @(git -C $Repository diff --no-renames --name-only $Baseline $CandidateRelease --)
+    if ($LASTEXITCODE -ne 0) { throw 'Could not compare the pinned source commits.' }
+    $allowed = '^(docs/|deployment/windows/|scripts/(observe_staging_cutover|staging_backup|live_backup)\.py$|apps/website/[^/]+/(templates/|tests?[^/]*\.py$)|apps/website/config/health\.py$)'
+    foreach ($path in $paths) {
+        if ($path -notmatch $allowed) { throw "Code-only handoff does not support $path. Use the planned release process." }
+    }
+}
+
+if (-not $mutex.WaitOne(0)) { throw 'Another deployment or backup is active.' }
+$newTask = $null
+$selected = $false
+try {
+    $active = Get-RatRaceActiveWebTask $primary $root
+    $worker = Get-ScheduledTask -TaskName $workerName
+    if ($active.State -ne 'Running' -or $worker.State -ne 'Running') { throw 'Start from a healthy web and worker.' }
+    $activePort = Get-RatRaceWebTaskPort $active
+    $idle = @($slots | Where-Object {$_ -ne $activePort})
+    if ($idle.Count -ne 1 -or (Get-NetTCPConnection -State Listen -LocalPort $idle[0] -ErrorAction SilentlyContinue)) { throw 'No idle supported web slot.' }
+    $idlePort = [int]$idle[0]
+    $priorRelease = Split-Path -Leaf (Get-RatRaceTaskPathArgument $active ReleaseRoot $root)
+    $workerRelease = Split-Path -Leaf (Get-RatRaceTaskPathArgument $worker ReleaseRoot $root)
+    Assert-EligibleDiff $priorRelease
+    Assert-EligibleDiff $workerRelease
+    Assert-RatRaceWorkerCompatibility $active $worker $root
+    $python = Get-RatRaceTaskPathArgument $active PythonExecutable $root
+    if ($python -ne (Get-RatRaceTaskPathArgument $worker PythonExecutable $root)) { throw 'Web and worker dependency environments differ.' }
+    $envFile = Get-RatRaceTaskPathArgument $active EnvironmentFile $root
+    $backupRoot = if ($staging) { Join-Path $root 'backups' } else { Join-Path $root 'backup-operations\packages' }
+    $scripting = Join-Path $candidate 'scripts'
+    $verified = & $python -c 'import sys; sys.path.insert(0,sys.argv[1]); from pathlib import Path; from staging_backup import verify_latest; print(verify_latest(Path(sys.argv[2]),max_age_hours=int(sys.argv[3])))' $scripting $backupRoot $RecoveryPointHours
+    if ($LASTEXITCODE -or (Split-Path -Leaf $verified) -ne $Checkpoint) { throw 'The latest recovery checkpoint did not verify or is not the reviewed package.' }
+    Wait-Web $activePort $priorRelease
+    if ((Get-Content -LiteralPath $stateFile -Raw).Trim() -ne [string]$activePort) { throw 'The proxy is not serving the active slot.' }
+    $probe = Invoke-WebRequest "https://$hostName/health/ready/?handoff=$([guid]::NewGuid())" -NoProxy -TimeoutSec 8
+    if ($probe.Headers['X-RatRace-Origin-Proxy'] -ne '1' -or ($probe.Content | ConvertFrom-Json).release -ne $priorRelease) {
+        throw 'Public traffic is not reaching the prepared proxy and current release.'
+    }
+
+    $slotRoot = Join-Path $proxyRoot "web-$idlePort-$CandidateRelease"
+    if (Test-Path -LiteralPath $slotRoot) { throw 'Candidate slot files already exist.' }
+    New-Item -ItemType Directory -Path $slotRoot | Out-Null
+    $candidateEnv = Join-Path $slotRoot 'web.env'
+    Copy-Item -LiteralPath $envFile -Destination $candidateEnv
+    $setter = Join-Path $candidate 'deployment\windows\Set-RatRaceEnvironmentValue.ps1'
+    & $setter -EnvironmentFile $candidateEnv -Name RELEASE_ID -Value $CandidateRelease
+    & $setter -EnvironmentFile $candidateEnv -Name RATRACE_COMPATIBLE_WORKER_RELEASE -Value $workerRelease
+    & (Join-Path $candidate 'deployment\windows\Import-RatRaceEnvironment.ps1') -EnvironmentFile $candidateEnv
+    $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
+    if ($LASTEXITCODE -or -not ($plan -match '^\s*No planned migration operations\.$')) { throw 'Candidate requires migration.' }
+    $name = if ($active.TaskName -eq $primary) {"$($primary)Alternate"} else {$primary}
+    $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
+    if ($existing -and ($existing.State -eq 'Running' -or $existing.Settings.Enabled)) { throw 'Standby task is still enabled or running.' }
+    $runner = Join-Path $candidate 'deployment\windows\Start-RatRaceScheduledProcess.ps1'
+    $databasePort = if ($staging) {5433} else {5432}
+    $log = Join-Path $slotRoot 'web.log'
+    $arguments = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Process Web -ReleaseRoot "{1}" -EnvironmentFile "{2}" -PythonExecutable "{3}" -LogFile "{4}" -Port {5} -DatabasePort {6}' -f $runner,$candidate,$candidateEnv,$python,$log,$idlePort,$databasePort
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $arguments
+    if ($Rehearse) {
+        $failureArguments = $arguments.Replace($candidateEnv, (Join-Path $slotRoot 'missing-for-rehearsal.env'))
+        $failureAction = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument $failureArguments
+        $newTask = Register-ScheduledTask -TaskName $name -Action $failureAction -Principal $active.Principal -Force
+        $previousRun = (Get-ScheduledTaskInfo -TaskName $name).LastRunTime
+        Start-ScheduledTask -InputObject $newTask
+        $failureDeadline=[DateTime]::UtcNow.AddSeconds(30)
+        do {
+            $result=Get-ScheduledTaskInfo -TaskName $name
+            if ($result.LastRunTime -gt $previousRun -and (Get-ScheduledTask -TaskName $name).State -ne 'Running') {break}
+            Start-Sleep -Milliseconds 400
+        } while ([DateTime]::UtcNow -lt $failureDeadline)
+        if ($result.LastRunTime -le $previousRun -or $result.LastTaskResult -eq 0 -or
+            (Get-ScheduledTask -TaskName $name).State -eq 'Running') {throw 'The intentionally broken startup did not exit as expected.'}
+        if (Invoke-NodeSelection $idlePort $CandidateRelease) {throw 'The failed candidate was selected.'}
+        if ((Get-Content -LiteralPath $stateFile -Raw).Trim() -ne [string]$activePort) {throw 'The failed candidate displaced the old origin.'}
+        Wait-Web $activePort $priorRelease
+        Write-Output "Failed-start rehearsal: candidate task exited with $($result.LastTaskResult), selection was refused, and old web stayed ready."
+    }
+    $newTask = Register-ScheduledTask -TaskName $name -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $active.Principal -Settings $active.Settings -Force
+    Enable-ScheduledTask -InputObject $newTask | Out-Null
+    Assert-RatRaceWorkerCompatibility $newTask $worker $root
+    Start-ScheduledTask -InputObject $newTask
+    Wait-Web $idlePort $CandidateRelease
+    if (-not (Invoke-NodeSelection $idlePort $CandidateRelease)) { throw 'Candidate selection was refused.' }
+    $selected = $true
+    Write-Output "Selected $CandidateRelease on $idlePort with existing worker $workerRelease."
+    Start-Sleep -Seconds 30
+    Wait-Web $proxyPort $CandidateRelease
+    if ($Rehearse) {
+        if (-not (Invoke-NodeSelection $activePort $priorRelease)) { throw 'Rehearsal rollback was refused.' }
+        $selected = $false
+        Start-Sleep -Seconds 30
+        Stop-WebTask $newTask
+        Write-Output "Rehearsal reverted to $priorRelease on $activePort; the old worker never restarted."
+    } else {
+        Stop-WebTask $active
+    }
+} catch {
+    if ($selected -and (Invoke-NodeSelection $activePort $priorRelease)) { $selected = $false }
+    if ($newTask -and -not $selected -and (Get-ScheduledTask -TaskName $newTask.TaskName).State -eq 'Running') {
+        Stop-WebTask $newTask
+    }
+    throw
+} finally {
+    $mutex.ReleaseMutex()
+    $mutex.Dispose()
+}

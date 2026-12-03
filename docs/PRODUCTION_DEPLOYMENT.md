@@ -39,11 +39,12 @@ Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task on
 loopback port 8010. It serves the selected web slot, normally 8000. Port
 8011 is reserved as the second slot. Staging uses its established direct
 listener on 8002. Keep the live proxy running through application releases.
-The scheduled live backup checks post-capture readiness directly on port
-8000. An alternate slot can be used for a controlled handoff, but before
-leaving it as the steady-state origin, update and rehearse the backup
-runner against the new port. Leaving a healthy web on 8011 alone does
-not satisfy the existing backup runner.
+The updated backup runners resolve the selected web task from protected
+proxy state and use its configured port for recovery readiness. An
+installed backup bundle predating this change still assumes the original
+slot. Install and rehearse the updated bundle before leaving an alternate
+slot as the steady-state origin. The live host has not adopted that
+bundle as part of staging validation.
 
 ### Choose the release path
 
@@ -93,6 +94,45 @@ recover ingress but cannot undo an application migration.
    planned maintenance from the marker and status in the evidence.
 
 ### Handoff for a compatible release
+
+The reusable Windows handoff entry point is
+`deployment/windows/Invoke-RatRaceWebHandoff.ps1`. Use it as the
+default for a compatible web-only release after the host's public proxy
+route and updated backup bundle have passed a staging rehearsal. The
+tool supports changes within its reviewed web-only path list and
+requires an empty migration plan. It refuses changed worker code,
+dependencies, migrations and static assets. Review templates for
+behavior changes, verify session and database compatibility, and prepare
+the exact committed candidate under the installation's `releases`
+directory. The slot selector does not certify artifact provenance.
+
+Select the exact most recent verified checkpoint and an acceptable
+recovery window before running the handoff. A code rollback can switch
+to the prior release against the current database while the schema and
+data contract remain compatible. Restoring the backup would discard
+later writes unless they are reconciled. Use planned maintenance if a
+new coordinated checkpoint is required or compatibility is unproven.
+
+The web-only path retains the existing singleton worker on its verified
+release. Candidate web explicitly accepts that release's fresh
+heartbeat using the protected `RATRACE_COMPATIBLE_WORKER_RELEASE`
+setting. A missing, expired, malformed or unrelated heartbeat still
+fails readiness. Because the worker stays running, the handoff avoids
+the readiness gap between stopping an old worker and starting a new
+one. A change that requires replacing the worker uses the separately
+planned worker transition and its documented readiness gap.
+
+`-Rehearse` on staging starts an intentionally broken idle-slot task,
+proves the proxy refuses it, starts the valid candidate, switches
+after full readiness, then restores the previous slot and drains the
+candidate. Keep external probes running through the full sequence.
+Staging uses proxy 8005 and slots 8002 and 8006 for this workflow.
+
+```powershell
+pwsh -File deployment/windows/Invoke-RatRaceWebHandoff.ps1 -Environment Staging -CandidateRelease $releaseId -Checkpoint $backupId -Repository (Get-Location).Path -Rehearse
+```
+
+For advance preparation and for troubleshooting a handoff:
 
 1. Start only the candidate web on the idle slot. Use
    `deployment/windows/Start-RatRaceScheduledProcess.ps1` with

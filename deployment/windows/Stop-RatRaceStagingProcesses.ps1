@@ -1,16 +1,24 @@
-param([ValidateRange(5, 600)][int]$TimeoutSeconds = 120)
+param(
+    [ValidateRange(5, 600)][int]$TimeoutSeconds = 120,
+    [ValidateSet('RatRaceStagingWeb','RatRaceStagingWebAlternate')][string]$WebTaskName = 'RatRaceStagingWeb'
+)
 $ErrorActionPreference = 'Stop'
 $root = 'G:\RatRace_Staging'
-$controlRoot = Join-Path $root 'logs\process-control'
-foreach ($path in @('G:\', $root, (Join-Path $root 'logs'), $controlRoot)) {
-    if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw 'Redirected process-control path refused.'
-    }
-}
+. (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $targets = @()
 foreach ($role in @('web', 'worker')) {
-    $task = Get-ScheduledTask -TaskName "RatRaceStaging$role"
+    $task = if ($role -eq 'web') { Get-ScheduledTask -TaskName $WebTaskName }
+            else { Get-ScheduledTask -TaskName 'RatRaceStagingWorker' }
     if ($task.Settings.Enabled) { throw 'Disable staging launch triggers before requesting a stop.' }
+    $logRoot = Split-Path -Parent (Get-RatRaceTaskPathArgument $task LogFile $root)
+    $controlRoot = Join-Path $logRoot 'process-control'
+    $path = $controlRoot
+    while ($path -and (Test-RatRacePathScope $path $root)) {
+        if ((Get-Item -LiteralPath $path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+            throw 'Redirected process-control path refused.'
+        }
+        $path = Split-Path -Parent $path
+    }
     $descriptor = Join-Path $controlRoot "$role.json"
     if ((Get-Item -LiteralPath $descriptor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { throw 'Redirected descriptor refused.' }
     $record = Get-Content -LiteralPath $descriptor -Raw | ConvertFrom-Json
@@ -22,7 +30,7 @@ foreach ($role in @('web', 'worker')) {
         $process.CommandLine -notmatch 'run_logged_process\.py' -or
         $process.CommandLine -notmatch "--label\s+$role(?:\s|$)" -or
         $process.CommandLine -notmatch [regex]::Escape($controlRoot) -or
-        [Math]::Abs(($process.CreationDate.ToUniversalTime() - [DateTime]::Parse($record.started_at).ToUniversalTime()).TotalSeconds) -gt 30) {
+        [Math]::Abs(($process.CreationDate.ToUniversalTime() - ([DateTimeOffset]$record.started_at).UtcDateTime).TotalSeconds) -gt 30) {
         throw 'Logger process identity does not match its current descriptor.'
     }
     $request = Join-Path $controlRoot ($record.token + '.stop')
@@ -48,7 +56,6 @@ do {
     Start-Sleep -Milliseconds 500
 } while ([DateTime]::UtcNow -lt $deadline)
 if (-not $finished) { throw 'Cooperative staging shutdown timed out; no forced termination was attempted.' }
-. (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $deadline = [DateTime]::UtcNow.AddSeconds(10)
 do {
     $roots = @(Get-RatRaceDeploymentProcessRoots -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable (Join-Path $root 'venv\Scripts\python.exe'))

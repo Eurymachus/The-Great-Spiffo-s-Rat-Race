@@ -1,5 +1,6 @@
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import TestCase, override_settings
@@ -63,3 +64,17 @@ class HealthEndpointTests(TestCase):
 
         self.assertEqual(response.status_code, 503)
         self.assertFalse(response.json()["checks"]["reference_worker"])
+
+    def test_only_the_configured_fresh_compatible_worker_can_keep_web_ready(self):
+        with tempfile.TemporaryDirectory() as root, override_settings(
+            RELEASE_ID="715d2fd",
+            MEDIA_ROOT=Path(root) / "media",
+            AVATAR_QUARANTINE_ROOT=Path(root) / "private",
+            PZ_REFERENCE_ROOT=Path(root) / "reference",
+        ), patch.dict("os.environ", RATRACE_COMPATIBLE_WORKER_RELEASE="85c6550"):
+            for release, status in (("85c6550", 200), ("715d2fd", 200), ("884b5b8", 503)):
+                with self.subTest(release=release):
+                    cache.set(HEARTBEAT_CACHE_KEY, {"release_id": release}, timeout=60)
+                    self.assertEqual(self.client.get(reverse("health-ready")).status_code, status)
+            cache.delete(HEARTBEAT_CACHE_KEY)
+            self.assertEqual(self.client.get(reverse("health-ready")).status_code, 503)

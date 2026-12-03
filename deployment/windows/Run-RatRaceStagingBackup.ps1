@@ -25,13 +25,16 @@ function Save-State($path, $state, $detail) {
 }
 function Run-Check($command) {
     $script:stage = "python-$command"
-    & $python $tool $command --root $root
+    $environmentArgument = if ($webEnvironment) { @('--environment', $webEnvironment) }
+    & $python $tool $command --root $root @environmentArgument
     if ($LASTEXITCODE -ne 0) { throw "Staging backup $command failed; inspect protected artifacts." }
 }
 try {
     $locked = $mutex.WaitOne(0)
     if (-not $locked) { throw 'Another backup operation is active.' }
     if (-not (Test-Path -LiteralPath $stateRoot -PathType Container)) { throw 'Protected state directory missing.' }
+    $webTask = Get-RatRaceActiveWebTask 'RatRaceStagingWeb' $root
+    $names = @($webTask.TaskName, 'RatRaceStagingWorker')
     if ($Mode -eq 'Check') {
         Run-Check 'check'
         $status = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
@@ -47,21 +50,27 @@ try {
         Save-State $checkPath 'success' 'Complete backup integrity and freshness verified.'
     } else {
         Save-State $statusPath 'running' 'Capture starting.'
+        $workerTask = Get-ScheduledTask -TaskName 'RatRaceStagingWorker'
+        $webEnvironment = Get-RatRaceTaskPathArgument $webTask EnvironmentFile $root
         Run-Check 'preflight'
         if ((Get-Volume -DriveLetter G).SizeRemaining -lt 2GB) { throw 'Insufficient backup disk space.' }
-        $releaseLine = @(Get-Content -LiteralPath (Join-Path $root 'config\staging.env') | Where-Object { $_ -match '^RELEASE_ID=' })
+        $releaseLine = @(Get-Content -LiteralPath $webEnvironment | Where-Object { $_ -match '^RELEASE_ID=' })
         $stage = 'validate-task-release'
+        $webPort = Get-RatRaceWebTaskPort $webTask
         if ($releaseLine.Count -ne 1) { throw 'Release identity missing or ambiguous.' }
         $release = ($releaseLine[0] -split '=', 2)[1].Trim().Trim('"').Trim("'")
         if ($release -notmatch '^[a-f0-9]{7,40}$') { throw 'Invalid release identity.' }
         $releasePath = Join-Path $root "releases\$release"
-        foreach ($name in $names) {
-            $task = Get-ScheduledTask -TaskName $name
+        if ((Get-RatRaceTaskPathArgument $webTask ReleaseRoot $root) -ne $releasePath) {
+            throw 'Staging web task is not running the expected release.'
+        }
+        foreach ($task in @($webTask, $workerTask)) {
             if (-not $task.Settings.Enabled -or $task.State -ne 'Running' -or
-                $task.Actions.Count -ne 1 -or $task.Actions[0].Arguments -notlike "*$releasePath*") {
-                throw 'Staging task is not running the expected release.'
+                (Get-RatRaceTaskPathArgument $task PythonExecutable $root) -ne $python) {
+                throw 'Staging task is not running under the expected runtime.'
             }
         }
+        Assert-RatRaceWorkerCompatibility $webTask $workerTask $root
         # Operator deployments must not overlap this window. Disable triggers before stopping.
         $stage = 'disable-staging-triggers'
         foreach ($name in $names) {
@@ -69,10 +78,10 @@ try {
             Disable-ScheduledTask -TaskName $name | Out-Null
         }
         $stage = 'cooperative-staging-stop'
-        & (Join-Path $PSScriptRoot 'Stop-RatRaceStagingProcesses.ps1')
+        & (Join-Path $PSScriptRoot 'Stop-RatRaceStagingProcesses.ps1') -WebTaskName $webTask.TaskName
         $stage = 'verify-staging-stopped'
         Assert-RatRaceDeploymentStopped -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable $python
-        if (Get-NetTCPConnection -LocalPort 8002 -State Listen -ErrorAction SilentlyContinue) { throw 'Staging web listener remains.' }
+        if (Get-NetTCPConnection -LocalPort $webPort -State Listen -ErrorAction SilentlyContinue) { throw 'Staging web listener remains.' }
         Run-Check 'capture'
         Run-Check 'check'
     }
@@ -97,7 +106,7 @@ try {
         for ($attempt=0; $attempt -lt 45; $attempt++) {
             Start-Sleep -Seconds 2
             try {
-                $health = Invoke-RestMethod 'http://127.0.0.1:8002/health/ready/' -Headers @{'X-Forwarded-Proto'='https'} -TimeoutSec 3
+                $health = Invoke-RestMethod "http://127.0.0.1:$webPort/health/ready/" -Headers @{Host='dev.tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 3
                 $processes = @(Get-CimInstance Win32_Process)
                 $web = @(Get-RatRaceDeploymentProcessRoots -Processes $processes -InstallationRoot $root -PythonExecutable $python -Process Web)
                 $worker = @(Get-RatRaceDeploymentProcessRoots -Processes $processes -InstallationRoot $root -PythonExecutable $python -Process Worker)

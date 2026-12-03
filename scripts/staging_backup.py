@@ -58,6 +58,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('command', choices=['preflight', 'capture', 'check'])
     parser.add_argument('--root', required=True)
+    parser.add_argument('--environment', type=Path)
     args = parser.parse_args()
     try:
         root = checked(args.root)
@@ -66,7 +67,9 @@ def main():
         if args.command == 'check':
             print(verify_latest(root / 'backups'))
         else:
-            environment = root / 'config/staging.env'
+            environment = checked(args.environment or root / 'config/staging.env')
+            if not environment.is_relative_to(root):
+                raise ValueError('Staging environment must be inside the installation')
             values = read_environment(environment)
             database_check(values, stopped=args.command == 'capture')
             if args.command == 'capture':
