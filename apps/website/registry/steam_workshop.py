@@ -22,7 +22,7 @@ class SteamWorkshopError(Exception):
     pass
 
 
-MOD_ID_PATTERN = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}")
+MOD_ID_PATTERN = re.compile(r"(?=.{1,128}\Z)[A-Za-z0-9_][A-Za-z0-9_.+\-]*(?: [A-Za-z0-9_.+\-]+)*")
 WORKSHOP_ID_PATTERN = re.compile(r"[0-9]{6,20}")
 
 
@@ -34,7 +34,7 @@ def declared_mod_ids(description, workshop_id):
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     declarations = []
     while lines:
-        match = re.fullmatch(r"(Workshop ID|Mod IDs?)\s*:\s*(.*)", lines[-1], re.I)
+        match = re.fullmatch(r"(Workshop ID|Mod IDs?|Map Folders?)\s*:\s*(.*)", lines[-1], re.I)
         if not match:
             break
         declarations.append((match[1].casefold(), match[2]))
@@ -44,7 +44,7 @@ def declared_mod_ids(description, workshop_id):
     for label, value in reversed(declarations):
         if label == "workshop id":
             workshop_ids.append(value)
-        else:
+        elif label.startswith("mod id"):
             ids.extend(part.strip() for part in value.split(","))
     if workshop_ids and set(workshop_ids) != {str(workshop_id)}:
         raise SteamWorkshopError("The Workshop ID in the description footer conflicts with this item. Ask the uploader to correct it and search again.")

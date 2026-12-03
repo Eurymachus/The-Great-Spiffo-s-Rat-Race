@@ -76,11 +76,15 @@ class WorkshopCatalogueTests(TestCase):
     def test_only_explicit_footer_declarations_are_accepted(self):
         description = "<p>Mod ID: ExampleOnly</p>Prose mentions Mod ID: arbitrary.<br><b>Workshop ID:</b> 3586216562<br>[b]Mod ID:[/b] REORDER_CONTAINERS\nMod IDs: EURY_CONTAINERS, REORDER_CONTAINERS"
         self.assertEqual(declared_mod_ids(description, "3586216562"), ["REORDER_CONTAINERS", "EURY_CONTAINERS"])
+        self.assertEqual(
+            declared_mod_ids("Workshop ID: 2335368829\nMod ID: Example Variant - Current\nMod ID: ExampleBackpacks+\nMap Folder: ExampleSpawn", "2335368829"),
+            ["Example Variant - Current", "ExampleBackpacks+"],
+        )
         for bad, reason in (
             ("Example: Mod ID: abc", "No Mod ID"),
             ("Mod ID: abc\nThanks for reading", "No Mod ID"),
             ("Workshop ID: 123456\nMod ID: abc", "conflicts"),
-            ("Mod ID: two words", "invalid"),
+            ("Mod ID: invalid / identifier", "invalid"),
         ):
             with self.subTest(bad=bad), self.assertRaisesMessage(SteamWorkshopError, reason):
                 declared_mod_ids(bad, "3586216562")
