@@ -5,7 +5,7 @@
   <div class="mod-entry-copy">
     <div class="mod-entry-title">
       <h4><a href="{{ mod.steam_url }}" target="_blank" rel="noopener noreferrer">{{ mod.title }}</a></h4>
-      {% if compact and mod.variant_reasons or mod.ruling == 'required' or mod.is_recommended %}
+      {% if mod.variant_reasons or mod.ruling == 'required' or mod.is_recommended or not compact and mod.steam_description %}
         <button type="button" class="mod-ruling-info" popovertarget="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" aria-label="About {{ mod.title }}">{% include "registry/includes/info_icon.html" %}</button>
         <div id="mod-reason-{{ mod.pk }}-{{ mod.ruling }}" class="mod-ruling-popover" popover="auto" role="region" aria-labelledby="mod-reason-title-{{ mod.pk }}-{{ mod.ruling }}">
           <header>
@@ -27,13 +27,6 @@
     </div>
     {% if mod.displayed_mod_ids %}<small class="mod-entry-identifiers" aria-label="Mod IDs">{{ mod.displayed_mod_ids|join:" · " }}</small>{% endif %}
     {% if not compact %}
-    {% if mod.ruling != 'required' and not mod.is_recommended %}
-      {% if mod.variant_reasons and not mod.public_rationale %}
-        {% for mod_id, reason in mod.variant_reasons %}<p><strong>{{ mod_id }}</strong> {{ reason|truncatechars:280 }}</p>{% endfor %}
-      {% elif mod.public_rationale or mod.steam_description %}
-        <p>{% firstof mod.public_rationale mod.steam_description as description %}{{ description|truncatechars:280 }}</p>
-      {% endif %}
-    {% endif %}
     {% if mod.steam_categories %}
       <ul class="mod-entry-categories" aria-label="Steam categories">
         {% for category in mod.steam_categories %}<li>{{ category }}</li>{% endfor %}

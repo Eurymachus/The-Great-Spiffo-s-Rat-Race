@@ -96,6 +96,11 @@ class ModsPageTests(TestCase):
             self.assertNotIn(detail, results)
         self.assertContains(page, "mod-entry-preview")  # Required remains illustrated.
 
+        cards = self.client.get(reverse("registry:mods"), {"view": "cards"})
+        self.assertContains(cards, 'class="mod-ruling-info"')
+        self.assertContains(cards, '<div class="mod-ruling-popover-copy">')
+        self.assertContains(cards, "Example rationale", count=1)
+
     def test_recommended_allowed_mods_are_featured_without_duplication(self):
         recommended = WorkshopMod.objects.get(workshop_id="1234567890")
         recommended.is_recommended = True
