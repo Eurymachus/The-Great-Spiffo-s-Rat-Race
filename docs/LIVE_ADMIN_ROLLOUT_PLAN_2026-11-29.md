@@ -1,5 +1,14 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods search icon, 3 December 2026
+
+Staging `8a6f1a6` replaces the visible search label with an inset
+magnifying glass. The accessible name remains Search mods. Chrome checked
+icon centring, keyboard focus and toolbar fit at 2300, 390 and 320 px.
+Both focused tests passed. Checkpoint `backup-20261203T111748Z-c2bb2c8c`
+verified. No migrations applied, release controls matched baseline and
+live remained on `14442b3`.
+
 ## Staging integrated Mod rulings toolbar, 3 December 2026
 
 Staging `8cae98d` puts the search and filters directly below the Mod rulings
