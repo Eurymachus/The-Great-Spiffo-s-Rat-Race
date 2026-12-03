@@ -39,6 +39,7 @@ window.RatRacePages.register((pageSignal) => {
         const categoryCount = filters.querySelector("[data-category-count]");
         const clearCategories = filters.querySelector("[data-clear-mod-categories]");
         const filterResults = document.querySelector("[data-mod-filter-results]");
+        const resultActions = document.querySelector("[data-mod-result-actions]");
         let pending;
         const refresh = async () => {
             pending?.abort();
@@ -55,9 +56,11 @@ window.RatRacePages.register((pageSignal) => {
                 const html = new DOMParser().parseFromString(await response.text(), "text/html");
                 if (pending !== request || request.signal.aborted) return;
                 const replacement = html.querySelector("[data-mod-filter-results]");
-                if (!replacement) throw new Error("Mods results unavailable");
+                const replacementActions = html.querySelector("[data-mod-result-actions]");
+                if (!replacement || !replacementActions) throw new Error("Mods results unavailable");
                 openRuling?.panel.hidePopover();
                 filterResults.replaceChildren(...replacement.childNodes);
+                resultActions.replaceChildren(...replacementActions.childNodes);
                 clearCategories.href = html.querySelector("[data-clear-mod-categories]").getAttribute("href");
                 if (url.href !== location.href) {
                     history.replaceState({...history.state, pageScroll: [scrollX, scrollY]}, "", location.href);

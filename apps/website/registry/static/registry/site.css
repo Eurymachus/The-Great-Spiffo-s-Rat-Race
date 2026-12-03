@@ -1474,6 +1474,10 @@
 .mod-ruling-allowed { color: var(--theme-success); }
 .mod-ruling-disallowed { color: var(--theme-error); }
 .mods-results { overflow: hidden; }
+.mods-results.mods-ruling-panel { overflow: visible; }
+.mods-ruling-panel > header { border-start-start-radius: inherit; border-start-end-radius: inherit; }
+.mods-ruling-panel > .mods-controls { border: 0; border-bottom: 1px solid var(--theme-border); border-radius: 0; }
+.mods-ruling-panel > [data-mod-filter-results] { overflow: hidden; border-end-start-radius: inherit; border-end-end-radius: inherit; }
 .mods-recommended { border-color: color-mix(in srgb, var(--theme-success) 70%, var(--theme-border)); }
 .mods-results > header { display: flex; align-items: center; justify-content: space-between; padding: .8rem 1rem; border-bottom: 1px solid var(--theme-border); background: var(--theme-surface-alt); }
 .mods-results > header h3 { margin: 0; }

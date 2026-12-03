@@ -30,31 +30,10 @@
       </div>
     </section>
 
-    <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
-      <input type="hidden" name="view" value="{{ view_mode }}">
-      <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
-      <fieldset>
-        <legend>Ruling</legend>
-        <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
-        <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
-        <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
-      </fieldset>
-      <details class="mods-categories" data-mod-categories>
-        <summary>Categories (<span data-category-count>{{ selected_categories|length }}</span>)</summary>
-        <div class="mods-category-options">
-          {% for key, label in categories %}
-            <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
-          {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
-          <a class="dashboard-header-action" href="?{{ clear_categories_query }}" data-clear-mod-categories>Clear categories</a>
-        </div>
-      </details>
-      <button type="submit" class="dashboard-header-action">Search</button>
-    </form>
-
-    <section class="mods-results" aria-live="polite" data-mod-filter-results>
+    <section class="mods-results mods-ruling-panel">
       <header>
         <h3>Mod rulings</h3>
-        <div class="mods-results-actions">
+        <div class="mods-results-actions" data-mod-result-actions>
           <span>{{ mods|length }} result{{ mods|length|pluralize }}</span>
           <nav class="mods-view-toggle" aria-label="Mod result view">
             <a href="?{{ cards_query }}"{% if view_mode == 'cards' %} class="is-active" aria-current="page"{% endif %}>Illustrated</a>
@@ -62,14 +41,36 @@
           </nav>
         </div>
       </header>
-      <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
-        {% for mod in mods %}
-        {% if view_mode == 'list' %}
-          {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}
-        {% else %}
-          {% include "registry/includes/workshop_catalogue_entry.html" %}
-        {% endif %}
-        {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
+      <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
+        <input type="hidden" name="view" value="{{ view_mode }}">
+        <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
+        <fieldset>
+          <legend>Ruling</legend>
+          <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
+          <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
+          <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
+        </fieldset>
+        <details class="mods-categories" data-mod-categories>
+          <summary>Categories (<span data-category-count>{{ selected_categories|length }}</span>)</summary>
+          <div class="mods-category-options">
+            {% for key, label in categories %}
+              <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
+            {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
+            <a class="dashboard-header-action" href="?{{ clear_categories_query }}" data-clear-mod-categories>Clear categories</a>
+          </div>
+        </details>
+        <button type="submit" class="dashboard-header-action">Search</button>
+      </form>
+      <div aria-live="polite" data-mod-filter-results>
+        <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
+          {% for mod in mods %}
+          {% if view_mode == 'list' %}
+            {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}
+          {% else %}
+            {% include "registry/includes/workshop_catalogue_entry.html" %}
+          {% endif %}
+          {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
+        </div>
       </div>
     </section>
 
