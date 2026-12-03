@@ -3,74 +3,77 @@
 {% block title_suffix %} | Mods{% endblock %}
 {% block extra_head %}{% endblock %}
 {% block content %}
-<section class="mods-page" data-mods-page>
+<section class="card card-wide account-dashboard mods-page" data-mods-page>
   {% include "registry/includes/mods_header.html" with kicker="Challenge rules" heading="Mods" breadcrumb_title="Mods" %}
 
 
-  <aside class="mods-guidance" aria-label="Mod eligibility guidance">
-    <div>
-      <p>Only mods marked <strong>Allowed</strong> or <strong>Required</strong> in this catalogue may be used in a Rat Race 2.0 run. <strong>Disallowed</strong> and unlisted mods cannot be used. If a Workshop item bundles several mods, check the ruling for the exact Mod ID you use.</p>
-      <p>Not sure whether a mod qualifies? {% if release_controls.workshop_submissions %}Read the rules, then submit it for review before using it.{% else %}Read the rules or ask in the public Discord discussions.{% endif %}</p>
-    </div>
-    <button type="button" class="dashboard-header-action" data-mod-rules-open>More Info</button>
-  </aside>
-
-  <section class="mods-results">
-    <header><h3>Required mods</h3></header>
-    <div class="mods-list">
-      {% for mod in required_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No required mods are listed.</p>{% endfor %}
-    </div>
-  </section>
-
-  <section class="mods-results mods-recommended">
-    <header><h3>Recommended mods</h3><span>Optional</span></header>
-    <div class="mods-list">
-      {% for mod in recommended_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No recommended mods are listed yet.</p>{% endfor %}
-    </div>
-  </section>
-
-  <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
-    <input type="hidden" name="view" value="{{ view_mode }}">
-    <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
-    <fieldset>
-      <legend>Ruling</legend>
-      <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
-      <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
-      <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
-    </fieldset>
-    <details class="mods-categories" data-mod-categories>
-      <summary>Categories (<span data-category-count>{{ selected_categories|length }}</span>)</summary>
-      <div class="mods-category-options">
-        {% for key, label in categories %}
-          <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
-        {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
-        <a class="dashboard-header-action" href="?{{ clear_categories_query }}" data-clear-mod-categories>Clear categories</a>
+  <div class="account-dashboard-grid mods-page-body">
+    <aside class="mods-guidance" aria-label="Mod eligibility guidance">
+      <div>
+        <p>Only mods marked <strong>Allowed</strong> or <strong>Required</strong> in this catalogue may be used in a Rat Race 2.0 run. <strong>Disallowed</strong> and unlisted mods cannot be used. If a Workshop item bundles several mods, check the ruling for the exact Mod ID you use.</p>
+        <p>Not sure whether a mod qualifies? {% if release_controls.workshop_submissions %}Read the rules, then submit it for review before using it.{% else %}Read the rules or ask in the public Discord discussions.{% endif %}</p>
       </div>
-    </details>
-    <button type="submit" class="dashboard-header-action">Search</button>
-  </form>
+      <button type="button" class="dashboard-header-action" data-mod-rules-open>More Info</button>
+    </aside>
 
-  <section class="mods-results" aria-live="polite" data-mod-filter-results>
-    <header>
-      <h3>Mod rulings</h3>
-      <div class="mods-results-actions">
-        <span>{{ mods|length }} result{{ mods|length|pluralize }}</span>
-        <nav class="mods-view-toggle" aria-label="Mod result view">
-          <a href="?{{ cards_query }}"{% if view_mode == 'cards' %} class="is-active" aria-current="page"{% endif %}>Illustrated</a>
-          <a href="?{{ list_query }}"{% if view_mode == 'list' %} class="is-active" aria-current="page"{% endif %}>List</a>
-        </nav>
+    <section class="mods-results">
+      <header><h3>Required mods</h3></header>
+      <div class="mods-list">
+        {% for mod in required_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No required mods are listed.</p>{% endfor %}
       </div>
-    </header>
-    <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
-      {% for mod in mods %}
-      {% if view_mode == 'list' %}
-        {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}
-      {% else %}
-        {% include "registry/includes/workshop_catalogue_entry.html" %}
-      {% endif %}
-      {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
-    </div>
-  </section>
+    </section>
+
+    <section class="mods-results mods-recommended">
+      <header><h3>Recommended mods</h3><span>Optional</span></header>
+      <div class="mods-list">
+        {% for mod in recommended_mods %}{% include "registry/includes/workshop_catalogue_entry.html" %}{% empty %}<p class="mods-empty">No recommended mods are listed yet.</p>{% endfor %}
+      </div>
+    </section>
+
+    <form class="mods-controls" method="get" action="{% url 'registry:mods' %}" data-mod-filters>
+      <input type="hidden" name="view" value="{{ view_mode }}">
+      <label><span>Search mods</span><input type="search" name="q" value="{{ query }}" placeholder="Name, Workshop ID or link"></label>
+      <fieldset>
+        <legend>Ruling</legend>
+        <label><input type="radio" name="ruling" value="all"{% if selected_ruling == 'all' %} checked{% endif %}> All</label>
+        <label><input type="radio" name="ruling" value="allowed"{% if selected_ruling == 'allowed' %} checked{% endif %}> Allowed</label>
+        <label><input type="radio" name="ruling" value="disallowed"{% if selected_ruling == 'disallowed' %} checked{% endif %}> Disallowed</label>
+      </fieldset>
+      <details class="mods-categories" data-mod-categories>
+        <summary>Categories (<span data-category-count>{{ selected_categories|length }}</span>)</summary>
+        <div class="mods-category-options">
+          {% for key, label in categories %}
+            <label><input type="checkbox" name="category" value="{{ key }}"{% if key in selected_categories %} checked{% endif %}> {{ label }}</label>
+          {% empty %}<p>No Steam categories are available yet.</p>{% endfor %}
+          <a class="dashboard-header-action" href="?{{ clear_categories_query }}" data-clear-mod-categories>Clear categories</a>
+        </div>
+      </details>
+      <button type="submit" class="dashboard-header-action">Search</button>
+    </form>
+
+    <section class="mods-results" aria-live="polite" data-mod-filter-results>
+      <header>
+        <h3>Mod rulings</h3>
+        <div class="mods-results-actions">
+          <span>{{ mods|length }} result{{ mods|length|pluralize }}</span>
+          <nav class="mods-view-toggle" aria-label="Mod result view">
+            <a href="?{{ cards_query }}"{% if view_mode == 'cards' %} class="is-active" aria-current="page"{% endif %}>Illustrated</a>
+            <a href="?{{ list_query }}"{% if view_mode == 'list' %} class="is-active" aria-current="page"{% endif %}>List</a>
+          </nav>
+        </div>
+      </header>
+      <div class="mods-list{% if view_mode == 'list' %} mods-list-compact{% endif %}">
+        {% for mod in mods %}
+        {% if view_mode == 'list' %}
+          {% include "registry/includes/workshop_catalogue_entry.html" with compact=True %}
+        {% else %}
+          {% include "registry/includes/workshop_catalogue_entry.html" %}
+        {% endif %}
+        {% empty %}<p class="mods-empty">No mods match these filters.</p>{% endfor %}
+      </div>
+    </section>
+
+  </div>
 
   <dialog class="mod-submit-modal mod-rules-modal" data-mod-rules-dialog aria-labelledby="mod-rules-title">
     <header><div><p class="account-dashboard-kicker">Challenge rules</p><h2 id="mod-rules-title">Which mods can be used?</h2></div><button type="button" class="mods-secondary-action" data-mod-rules-close>Close</button></header>
