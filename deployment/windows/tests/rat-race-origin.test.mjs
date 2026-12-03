@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import fs from 'node:fs/promises';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+
+const proxy = fileURLToPath(new URL('../rat-race-origin.mjs', import.meta.url));
+
+async function backend(handler) {
+  const server = http.createServer(handler);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  return server;
+}
+
+test('readiness-gated handoff keeps an in-flight request on its original slot', async t => {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rat-race-origin-'));
+  t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  let releaseSlowRequest;
+  let signalSlowRequest;
+  const slowStarted = new Promise(resolve => { signalSlowRequest = resolve; });
+  const old = await backend((request, response) => {
+    if (request.url === '/slow') {
+      releaseSlowRequest = () => response.end('old');
+      signalSlowRequest();
+    } else {
+      response.end(JSON.stringify({ status: 'ready', release: 'old' }));
+    }
+  });
+  const next = await backend((request, response) => {
+    if (request.url === '/health/ready/') {
+      response.end(JSON.stringify({ status: 'ready', release: 'new' }));
+    } else {
+      assert.equal(request.headers.host, 'dev.tgsrr.com');
+      assert.equal(request.headers['x-forwarded-proto'], 'https');
+      response.end('new');
+    }
+  });
+  t.after(() => { old.closeAllConnections(); old.close(); next.closeAllConnections(); next.close(); });
+  const reserve = await backend(() => {});
+  const port = reserve.address().port;
+  await new Promise(resolve => reserve.close(resolve));
+  const state = path.join(directory, 'slot.txt');
+  const args = [state, port, old.address().port, next.address().port];
+  async function select(target, release) {
+    const child = spawn(process.execPath, [proxy, 'select', ...args, target, 'dev.tgsrr.com', release], { stdio: 'ignore' });
+    return (await once(child, 'exit'))[0];
+  }
+  assert.equal(await select(old.address().port, 'old'), 0);
+  const processHandle = spawn(process.execPath, [proxy, 'serve', ...args], { stdio: ['ignore', 'pipe', 'inherit'] });
+  t.after(() => processHandle.kill());
+  await once(processHandle.stdout, 'data');
+  const origin = `http://127.0.0.1:${port}`;
+  const pending = fetch(origin + '/slow');
+  await slowStarted;
+  assert.notEqual(await select(next.address().port, 'incorrect'), 0);
+  assert.equal((await fs.readFile(state, 'utf8')).trim(), String(old.address().port));
+  assert.equal(await select(next.address().port, 'new'), 0);
+  const result = await new Promise((resolve, reject) => {
+    http.get(origin, { headers: { Host: 'dev.tgsrr.com', 'X-Forwarded-Proto': 'https' } }, async response => {
+      let body = '';
+      for await (const chunk of response) body += chunk;
+      resolve(body);
+    }).on('error', reject);
+  });
+  assert.equal(result, 'new');
+  releaseSlowRequest();
+  assert.equal(await (await pending).text(), 'old');
+  assert.equal(await select('maintenance', ''), 0);
+  const unavailable = await fetch(origin);
+  assert.equal(unavailable.status, 503);
+  assert.equal(unavailable.headers.get('retry-after'), '60');
+  assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+});

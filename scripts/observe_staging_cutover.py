@@ -12,11 +12,15 @@ ORIGIN = "https://dev.tgsrr.com"
 EXPECTED = {"/": 200, "/privacy/": 200, "/health/ready/": 200, "/mods/": 503}
 
 
-def sample(path, timeout):
+def sample(path, timeout, origin, hostname):
+    clock_start = time.monotonic()
     started = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    headers = {"Cache-Control": "no-cache", "User-Agent": "RatRace-Staging-Cutover/1.0"}
+    if hostname:
+        headers.update({"Host": hostname, "X-Forwarded-Proto": "https"})
     request = Request(
-        f"{ORIGIN}{path}?deployment_probe={time.time_ns()}",
-        headers={"Cache-Control": "no-cache", "User-Agent": "RatRace-Staging-Cutover/1.0"},
+        f"{origin}{path}?deployment_probe={time.time_ns()}",
+        headers=headers,
     )
     result = {"at": started, "path": path, "expected": EXPECTED[path]}
     try:
@@ -32,6 +36,7 @@ def sample(path, timeout):
                 result["release"] = json.loads(response.read(8192)).get("release")
     except (URLError, OSError, ValueError) as exc:
         result["error"] = type(exc).__name__
+    result["latency_ms"] = round((time.monotonic() - clock_start) * 1000, 1)
     return result
 
 
@@ -40,6 +45,8 @@ def main():
     parser.add_argument("--seconds", type=float, default=180)
     parser.add_argument("--interval", type=float, default=1)
     parser.add_argument("--timeout", type=float, default=4)
+    parser.add_argument("--origin", default=ORIGIN)
+    parser.add_argument("--host", help="Host header for a loopback-only rehearsal")
     args = parser.parse_args()
     if min(args.seconds, args.interval, args.timeout) <= 0:
         parser.error("seconds, interval and timeout must be positive")
@@ -48,7 +55,7 @@ def main():
     with ThreadPoolExecutor(max_workers=len(EXPECTED)) as executor:
         while time.monotonic() < deadline:
             next_sample = time.monotonic() + args.interval
-            for result in executor.map(lambda path: sample(path, args.timeout), EXPECTED):
+            for result in executor.map(lambda path: sample(path, args.timeout, args.origin, args.host), EXPECTED):
                 failures += (
                     result.get("status") != result["expected"]
                     or result.get("maintenance", False)

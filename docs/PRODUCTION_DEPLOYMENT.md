@@ -65,6 +65,64 @@ a staging test account. A result with full readiness interruption is a
 partial handoff even if no 502 occurs. No proxy or tunnel changes were made
 as part of this investigation.
 
+### Origin proxy implementation and live adoption
+
+`deployment/windows/rat-race-origin.mjs` uses the host's Node.js runtime.
+It binds only to loopback and accepts exactly two configured backend ports.
+A protected local state file selects the backend for each new request.
+Selection checks the candidate's reported readiness and exact release
+before atomically replacing the file. Existing requests finish against
+their original backend. The proxy preserves Host and Cloudflare forwarding
+headers. Upstream failure before response headers returns a Rat Race
+maintenance 503 with Retry-After and no-store. It does not retry requests,
+including writes. The implementation serves HTTP requests and streaming
+HTTP responses. WebSocket upgrades are outside its scope.
+
+For the live review candidate, pin application
+`884b5b89580c48f516fced83ef90730ac8dfb6bf`. Compared with deployed
+`14442b3`, this includes signup mail-failure recovery, Steam-backed Mods
+catalogue metadata, per-ID review and run checks, and the Mods layout,
+filter and focus revisions. The live database would need
+`registry.0003_workshop_catalogue_cache` and
+`registry.0004_workshop_mod_variants`. The latter replaces uniqueness by
+Workshop ID with uniqueness by Workshop ID and Mod ID, maps the official
+`TGSRR` variant and clears decided items' metadata attempt timestamps.
+Older code can assume one row per Workshop ID. Once sibling rows exist,
+reversing the uniqueness change can also fail. Treat this promotion as
+a planned maintenance deployment with a coordinated, verified checkpoint
+and a restore-based rollback plan. Rehearse upgrade and restore against
+isolated live-derived data before any production migration. Account for
+writes since the checkpoint before selecting restore.
+
+For subsequent compatible releases:
+
+1. Reserve a stable local listener and two private slots. Preflight Node,
+   port bindings, available memory and disk, the scheduled task identity
+   and startup recovery. Keep the state file, executables and logs in a
+   protected deployment directory. Set up automatic proxy restart and
+   keep the Cloudflare origin pointed to the stable listener. Bootstrap
+   itself needs a maintenance window or a separately rehearsed edge route
+   change. Verify public Host, HTTPS, assets, session continuity and
+   readiness through Cloudflare before proceeding.
+2. Start only candidate web with its own release files, static manifest,
+   logs and process control. Preserve old hashed assets for in-flight
+   pages. Run application checks directly on the candidate. Keep one
+   worker and schedule the worker transition separately. The current
+   readiness gate checks that its release matches the web release, so
+   a cross-release worker change can make the old slot report unready
+   even while it still serves pages.
+3. Use `node rat-race-origin.mjs select <state> <listener> <slot-a>
+   <slot-b> <candidate-port> <hostname> <exact-release>` to direct new
+   requests to the ready candidate. Keep the old slot up for a bounded,
+   monitored drain. Validate both listening-port ownership and the logger
+   seal separately. A closed port alone does not prove the logger exited.
+   If a switch must roll back, restore the previous worker when necessary
+   and select the previous healthy slot while the schema remains compatible.
+4. Use `select <state> <listener> <slot-a> <slot-b> maintenance` for
+   deliberate maintenance. The regular paused-writer backup requires
+   quiescing writes, including the singleton worker, and checking the
+   resulting package. Keep public probes running during the window.
+   A branded 503 is deliberate downtime and should be counted as such.
 ## First live phase: administration behind construction (27 November 2026)
 
 The owner approved this deployment sequence. This records the plan, not an
