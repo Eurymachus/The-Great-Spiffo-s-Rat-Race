@@ -1,5 +1,23 @@
 # Admin-first live preflight and rollout plan
 
+## Staging signup verification recovery, 3 December 2026
+
+Staging runs `d7fa987b1b48ca3c81fe4ae5e57084bde4a7439a`. Expected
+verification-mail failures leave signup pending and inactive, with a clear
+message and a resend link. Resend stays rate limited, uses generic copy
+for known and unknown addresses and logs mail errors without delivery details.
+All 15 isolated checks passed, including normal signup, failed delivery,
+successful recovery and a failed resend without account disclosure. The
+previously reproduced staging reset allowlist assertion is tracked in the
+audit below. No external mail was sent and no real accounts were created.
+
+Staging readiness returned 200 with one web and worker. No migrations applied.
+Checkpoint `backup-20261203T002527Z-fe25a9e5` passed verification. The
+cooperative shutdown timed out and only verified staging processes were
+stopped. Construction and all settings and previews were preserved. Anonymous
+signup GET and POST returned 503 on both hosts. Live remained healthy on
+`14442b3` with its original process IDs and provider configuration.
+
 ## Registration readiness audit, 2 December 2026
 
 Live `14442b3` reported ready, with construction on and public registration,

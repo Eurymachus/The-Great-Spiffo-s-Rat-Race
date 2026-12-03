@@ -1,5 +1,12 @@
 # Website: Current Focus
 
+## Signup verification recovery on staging (3 December 2026)
+
+Staging build `d7fa987` tells participants when a verification email could
+not be sent and offers resend while keeping the account pending and inactive.
+The recovery and subsequent resend passed isolated tests. Registration stays
+closed on both hosts. Live remains on `14442b3` pending review.
+
 ## Registration readiness audit (2 December 2026)
 
 Registration remains closed and the owner deferred the Rat Race 1.0 handover
