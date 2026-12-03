@@ -1452,7 +1452,6 @@
     .mods-list:not(.mods-list-compact) .mod-entry { --mod-thumbnail-size: 3.25rem; }
 }
 .mod-entry-identifiers { display: block; margin-bottom: .45rem; color: var(--theme-muted); }
-.mod-ruling-unreviewed { color: var(--theme-muted); }
 .mod-id-choices { grid-column: 1 / -1; display: grid; gap: .3rem; min-width: 0; margin: 0; padding: .65rem; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); }
 .mod-id-choices-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .35rem .65rem; padding: 0 .35rem .35rem; }
 .mod-id-choices .mod-id-bulk-action { width: auto; min-height: 0; margin: 0; padding: .3rem .6rem; font-size: .8rem; }

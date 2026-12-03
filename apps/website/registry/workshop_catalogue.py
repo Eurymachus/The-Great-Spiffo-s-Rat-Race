@@ -112,25 +112,11 @@ def public_workshop_entries():
         rows_by_workshop.setdefault(row.workshop_id, []).append(row)
     entries = []
     for rows in rows_by_workshop.values():
-        if not any(row.ruling in PUBLIC_RULINGS for row in rows):
-            continue
         parent = rows[0]
         grouped = {}
-        known = set()
         for row in rows:
-            if not row.mod_id:
-                continue
-            known.add(row.mod_id)
-            ruling = row.ruling if row.ruling in PUBLIC_RULINGS else "unreviewed"
-            grouped.setdefault(ruling, []).append(row)
-        for mod_id in parent.declared_mod_ids:
-            if mod_id not in known:
-                unreviewed = copy(parent)
-                unreviewed.mod_id = mod_id
-                unreviewed.public_rationale = ""
-                grouped.setdefault("unreviewed", []).append(unreviewed)
-        if not grouped:
-            grouped["unreviewed"] = [parent]
+            if row.mod_id and row.ruling in PUBLIC_RULINGS:
+                grouped.setdefault(row.ruling, []).append(row)
         for ruling, variants in grouped.items():
             entry = copy(parent)
             entry.steam_description = plain_workshop_description(parent.steam_description)
@@ -138,7 +124,7 @@ def public_workshop_entries():
             entry.is_recommended = ruling == WorkshopMod.Ruling.ALLOWED and any(row.is_recommended for row in variants)
             entry.displayed_mod_ids = sorted({row.mod_id for row in variants if row.mod_id}, key=str.casefold)
             entry.variant_reasons = [(row.mod_id, row.public_rationale) for row in variants
-                                     if row.public_rationale and ruling != "unreviewed"]
+                                     if row.public_rationale]
             reasons = {text for _, text in entry.variant_reasons}
             entry.public_rationale = (
                 entry.variant_reasons[0][1]

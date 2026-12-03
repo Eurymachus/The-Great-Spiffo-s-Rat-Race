@@ -47,5 +47,5 @@
     </small>
     {% endif %}
   </div>
-  <span class="mod-ruling mod-ruling-{% if mod.is_recommended %}recommended{% else %}{{ mod.ruling }}{% endif %}">{% if mod.is_recommended %}Recommended{% elif mod.ruling == 'unreviewed' %}Needs review{% else %}{{ mod.get_ruling_display }}{% endif %}</span>
+  <span class="mod-ruling mod-ruling-{% if mod.is_recommended %}recommended{% else %}{{ mod.ruling }}{% endif %}">{% if mod.is_recommended %}Recommended{% else %}{{ mod.get_ruling_display }}{% endif %}</span>
 </article>

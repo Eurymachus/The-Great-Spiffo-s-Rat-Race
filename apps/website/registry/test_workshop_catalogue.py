@@ -93,7 +93,8 @@ class WorkshopCatalogueTests(TestCase):
         description = "[h1]Features[/h1][h2]Options[/h2] &lt;b&gt;Details&lt;/b&gt;\nMod ID: Example"
         self.assertEqual(plain_workshop_description(description), "Features Options Details")
         self.mod.steam_description = description
-        self.mod.save(update_fields=["steam_description"])
+        self.mod.mod_id = "Example"
+        self.mod.save(update_fields=["steam_description", "mod_id"])
         response = self.client.get(reverse("registry:mods"))
         self.assertContains(response, "Features Options Details")
         self.assertNotContains(response, "[h1]")
@@ -119,18 +120,30 @@ class WorkshopCatalogueTests(TestCase):
         self.assertCountEqual(rows.values_list("mod_id", "ruling"), [("One", "allowed"), ("Two", "pending"), ("Three", "pending")])
 
     def test_group_same_rulings_and_keep_history_from_authorizing_a_variant(self):
-        self.mod.declared_mod_ids = ["One", "Two", "Three", "Four"]
+        self.mod.declared_mod_ids = ["One", "Two", "Three", "Four", "NeverSubmitted"]
         self.mod.save(update_fields=["declared_mod_ids"])
-        for mod_id, ruling in (("One", "allowed"), ("Two", "allowed"), ("Three", "disallowed")):
+        for mod_id, ruling in (("One", "allowed"), ("Two", "allowed"), ("Three", "disallowed"), ("Four", "pending")):
             WorkshopMod.objects.create(workshop_id=self.mod.workshop_id, mod_id=mod_id, title=self.mod.title, ruling=ruling)
         url = reverse("registry:mods")
         page = self.client.get(url, {"view": "list", "q": "Steam mod"})
-        for text in ("One · Two", "Three", "Four", "Needs review"):
+        for text in ("One · Two", "Three"):
             self.assertContains(page, text)
-        self.assertContains(page, ">Steam mod</a>", count=3)
+        for text in ("Four", "NeverSubmitted", "Needs review"):
+            self.assertNotContains(page, text)
+        self.assertContains(page, ">Steam mod</a>", count=2)
         page = self.client.get(url, {"ruling": "allowed", "q": "Steam mod"})
         self.assertContains(page, "One · Two")
         self.assertNotContains(page, ">Three<")
+
+    def test_all_pending_item_does_not_supply_a_public_category_or_featured_row(self):
+        self.mod.steam_categories = ["PrivateCandidateTag"]
+        self.mod.is_recommended = True
+        self.mod.save(update_fields=["steam_categories", "is_recommended"])
+        WorkshopMod.objects.create(workshop_id=self.mod.workshop_id, mod_id="PendingSibling", title=self.mod.title, ruling="pending")
+        for view in ("cards", "list"):
+            page = self.client.get(reverse("registry:mods"), {"view": view})
+            for value in (">Steam mod</a>", "PendingSibling", "PrivateCandidateTag", "Needs review"):
+                self.assertNotContains(page, value)
 
     def test_run_review_checks_exact_pairs_and_current_rulings(self):
         required = {"workshopId": "3554864233", "modId": "TGSRR"}
