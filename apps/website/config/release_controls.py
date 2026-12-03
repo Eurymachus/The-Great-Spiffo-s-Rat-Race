@@ -20,7 +20,7 @@ MESSAGES = {
     "registration": "New account registration is currently closed. Existing accounts can still sign in.",
     "workshop_submissions": "New Workshop mod requests are currently closed. Published rulings remain available.",
     "rules": "Rules and Exploits are currently unavailable.",
-    "rr1_submissions": "Rat Race 1.0 claims and updates are currently closed. Existing results remain available.",
+    "rr1_submissions": "Rat Race 1.0 rankings, claims and updates are currently closed.",
     "rr2": "Rat Race 2.0 is in development and is not open yet.",
 }
 RR2_MODELS = frozenset({
@@ -102,8 +102,16 @@ def model_available(label, user=None):
 
 
 def route_control(match, method="GET"):
-    if match.view_name == "registry:page" and match.kwargs.get("page_path", "").strip("/") == "rules":
-        return "rules"
+    if match.view_name == "registry:page":
+        page_path = match.kwargs.get("page_path", "").strip("/")
+        if page_path == "rules":
+            return "rules"
+        if page_path in {"legacyleaderboard", "legacyhalloffame"}:
+            return "rr1_submissions"
+    if match.view_name == "registry:legacy_page" and match.kwargs.get("slug") in {
+        "legacy-leaderboard", "legacy-hall-of-fame"
+    }:
+        return "rr1_submissions"
     if match.view_name == "registry:mods" and method not in {"GET", "HEAD", "OPTIONS"}:
         return "workshop_submissions"
     if match.namespace == "admin":

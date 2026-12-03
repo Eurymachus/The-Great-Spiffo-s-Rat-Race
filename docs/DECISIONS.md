@@ -1,5 +1,13 @@
 # Decisions
 
+## 2026-12-03 - Gate RR1 rankings with claims and updates
+
+Rat Race 1.0 Leaderboard and Hall of Fame visibility follows the existing
+RR1 claims and updates switch, including its Admin preview flag. When
+closed, the rankings are hidden in navigation and direct access is
+blocked. The rankings remain published in the editor. This supersedes
+the earlier decision to show them independently of RR1 intake.
+
 ## 2026-12-03 - IP eligibility for release previews
 
 Release-control superusers can enable IP preview for exact public IPv4 and

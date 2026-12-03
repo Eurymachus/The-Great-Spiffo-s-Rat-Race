@@ -44,7 +44,9 @@ class FirstReleaseInstallationTests(TestCase):
                     self.assertEqual(self.client.get(path).status_code, 404)
                     self.assertNotContains(homepage, f'href="{path}"')
                 self.assertEqual(self.client.get("/exploits/").status_code, 403)
-                self.assertEqual(self.client.get("/legacyleaderboard/").status_code, 200)
+                for path in ("/legacyleaderboard/", "/legacyhalloffame/"):
+                    self.assertEqual(self.client.get(path).status_code, 403)
+                    self.assertNotContains(homepage, f'href="{path}"')
                 self.assertContains(self.client.get("/mods/"), "which is in development")
                 administrator = Participant.objects.create_superuser(email="editor@example.test", nickname="Editor", password="test-only")
                 self.client.force_login(administrator)

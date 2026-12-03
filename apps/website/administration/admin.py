@@ -127,6 +127,9 @@ class ReleaseConfigurationAdmin(admin.ModelAdmin):
 
     def render_change_form(self, request, context, *args, **kwargs):
         form = context["adminform"].form
+        form.fields["rr1_submissions"].help_text = (
+            "Show the Rat Race 1.0 Leaderboard and Hall of Fame and allow claims and updates."
+        )
         form.fields["ip_preview_addresses"].widget.attrs.update(
             rows=3, cols=44, **{"aria-describedby": "release-ip-preview-help"}
         )
