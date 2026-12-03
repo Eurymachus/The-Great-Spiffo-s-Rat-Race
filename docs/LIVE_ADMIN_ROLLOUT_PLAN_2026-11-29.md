@@ -1,5 +1,16 @@
 # Admin-first live preflight and rollout plan
 
+## Staging Mods outer panel, 3 December 2026
+
+Staging `da7cd1f` uses the dashboard's bordered outer panel and 16 px
+body inset. Header padding and actions remain in place. More Info stays
+with eligibility guidance. Chrome compared both staged views to the
+dashboard at 2300, 390 and 320 px, including dropdown and popover fit.
+All 31 tests passed. Checkpoint `backup-20261203T105008Z-26f29f7c`
+verified. Only scoped staging processes were stopped after a cooperative
+timeout. No migrations applied. Gates and previews were preserved, and
+live stayed healthy on `14442b3`.
+
 ## Staging immediate Mods filters, 3 December 2026
 
 Staging `8000105` applies ruling, category and Clear categories changes
