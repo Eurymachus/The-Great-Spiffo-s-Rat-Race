@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## RR1 rankings follow release control on live (3 December 2026)
+
+The owner verified both RR1 pages with Admin preview off and on in
+staging. Live now runs the same build, `715d2fd`. RR1 claims and updates
+and public registration are closed. RR1 Admin preview is off on live.
+Both ranking pages returned the RR1 closed message even through
+approved-IP Construction preview. Outside preview, the two rankings and
+signup still returned construction 503. Existing release settings and
+staging were preserved.
+
+The code-only release needed no migrations. Branded maintenance lasted
+about 57 seconds, with zero 502s or other unexpected results in 604
+public probes. One live web and worker are ready. Rollback checkpoint
+`backup-20261203T222101Z-5a3eacbd` verified 5,160 entries and passed the
+post-deployment scheduled integrity check.
+
 ## RR1 rankings follow release control on staging (3 December 2026)
 
 Staging `715d2fd` gates the Rat Race 1.0 Leaderboard and Hall of Fame,
