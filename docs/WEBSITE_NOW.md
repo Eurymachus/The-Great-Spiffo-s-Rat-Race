@@ -1,5 +1,23 @@
 # Website: Current Focus
 
+## Primary streaming channel live (4 December 2026)
+
+Live and staging now run `8271ae5`. The production cutover preserved
+the owner's current release controls. Public signup returned HTTP 200
+after maintenance. Workshop submissions, RR1 claims and updates, and
+RR2 stayed closed. The release-control fingerprint matched before and
+after deployment.
+
+The coordinated rollback checkpoint passed verification. The data-only
+migration applied successfully and found no production rows needing
+adjustment. Branded maintenance lasted about 49 seconds. Across 750
+public probes there were no 502s or unexpected responses. One web and
+one worker were ready, and staging remained healthy.
+
+The live account page rendered Primary as a non-interactive status.
+A rolled-back fixture verified idempotent selection and fallback
+without provider requests. The revised stylesheet returned HTTP 200.
+
 ## Primary streaming channel on staging (4 December 2026)
 
 Staging runs `8271ae5`. Primary is a status indicator. Setting the
