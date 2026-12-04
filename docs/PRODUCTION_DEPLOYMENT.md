@@ -253,6 +253,14 @@ enabled, any rollback must keep revision-aware verification. The
 pre-expansion release can resume before activation while revisions
 are still empty.
 
+Open notification streams can keep a superseded web process alive after
+its listener closes. If the handoff reports that the old slot did not
+seal, keep correction disabled. Check the selected candidate and its
+public signup response. After the request drain window, verify the old
+task and its remaining connections, then stop only that out-of-rotation
+process tree. Confirm the old task, listener and connections are gone
+before opening the gate. Keep the serving web process and worker running.
+
 ### Planned maintenance and recovery
 
 Select maintenance before stopping the only usable origin, quiescing

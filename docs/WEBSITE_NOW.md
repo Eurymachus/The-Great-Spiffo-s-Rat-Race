@@ -1,5 +1,31 @@
 # Website: Current Focus
 
+## Signup email correction live (4 December 2026)
+
+Staging and live serve `1c89177`. Pending signup confirmation shows
+the submitted address and lets the original browser correct it.
+Changing an address rotates its verification revision and invalidates
+obsolete links. Delivery failure preserves the correction and offers
+resend.
+
+The bounded nullable-column migration applied while the old live web
+served requests. The new web accepted signup before correction
+was enabled. The old live task did not produce its normal drain
+receipt and had remaining proxy connections after it stopped
+listening. We kept correction disabled, waited out the request drain
+window, and stopped only the out-of-rotation old process tree.
+Correction opened after the old web and its connections were gone.
+The existing worker stayed running. The verified checkpoint was
+reused, with no capture or maintenance during the live handoff.
+
+The staged failure and reversal rehearsal and final handoff recorded
+680 expected public responses. The live handoff and gate activation
+recorded 724 expected public responses, including 181 HTTP 200 signup
+responses. There were no 502s or maintenance responses. Registration
+and YouTube connect stayed open. Submission gates stayed closed.
+Rolled-back staging and live fixtures verified address display,
+correction and link invalidation with in-memory mail.
+
 ## Signup correction staging retry and lock rehearsal (4 December 2026)
 
 Staging preflight still stopped before changing anything. The command
