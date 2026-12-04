@@ -1,5 +1,19 @@
 # Decisions
 
+## 2026-12-04 - Throttle participant and admin password sign-in
+
+Password sign-in shares durable, atomic rate buckets across public,
+compact and admin forms. In a fixed 15-minute window, allow 30 attempts
+per network and eight per submitted account on that network. Use exact
+trusted IPv4 or an IPv6 /64. Give unverified proxy traffic a separate
+shared bucket. Hosted client identity requires the authenticated ingress
+proof. Return a generic 429 with Retry-After for both known and unknown
+accounts. Attempts do not extend the window. Password recovery uses its
+own limits. The account-and-network scope avoids cross-network account
+lockout and leaves distributed credential attacks a separate concern.
+The middleware change falls outside the current web-only deployment
+allowlist.
+
 ## 2026-12-03 - Gate RR1 rankings with claims and updates
 
 Rat Race 1.0 Leaderboard and Hall of Fame visibility follows the existing

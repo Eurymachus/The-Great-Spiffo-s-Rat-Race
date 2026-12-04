@@ -1,0 +1,10 @@
+{% extends "registry/base.html" %}
+{% block title_suffix %} | Sign In{% endblock %}
+{% block content %}
+<section class="card sign-in-page-card">
+  <h1>Try signing in again later</h1>
+  <p>{{ sign_in_message }}</p>
+  <p><a href="{% url sign_in_view %}">Return to sign in</a></p>
+  <p><a href="{% url 'registry:password_reset' %}">Reset your password</a></p>
+</section>
+{% endblock %}

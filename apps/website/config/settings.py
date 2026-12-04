@@ -168,6 +168,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'config.middleware.MaintenanceModeMiddleware',
     'config.middleware.ReleaseControlMiddleware',
+    'config.sign_in_throttle.SignInThrottleMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]

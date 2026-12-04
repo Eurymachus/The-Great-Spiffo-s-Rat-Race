@@ -1,5 +1,17 @@
 # Website: Current Focus
 
+## Sign-in throttling candidate (4 December 2026)
+
+The staging candidate adds shared fixed-window limits to public,
+compact and admin sign-in. A network gets 30 attempts in 15 minutes
+and a submitted account gets eight attempts on that network. Hosted
+client addresses require the authenticated ingress proof. The limits
+return generic errors, leave password recovery available and do not
+lock an account across networks. Isolated PostgreSQL tests verified
+that concurrent requests cannot exceed the attempt budget.
+Live has not received this change. Keep public registration and
+submission gates closed while staging verifies the candidate.
+
 ## Registration-only launch readiness (4 December 2026)
 
 The owner previously completed live signup, received the verification
