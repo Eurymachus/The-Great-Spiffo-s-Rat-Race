@@ -9,10 +9,12 @@ from urllib.request import Request, urlopen
 from cryptography.fernet import Fernet, InvalidToken
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from .models import StreamingMedia
+from .models import Participant, StreamingMedia
+from .primary_streaming import reconcile_primary_channel
 
 
 TWITCH_AUTHORIZE_URL = "https://id.twitch.tv/oauth2/authorize"
@@ -270,7 +272,9 @@ def refresh_twitch_media(account):
     return len(videos), len(clips)
 
 
+@transaction.atomic
 def apply_twitch_credentials(account, token_data, identity):
+    participant = Participant.objects.select_for_update().get(pk=account.participant_id)
     account.provider_identity = identity["user_id"]
     account.channel_identity = identity["user_id"]
     account.display_name = identity["login"]
@@ -287,6 +291,7 @@ def apply_twitch_credentials(account, token_data, identity):
     account.refreshed_at = timezone.now()
     account.status = account.Status.CONNECTED
     account.save()
+    reconcile_primary_channel(participant)
 
 
 def revoke_twitch_account(account):

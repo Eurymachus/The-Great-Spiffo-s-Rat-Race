@@ -86,6 +86,9 @@ from .steam_workshop import (
 from .challenge_modes import resolve_challenge_mode
 from .workshop_catalogue import public_workshop_entries
 from .notifications import notify
+from .primary_streaming import (
+    STREAMING_PROVIDERS, eligible_channels, mark_twitch_reconnect_required, reconcile_primary_channel,
+)
 from .legacy_submissions import calculate_legacy_progress
 from .rate_limit import exceeded, request_ip
 from .tokens import create_verification_token, read_verification_token
@@ -1700,10 +1703,7 @@ def account_settings(request):
                 if provider == StreamingAccount.Provider.TWITCH
                 else "registry:disconnect_youtube"
             ),
-            "can_be_primary": provider in (
-                StreamingAccount.Provider.TWITCH,
-                StreamingAccount.Provider.YOUTUBE,
-            ),
+            "can_be_primary": provider in STREAMING_PROVIDERS,
             "is_primary": bool(
                 accounts.get(provider)
                 and request.user.primary_streaming_account_id
@@ -1965,17 +1965,16 @@ def disconnect_discord(request):
 @login_required
 @require_http_methods(["POST"])
 def disconnect_twitch(request):
-    account = get_object_or_404(
-        StreamingAccount,
-        participant=request.user,
-        provider=StreamingAccount.Provider.TWITCH,
-    )
-    try:
-        revoke_twitch_account(account)
-    except TwitchIntegrationError:
-        return _connection_error(request, "Twitch was not disconnected",
-                                 "Twitch connection configuration is unavailable. Please try again later.")
-    account.delete()
+    with transaction.atomic():
+        participant = Participant.objects.select_for_update().get(pk=request.user.pk)
+        account = get_object_or_404(participant.streaming_accounts, provider=StreamingAccount.Provider.TWITCH)
+        try:
+            revoke_twitch_account(account)
+        except TwitchIntegrationError:
+            return _connection_error(request, "Twitch was not disconnected",
+                                     "Twitch connection configuration is unavailable. Please try again later.")
+        account.delete()
+        reconcile_primary_channel(participant)
     notify(
         request.user,
         title="Twitch disconnected",
@@ -1989,7 +1988,7 @@ def disconnect_twitch(request):
 @require_http_methods(["POST"])
 def disconnect_youtube(request):
     with transaction.atomic():
-        Participant.objects.select_for_update().get(pk=request.user.pk)
+        participant = Participant.objects.select_for_update().get(pk=request.user.pk)
         account = get_object_or_404(
             StreamingAccount.objects.select_for_update(),
             participant=request.user,
@@ -1997,6 +1996,7 @@ def disconnect_youtube(request):
         )
         revoke_youtube_account(account)
         account.delete()
+        reconcile_primary_channel(participant)
     notify(
         request.user,
         title="YouTube disconnected",
@@ -2010,28 +2010,20 @@ def disconnect_youtube(request):
 @require_http_methods(["POST"])
 def set_primary_streaming_channel(request):
     account_id = request.POST.get("account_id", "").strip()
-    if not account_id:
-        request.user.primary_streaming_account = None
-        request.user.save(update_fields=("primary_streaming_account",))
-        notify(
-            request.user,
-            title="Primary channel cleared",
-            message="No streaming channel will be shown on public rankings.",
-            destination=reverse("registry:account_settings"),
-        )
-        return redirect("registry:account_settings")
-    account = get_object_or_404(
-        StreamingAccount,
-        id=account_id,
-        participant=request.user,
-        provider__in=(
-            StreamingAccount.Provider.TWITCH,
-            StreamingAccount.Provider.YOUTUBE,
-        ),
-        status=StreamingAccount.Status.CONNECTED,
-    )
-    request.user.primary_streaming_account = account
-    request.user.save(update_fields=("primary_streaming_account",))
+    with transaction.atomic():
+        participant = Participant.objects.select_for_update().get(pk=request.user.pk)
+        if not account_id:
+            reconcile_primary_channel(participant)
+            return redirect("registry:account_settings")
+        try:
+            account_id = uuid.UUID(account_id)
+        except ValueError as exc:
+            raise Http404 from exc
+        account = get_object_or_404(eligible_channels(participant), pk=account_id)
+        if participant.primary_streaming_account_id == account.pk:
+            return redirect("registry:account_settings")
+        participant.primary_streaming_account = account
+        participant.save(update_fields=("primary_streaming_account",))
     notify(
         request.user,
         title="Primary channel updated",
@@ -2065,12 +2057,7 @@ def refresh_twitch_media_view(request):
         )
     except TwitchIntegrationError as exc:
         if exc.status == 401:
-            account.status = StreamingAccount.Status.RECONNECT_REQUIRED
-            account.save(update_fields=("status",))
-            Participant.objects.filter(
-                pk=request.user.pk,
-                primary_streaming_account=account,
-            ).update(primary_streaming_account=None)
+            mark_twitch_reconnect_required(account)
         if asynchronous:
             return JsonResponse({"ok": False, "message": str(exc)}, status=502)
         notify(
@@ -2130,12 +2117,7 @@ def refresh_streaming_media_view(request):
             label = "YouTube"
     except (ImproperlyConfigured, TwitchIntegrationError, YouTubeIntegrationError) as exc:
         if provider == StreamingAccount.Provider.TWITCH and getattr(exc, "status", None) == 401:
-            account.status = StreamingAccount.Status.RECONNECT_REQUIRED
-            account.save(update_fields=("status",))
-            Participant.objects.filter(
-                pk=request.user.pk,
-                primary_streaming_account=account,
-            ).update(primary_streaming_account=None)
+            mark_twitch_reconnect_required(account)
         message = str(exc) if not isinstance(exc, ImproperlyConfigured) else f"{account.get_provider_display()} is temporarily unavailable."
         return JsonResponse({"ok": False, "message": message}, status=502)
 

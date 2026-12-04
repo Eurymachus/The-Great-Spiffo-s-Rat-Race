@@ -13,6 +13,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from .streaming import decrypt_token, encrypt_token, TwitchIntegrationError
+from .primary_streaming import reconcile_primary_channel
 
 
 logger = logging.getLogger(__name__)
@@ -366,6 +367,7 @@ def apply_youtube_credentials(account, token_data, identity, channel):
     account.refreshed_at = timezone.now()
     account.status = account.Status.CONNECTED
     account.save()
+    reconcile_primary_channel(owner)
 
 
 def queue_youtube_revocation(account, *, retain_participant=True):
@@ -388,11 +390,12 @@ def revoke_youtube_account(account):
 @transaction.atomic
 def disconnect_youtube_for_closure(participant):
     from .models import Participant, StreamingAccount
-    Participant.objects.select_for_update().get(pk=participant.pk)
+    participant = Participant.objects.select_for_update().get(pk=participant.pk)
     for account in StreamingAccount.objects.select_for_update().filter(participant=participant, provider="youtube"):
         # The hourly worker sends this only after the closure request commits.
         queue_youtube_revocation(account)
         account.delete()
+    reconcile_primary_channel(participant)
 
 
 def attempt_revocation(job):
@@ -420,8 +423,10 @@ def clear_channel_metadata(account):
     account.media.all().delete()
 
 
+@transaction.atomic
 def invalidate_youtube_consent(account):
     from .models import Participant
+    participant = Participant.objects.select_for_update().get(pk=account.participant_id)
     clear_channel_metadata(account)
     account.status = account.Status.RECONNECT_REQUIRED
     account.encrypted_access_token = ""
@@ -431,7 +436,7 @@ def invalidate_youtube_consent(account):
     account.granted_scopes = []
     account.save(update_fields=("status", "encrypted_access_token", "encrypted_refresh_token",
                                 "token_expires_at", "token_validated_at", "granted_scopes"))
-    Participant.objects.filter(primary_streaming_account=account).update(primary_streaming_account=None)
+    reconcile_primary_channel(participant)
 
 
 def save_channel_metadata(account, channel):

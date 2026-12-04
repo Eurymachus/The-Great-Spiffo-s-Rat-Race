@@ -2707,11 +2707,12 @@ button:hover { background: var(--theme-accent-hover); }
     color: var(--theme-accent-text);
 }
 .streaming-primary {
+    display: inline-grid;
+    place-items: center;
+    box-sizing: border-box;
     border-color: var(--theme-success, #7fb34d);
     color: var(--theme-success, #9bd765);
-    cursor: pointer;
 }
-.streaming-primary:hover { background: rgba(127, 179, 77, .16); }
 .streaming-connect-placeholder:disabled { border-color: var(--theme-border); color: var(--theme-muted); cursor: not-allowed; opacity: .72; }
 .settings-row > span.streaming-account-actions:last-child {
     display: flex;

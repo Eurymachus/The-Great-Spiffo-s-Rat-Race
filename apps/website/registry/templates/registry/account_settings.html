@@ -47,11 +47,7 @@
               {% endif %}
               {% if provider.can_be_primary and provider.account.status == "connected" %}
                 {% if provider.is_primary %}
-                  <form method="post" action="{% url 'registry:set_primary_streaming_channel' %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="account_id" value="">
-                    <button type="submit" class="streaming-primary streaming-provider-action" title="Remove this channel from public rankings">Primary</button>
-                  </form>
+                  <span class="streaming-primary streaming-provider-action">Primary</span>
                 {% else %}
                   <form method="post" action="{% url 'registry:set_primary_streaming_channel' %}">
                     {% csrf_token %}
