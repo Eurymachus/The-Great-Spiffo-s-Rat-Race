@@ -7,7 +7,7 @@ from urllib.request import Request, urlopen
 from django.conf import settings
 
 
-def validate_turnstile(token, remote_ip):
+def validate_turnstile(token, remote_ip, *, action=None, hostname=None):
     if not token or len(token) > 2048:
         return False
 
@@ -17,20 +17,22 @@ def validate_turnstile(token, remote_ip):
         return False
     if not credentials.client_secret:
         return False
-    payload = urlencode(
-        {
-            "secret": credentials.client_secret,
-            "response": token,
-            "remoteip": remote_ip,
-        }
-    ).encode("utf-8")
+    fields = {"secret": credentials.client_secret, "response": token}
+    if remote_ip:
+        fields["remoteip"] = remote_ip
+    payload = urlencode(fields).encode("utf-8")
     request = Request(settings.TURNSTILE_VERIFY_URL, data=payload, method="POST")
     try:
         with urlopen(request, timeout=settings.TURNSTILE_TIMEOUT_SECONDS) as response:
             result = json.load(response)
     except (HTTPError, URLError, TimeoutError, ValueError, json.JSONDecodeError):
         return False
-    return result.get("success") is True
+    return (
+        isinstance(result, dict)
+        and result.get("success") is True
+        and (action is None or result.get("action") == action)
+        and (hostname is None or result.get("hostname") == hostname)
+    )
 
 
 def turnstile_site_key():

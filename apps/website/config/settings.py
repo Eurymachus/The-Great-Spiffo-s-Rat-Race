@@ -155,6 +155,10 @@ INSTALLED_APPS = [
 ]
 
 AUTH_USER_MODEL = 'registry.Participant'
+AUTHENTICATION_BACKENDS = [
+    'config.sign_in_challenge.SignInChallengeBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
 LOGIN_URL = 'registry:login'
 LOGIN_REDIRECT_URL = 'registry:account'
 LOGOUT_REDIRECT_URL = 'registry:home'

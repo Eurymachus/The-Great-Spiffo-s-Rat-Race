@@ -1,0 +1,24 @@
+{% extends "registry/base.html" %}
+{% block title_suffix %} | Sign In{% endblock %}
+{% block extra_head %}{% if site_key %}<script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>{% endif %}{% endblock %}
+{% block content %}
+<section class="card sign-in-page-card">
+  <h1>{% if sign_in_view == "admin:login" %}Admin sign in{% else %}Sign In{% endif %}</h1>
+  {% if site_key %}
+    <p role="status">{{ challenge_message }}</p>
+    <form method="post" action="{% url sign_in_view %}">
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next_url }}">
+      <div class="field"><label for="challenge-email">Email address</label>
+        <input id="challenge-email" name="username" type="email" autocomplete="username" required></div>
+      <div class="field"><label for="challenge-password">Password</label>
+        <input id="challenge-password" name="password" type="password" autocomplete="current-password" required></div>
+      <div class="human-check"><div class="cf-turnstile" data-sitekey="{{ site_key }}" data-action="{{ action }}" data-theme="dark" data-size="flexible"></div></div>
+      <button type="submit">Sign In</button>
+    </form>
+  {% else %}
+    <p>The security check is temporarily unavailable. Please try again later.</p>
+  {% endif %}
+  <p><a href="{% url 'registry:password_reset' %}">Reset your password</a></p>
+</section>
+{% endblock %}

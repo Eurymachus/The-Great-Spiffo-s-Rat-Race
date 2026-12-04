@@ -18,6 +18,10 @@
                 credentials: "same-origin",
             });
             const result = await response.json();
+            if (result.challenge_url) {
+                window.location.assign(result.challenge_url);
+                return;
+            }
             if (!response.ok || !result.signed_in) throw new Error(result.error || "Sign In was unsuccessful.");
             window.location.assign(result.redirect || window.location.href);
         } catch (failure) {

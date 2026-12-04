@@ -1,5 +1,28 @@
 # Website: Current Focus
 
+## Password sign-in Turnstile (4 December 2026)
+
+A shared account counter requires Cloudflare Turnstile after three
+wrong-password failures within 15 minutes of the first failure.
+Email case and Unicode compatibility forms share the same counter.
+Participant and admin sign-in share the counter across networks and
+web slots. Password checks for one account are serialized on PostgreSQL.
+A successful eligible sign-in clears the account counter. Challenge
+failure and retries do not extend the window. Network attempt limits
+remain in effect, and password recovery uses its existing controls.
+
+Sign-in uses the configured Turnstile credentials and requires Siteverify
+to return the request hostname and the password_sign_in action. A valid
+token is consumed only once by sign-in in the shared database. Missing
+credentials, invalid tokens and provider failures stop challenged
+password checks until a valid challenge is completed or the window ends.
+The widget must be configured for the deployed hostname. Existing Django
+sessions remain supported through the legacy authentication backend.
+
+This change is scoped to staging. Since it changes authentication
+behaviour, stage both web and worker with a verified checkpoint and
+branded maintenance rather than mixing old and new password routes.
+
 ## Sign-in throttling on staging (4 December 2026)
 
 The staging candidate adds shared fixed-window limits to public,

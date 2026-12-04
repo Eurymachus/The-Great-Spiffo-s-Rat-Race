@@ -2,22 +2,28 @@
 
 import math
 from ipaddress import ip_address, ip_network
+from urllib.parse import urlencode
 
 from django.conf import settings
 from django.http import JsonResponse
+from django.shortcuts import render
 from django.template.response import TemplateResponse
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from operations.runtime_state import rate_limit_exceeded, rate_limit_retry_at
+from registry.turnstile import turnstile_site_key
 
 from .ip_preview import trusted_preview_address
+from .sign_in_challenge import SIGN_IN_VIEWS, TURNSTILE_ACTION
 
 
 WINDOW_SECONDS = 15 * 60
 NETWORK_LIMIT = 30
 NETWORK_ACCOUNT_LIMIT = 8
 MESSAGE = "Too many sign-in attempts. Please wait and try again."
-SIGN_IN_VIEWS = {"registry:login", "admin:login"}
+CHALLENGE_MESSAGE = "Complete the security check to continue signing in."
 
 
 def client_network(request):
@@ -42,10 +48,37 @@ class SignInThrottleMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        return self.get_response(request)
+        response = self.get_response(request)
+        if getattr(request, "sign_in_challenge_required", False):
+            return self.challenge_response(request)
+        return response
+
+    def challenge_response(self, request):
+        view = request.resolver_match.view_name
+        next_url = request.POST.get("next") or request.GET.get("next", "")
+        if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+            next_url = ""
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            query = urlencode({"human_check": "1", "next": next_url})
+            response = JsonResponse({
+                "signed_in": False, "error": CHALLENGE_MESSAGE,
+                "challenge_url": f"{reverse(view)}?{query}",
+            }, status=403)
+        else:
+            response = render(request, "sign_in_challenge.html", {
+                "challenge_message": CHALLENGE_MESSAGE,
+                "sign_in_view": view,
+                "next_url": next_url,
+                "site_key": turnstile_site_key(),
+                "action": TURNSTILE_ACTION,
+            }, status=403 if request.method == "POST" else 200)
+        response["Cache-Control"] = "private, no-store"
+        return response
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         view = request.resolver_match.view_name
+        if request.method == "GET" and view in SIGN_IN_VIEWS and request.GET.get("human_check") == "1":
+            return self.challenge_response(request)
         if request.method != "POST" or view not in SIGN_IN_VIEWS:
             return None
         if view == "registry:login" and request.user.is_authenticated:
