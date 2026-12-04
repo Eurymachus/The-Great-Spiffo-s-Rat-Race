@@ -1,6 +1,6 @@
 # Website: Current Focus
 
-## Sign-in throttling candidate (4 December 2026)
+## Sign-in throttling on staging (4 December 2026)
 
 The staging candidate adds shared fixed-window limits to public,
 compact and admin sign-in. A network gets 30 attempts in 15 minutes
@@ -9,8 +9,19 @@ client addresses require the authenticated ingress proof. The limits
 return generic errors, leave password recovery available and do not
 lock an account across networks. Isolated PostgreSQL tests verified
 that concurrent requests cannot exceed the attempt budget.
-Live has not received this change. Keep public registration and
-submission gates closed while staging verifies the candidate.
+Staging runs application `6850e5d` with one ready web and worker.
+A coordinated checkpoint passed integrity verification before the
+branded maintenance cutover. No migration was applied. The deployed
+Django stack returned HTTP 429 on the ninth invalid admin sign-in
+attempt for a disposable identifier, with Retry-After and no-store.
+The probe transaction was rolled back. Seven focused PostgreSQL
+tests passed, including concurrent requests. The SQLite regression
+run passed 25 checks with one PostgreSQL-only skip.
+
+Post-cutover origin checks confirmed public sign-in and signup
+remained behind construction, and the release settings fingerprint
+matched the preflight value. Live stayed on web build `543a572`.
+Public edge verification was unavailable from the shell.
 
 ## Registration-only launch readiness (4 December 2026)
 
