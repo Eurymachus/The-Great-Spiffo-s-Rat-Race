@@ -1,5 +1,27 @@
 # Website: Current Focus
 
+## Sign-in protection live (4 December 2026)
+
+Live now serves `7047ccd` with one ready web and worker. Staging
+confirmed a real browser Turnstile submission server-side: the
+disposable identifier advanced from three to four password failures
+and a single-use acceptance was recorded. The release included the
+shared network limits, the account-wide Turnstile threshold, and
+email retention through the challenge.
+
+Authentication settings and middleware required the planned cutover.
+A fresh coordinated rollback checkpoint passed verification, and no
+migration was applied. Branded maintenance lasted about 50 seconds.
+The public cutover sample covered 356 requests with no 502s or
+unexpected responses. Registration and submissions stayed closed,
+the release-control fingerprint matched, and staging stayed healthy.
+
+Live served the widget and revised form. A rolled-back probe verified
+threshold and single-use enforcement with simulated verification.
+Real provider acceptance was exercised on staging. Existing sessions
+retain their original backend, covered by the isolated regression test.
+No account was created and no email was sent.
+
 ## Sign-in challenge email retention on staging (4 December 2026)
 
 Staging build `7047ccd` keeps the submitted email through the
