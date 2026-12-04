@@ -1,5 +1,27 @@
 # Website: Current Focus
 
+## Primary streaming channel on staging (4 December 2026)
+
+Staging runs `8271ae5`. Primary is a status indicator. Setting the
+same channel again leaves the selection in place. A data-only repair
+selects the earliest connected Twitch or YouTube channel for existing
+accounts missing a valid primary. Valid choices are preserved. A
+disconnect or consent loss falls back to an eligible remaining channel.
+
+SQLite passed 32 focused checks and PostgreSQL passed 27. The staging
+checkpoint verified. The data repair applied on the first attempt.
+A verification path error returned staging to the prior app; a retry
+activated the new app with the repair already applied. A rolled-back
+fixture verified the rendered indicator, repeated selection and
+fallback. No real provider connection was changed. Staging registration
+and submissions remained closed.
+
+Production deployment paused before cutover. Live was already serving
+public signup with HTTP 200, in conflict with the instruction to leave
+current release controls unchanged and keep public registration closed.
+Workshop, RR1 claims and updates, and RR2 remained closed. The primary
+channel migration was not applied to live.
+
 ## Sign-in protection live (4 December 2026)
 
 Live now serves `7047ccd` with one ready web and worker. Staging
