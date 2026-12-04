@@ -7,10 +7,18 @@ available while writers were paused and that normal service resumed
 after the web and its worker were healthy. Continuous checks found
 no unexpected responses. Public release controls were preserved.
 
-The backup archive was not completed because a required permissions
+The initial archive attempt stopped because a required permissions
 helper was missing from the bundle. The helper was installed and
-verified on a disposable folder. A read-only archive diagnostic also
-passed. A complete retry and isolated restore remain pending approval.
+verified on a disposable folder. The approved retry completed, and a
+separate integrity check verified the new backup after service recovered.
+
+The new package restored into a separate disposable database. The
+rehearsal verified the archive, media and protected configuration,
+including offline decryption of stored credentials. Application and
+worker-heartbeat readiness checks passed with external network access,
+job execution and email disabled. The isolated database was stopped
+and its disposable copies removed after recording the verification.
+Public release controls were preserved throughout.
 
 ## Recurring live package restored in isolation, 2 December 2026
 
