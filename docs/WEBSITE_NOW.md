@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Sign-in challenge email retention on staging (4 December 2026)
+
+Staging build `7047ccd` keeps the submitted email through the
+participant, compact and admin challenge forms. The password field is
+empty on the initial challenge and on retries. The compact handoff
+posts the email with CSRF and clears its password before navigation.
+
+The coordinated rollback checkpoint passed verification. No migration
+was applied. The staging origin served the updated handoff and static
+script, with no-store and an empty password field. Focused tests passed
+23 checks with two PostgreSQL-only skips. Live stayed on `543a572`
+and registration and submission gates remained closed. A real browser
+submission still needs server-side Turnstile confirmation before promotion.
+
 ## Password sign-in Turnstile (4 December 2026)
 
 A shared account counter requires Cloudflare Turnstile after three
