@@ -1,5 +1,26 @@
 # Website: Current Focus
 
+## Signup correction staging retry and lock rehearsal (4 December 2026)
+
+Staging preflight still stopped before changing anything. The command
+runner had a medium-integrity Windows token with Administrators
+marked deny-only, even after the desktop app was relaunched. It could
+not read protected staging proxy state. Staging and live remained
+ready on the previous release, with live signup and YouTube open.
+
+On isolated PostgreSQL, the new column returned SQLSTATE 55P03
+when an old writer held a conflicting lock and the DDL waited no more
+than its 250 ms lock budget. Old reads still worked. After the writer
+released its lock, the Django migration applied with a 500 ms lock
+timeout and an old-column query still worked.
+
+The proxy regression confirmed that in-flight requests stay on the old
+slot after switching. The current tooling has no supported barrier
+that keeps corrections off until old verification handlers drain.
+An uninterrupted live rollout needs that barrier and a rehearsed
+expand with a short production lock budget. No production migration
+or route switch was attempted.
+
 ## Pending signup email correction candidate (4 December 2026)
 
 Candidate `875fe76` allows the original signup browser to see and
