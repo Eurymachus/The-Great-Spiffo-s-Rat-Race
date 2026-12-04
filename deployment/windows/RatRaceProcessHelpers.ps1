@@ -23,6 +23,49 @@ function Get-RatRaceWebTaskPort {
     [int]$ports[0].Groups[1].Value
 }
 
+function Resolve-RatRaceLiveProxyPort {
+    param([object[]]$Ingress)
+    $ports = @(foreach ($hostname in 'tgsrr.com','www.tgsrr.com') {
+        $routes = @($Ingress | Where-Object hostname -eq $hostname)
+        if ($routes.Count -ne 1 -or $routes[0].service -notmatch '^http://127\.0\.0\.1:(8010|8012)$') {
+            throw "Unverified live origin for $hostname."
+        }
+        [int]$Matches[1]
+    })
+    if ($ports[0] -ne $ports[1]) { throw 'Live routes point to different proxies. Finish or revert the ingress switch first.' }
+    $ports[0]
+}
+
+function Get-RatRaceLiveIngressProxy {
+    param([string]$InstallationRoot)
+    $receipt = @(& curl.exe --noproxy '*' --fail --silent --max-time 5 'http://127.0.0.1:20241/config')
+    if ($LASTEXITCODE -or !$receipt) { throw 'Could not read the live connector routes.' }
+    $tunnel = ($receipt -join "`n") | ConvertFrom-Json
+    $config = if ($tunnel.config -is [string]) { $tunnel.config | ConvertFrom-Json } else { $tunnel.config }
+    $port = Resolve-RatRaceLiveProxyPort $config.ingress
+    $taskName = if ($port -eq 8012) { 'RatRaceOriginProxyParallel' } else { 'RatRaceOriginProxy' }
+    $proxyRoot = Join-Path $InstallationRoot 'origin-proxy'
+    $script = if ($port -eq 8012) {
+        Join-Path $proxyRoot 'maintenance-page-preview-candidate\rat-race-origin.mjs'
+    } else { Join-Path $proxyRoot 'rat-race-origin.mjs' }
+    $state = Join-Path $proxyRoot 'slot.txt'
+    $task = Get-ScheduledTask -TaskName $taskName
+    $listener = @(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $port -State Listen)
+    if ($task.State -ne 'Running' -or !$task.Settings.Enabled -or
+        $task.Principal.UserId -ne 'SYSTEM' -or $task.Actions.Count -ne 1 -or $listener.Count -ne 1) {
+        throw 'Active live proxy task or listener is ambiguous.'
+    }
+    $node = $task.Actions[0].Execute
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener[0].OwningProcess)"
+    if ($process.ExecutablePath -ne $node -or
+        $process.CommandLine -notmatch [regex]::Escape($script) -or
+        $process.CommandLine -notmatch [regex]::Escape($state) -or
+        $process.CommandLine -notmatch "\bserve\b.*\b$port\s+8000\s+8011\s*$") {
+        throw 'Unexpected active live proxy process.'
+    }
+    [pscustomobject]@{Port=$port; Script=$script; State=$state; Node=$node}
+}
+
 function Get-RatRaceTaskPathArgument {
     param([object]$Task, [string]$Name, [string]$InstallationRoot)
     if ($Task.Actions.Count -ne 1) { throw 'Expected one Rat Race task action.' }

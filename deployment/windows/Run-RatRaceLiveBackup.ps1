@@ -13,7 +13,6 @@ $failure = ''
 $detail = $null
 $maintenance = $false
 $selectionFile = Join-Path $root 'origin-proxy\slot.txt'
-$proxyScript = Join-Path $root 'origin-proxy\rat-race-origin.mjs'
 $webHeaders = @{Host='tgsrr.com';'X-Forwarded-Proto'='https'}
 $phase = 'identify live tasks'
 function Find-Argument($arguments,$name) {
@@ -77,21 +76,6 @@ function Stop-LiveWriters {
     }
     Assert-RatRaceDeploymentStopped -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable $python
 }
-function Get-LiveProxyNode {
-    $task = Get-ScheduledTask -TaskName 'RatRaceOriginProxy'
-    $listener = @(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort 8010 -State Listen)
-    if ($task.State -ne 'Running' -or $task.Actions.Count -ne 1 -or $listener.Count -ne 1) {
-        throw 'Live proxy task or listener is ambiguous.'
-    }
-    $node = $task.Actions[0].Execute
-    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener[0].OwningProcess)"
-    if ($process.ExecutablePath -ne $node -or $process.CommandLine -notmatch [regex]::Escape($proxyScript) -or
-        $process.CommandLine -notmatch [regex]::Escape($selectionFile) -or
-        $process.CommandLine -notmatch '\bserve\b.*\b8010\s+8000\s+8011\s*$') {
-        throw 'Unexpected live proxy process.'
-    }
-    return $node
-}
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (!$locked) { throw 'Maintenance already active.' }
@@ -120,15 +104,19 @@ try {
         if ((Get-Volume -DriveLetter G).SizeRemaining -lt 12GB) { throw 'Insufficient free space.' }
         & $python $backupTool preflight --environment $target.Environment --backups $backupRoot --logs "$logDir\routine"
         if ($LASTEXITCODE -ne 0) { throw 'Live backup preflight did not pass.' }
-        $node = Get-LiveProxyNode
+        $ingress = Get-RatRaceLiveIngressProxy $root
+        $node = $ingress.Node
+        $proxyScript = $ingress.Script
+        $proxyPort = $ingress.Port
+        $readyUrl = "http://127.0.0.1:$proxyPort/health/ready/"
         if ((Get-Content -LiteralPath $selectionFile -Raw).Trim() -ne [string]$webPort) { throw 'Live proxy selection changed.' }
-        $health = Invoke-RestMethod 'http://127.0.0.1:8010/health/ready/' -Headers $webHeaders -TimeoutSec 4
+        $health = Invoke-RestMethod $readyUrl -Headers $webHeaders -TimeoutSec 4
         if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy did not report selected readiness.' }
         $phase = 'publish branded maintenance'
-        & $node $proxyScript select $selectionFile 8010 8000 8011 maintenance
+        & $node $proxyScript select $selectionFile $proxyPort 8000 8011 maintenance
         if ($LASTEXITCODE -ne 0) { throw 'Could not select branded maintenance.' }
         $maintenance = $true
-        $response = @(curl.exe --noproxy '*' -sS --max-time 5 -D - -o NUL -H 'Host: tgsrr.com' 'http://127.0.0.1:8010/health/ready/')
+        $response = @(curl.exe --noproxy '*' -sS --max-time 5 -D - -o NUL -H 'Host: tgsrr.com' $readyUrl)
         if ($LASTEXITCODE -ne 0 -or -not ($response -match '^HTTP/1\.1 503') -or
             -not ($response -match '^X-RatRace-Maintenance:\s*1') -or -not ($response -match '^Retry-After:\s*60') -or
             -not ($response -match '^Cache-Control:\s*no-store')) { throw 'Branded maintenance response did not validate.' }
@@ -163,9 +151,9 @@ try {
             }
             if (!$ready) { $failure += ' live readiness recovery failed' }
             else {
-                & $node $proxyScript select $selectionFile 8010 8000 8011 $webPort tgsrr.com $release
+                & $node $proxyScript select $selectionFile $proxyPort 8000 8011 $webPort tgsrr.com $release
                 if ($LASTEXITCODE -ne 0) { throw 'Could not restore the live origin selection.' }
-                $health = Invoke-RestMethod 'http://127.0.0.1:8010/health/ready/' -Headers $webHeaders -TimeoutSec 4
+                $health = Invoke-RestMethod $readyUrl -Headers $webHeaders -TimeoutSec 4
                 if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy recovery did not validate.' }
             }
         }

@@ -87,11 +87,15 @@ The scheduled integrity check passed again at 21:55:49 GMT.
 
 ## Standard Windows deployment process
 
-Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task on
-loopback port 8010. It serves the selected web slot, normally 8000. Port
-8011 is reserved as the second slot. Staging Cloudflare ingress uses its
+Live Cloudflare ingress uses the persistent `RatRaceOriginProxyParallel`
+task on loopback port 8012. The original `RatRaceOriginProxy` on 8010
+remains available for rollback. Both share the selection of live web
+slot 8000 or 8011. Staging Cloudflare ingress uses its
 supervised proxy on 8005, with primary web on 8002 and an alternate slot
 on 8006. Keep the proxy running through application releases.
+Live handoff and coordinated backup tools resolve the active proxy from
+the connector's two live hostname routes and confirm its task and process.
+They stop before changing the web slot when the routes disagree.
 The updated backup runners resolve the selected web task from protected
 proxy state and use its configured port for recovery readiness. An
 installed backup bundle predating this change still assumes the original
@@ -221,7 +225,9 @@ For advance preparation and for troubleshooting a handoff:
 
    ```powershell
    $releaseId = 'candidate-release-id'
-   node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 8011 tgsrr.com $releaseId
+   . .\deployment\windows\RatRaceProcessHelpers.ps1
+   $ingress = Get-RatRaceLiveIngressProxy 'G:\RatRace'
+   & $ingress.Node $ingress.Script select $ingress.State $ingress.Port 8000 8011 8011 tgsrr.com $releaseId
    ```
 
 4. Verify public traffic before stopping the previous web. Keep the old
@@ -261,13 +267,15 @@ page while the app remains available. It returns 200 for GET and HEAD
 with `no-store` and `noindex`, and does not change the selected slot.
 Keep maintenance selection tests on an isolated state file. The parallel
 and canonical production proxies use the same production selection file.
-Once the candidate is serving public traffic, update and verify the
-canonical listener while it is out of rotation. Route traffic back to
-the canonical listener before retiring the parallel one so existing
-deployment and backup tools continue using their configured listener.
+Keep both listeners available for reversal while the rollout is under
+observation. Retire or replace the older listener as a separate operation
+after verifying that the deployment and backup tools resolve the active
+listener.
 
 ```powershell
-node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 maintenance
+. .\deployment\windows\RatRaceProcessHelpers.ps1
+$ingress = Get-RatRaceLiveIngressProxy 'G:\RatRace'
+& $ingress.Node $ingress.Script select $ingress.State $ingress.Port 8000 8011 maintenance
 ```
 
 1. Drain in-flight requests and jobs. Stop the scoped live web and worker

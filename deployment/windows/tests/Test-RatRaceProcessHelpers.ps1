@@ -84,3 +84,21 @@ foreach ($case in @(
     Assert-RatRaceDeploymentStopped -Processes $others -InstallationRoot $case.Root -PythonExecutable $python
 }
 Write-Output 'Bidirectional live/staging process isolation tests passed.'
+
+$ingress = @(
+    [pscustomobject]@{hostname='tgsrr.com';service='http://127.0.0.1:8012'}
+    [pscustomobject]@{hostname='www.tgsrr.com';service='http://127.0.0.1:8012'}
+    [pscustomobject]@{hostname='dev.tgsrr.com';service='http://127.0.0.1:8005'}
+)
+Assert-Equal 8012 (Resolve-RatRaceLiveProxyPort $ingress) 'The parallel live proxy should be selected.'
+$ingress[0].service = 'http://127.0.0.1:8010'
+$blocked = $false
+try { Resolve-RatRaceLiveProxyPort $ingress } catch { $blocked = $true }
+Assert-Equal $true $blocked 'A split live route should block deployment and maintenance.'
+$ingress[1].service = 'http://127.0.0.1:8010'
+Assert-Equal 8010 (Resolve-RatRaceLiveProxyPort $ingress) 'The original live proxy should work after reversal.'
+$ingress[0].service = 'http://127.0.0.1:8005'
+$blocked = $false
+try { Resolve-RatRaceLiveProxyPort $ingress } catch { $blocked = $true }
+Assert-Equal $true $blocked 'Live tooling must reject the staging port.'
+Write-Output 'Live ingress proxy selection tests passed.'

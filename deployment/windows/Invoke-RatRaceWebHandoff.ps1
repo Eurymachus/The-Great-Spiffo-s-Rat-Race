@@ -14,7 +14,7 @@ $hostName = if ($staging) {'dev.tgsrr.com'} else {'tgsrr.com'}
 $primary = if ($staging) {'RatRaceStagingWeb'} else {'RatRaceWeb'}
 $workerName = if ($staging) {'RatRaceStagingWorker'} else {'RatRaceWorker'}
 $mutexName = if ($staging) {'Global\RatRaceStagingBackup'} else {'Global\RatRaceLiveMaintenance'}
-$proxyPort = if ($staging) {8005} else {8010}
+$proxyPort = 8005
 $slots = if ($staging) {8002,8006} else {8000,8011}
 $proxyRoot = Join-Path $root 'origin-proxy'
 $stateFile = Join-Path $proxyRoot 'slot.txt'
@@ -80,6 +80,12 @@ if (-not $mutex.WaitOne(0)) { throw 'Another deployment or backup is active.' }
 $newTask = $null
 $selected = $false
 try {
+    if (!$staging) {
+        $ingress = Get-RatRaceLiveIngressProxy $root
+        $proxyPort = $ingress.Port
+        $proxy = $ingress.Script
+        $node = $ingress.Node
+    }
     $active = Get-RatRaceActiveWebTask $primary $root
     $worker = Get-ScheduledTask -TaskName $workerName
     if ($active.State -ne 'Running' -or $worker.State -ne 'Running') { throw 'Start from a healthy web and worker.' }
