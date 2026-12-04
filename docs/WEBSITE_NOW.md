@@ -12,10 +12,11 @@ and Privacy with both editions' closed ranking routes out of navigation.
 Local mobile and desktop renders fit the viewport and the mobile menu
 opened. The render did not load the external Turnstile widget.
 
-Before opening, confirm effective abuse protection on public sign-in.
-The application limits signup, field validation, resend and password
-reset. The sign-in form has no application-level attempt limiter and
-the audit did not verify a corresponding edge rule. Prior Outlook and
+Public sign-in attempt protection is a launch blocker. The application
+limits signup, field validation, resend and password reset. The sign-in
+form has no application-level attempt limiter. Read-only Cloudflare
+dashboard review confirmed the zone has no rate-limiting rules and its
+only custom security rule applies to the separate scheduling host. Prior Outlook and
 Hotmail evidence confirms mailbox delivery with Junk placement still
 unresolved. The resend and thanks pages explain how to check Junk or
 Spam. No new inbox-placement claim was made.
