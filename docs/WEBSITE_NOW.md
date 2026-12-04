@@ -23,6 +23,19 @@ This change is scoped to staging. Since it changes authentication
 behaviour, stage both web and worker with a verified checkpoint and
 branded maintenance rather than mixing old and new password routes.
 
+Staging runs `8dc8e0a` with one ready web and worker. The coordinated
+rollback checkpoint passed verification before cutover. No migrations
+were needed. Origin checks and an unchanged release-control
+fingerprint confirmed registration and submissions stayed closed.
+Live remained on `543a572`.
+
+Fourteen isolated PostgreSQL checks passed, including the concurrent
+password-check limit. SQLite passed 23 checks with two PostgreSQL-only
+skips. A rolled-back staging probe rendered the widget, blocked a
+fourth password check across networks, admitted one password check
+with simulated verification, and rejected token replay. Real browser
+completion against Cloudflare remains unverified.
+
 ## Sign-in throttling on staging (4 December 2026)
 
 The staging candidate adds shared fixed-window limits to public,
