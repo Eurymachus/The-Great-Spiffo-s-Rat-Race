@@ -11,6 +11,11 @@ of the proposed launch settings showed signup, sign-in, resend, About
 and Privacy with both editions' closed ranking routes out of navigation.
 Local mobile and desktop renders fit the viewport and the mobile menu
 opened. The render did not load the external Turnstile widget.
+The signed-in live desktop homepage and Mods page rendered normally.
+Mods identified RR2 as in development, kept RR1 under its own rules,
+and showed new Workshop requests as closed. The live browser viewport
+override did not take effect, so anonymous live browsing and live mobile
+layout remain unverified.
 
 Public sign-in attempt protection is a launch blocker. The application
 limits signup, field validation, resend and password reset. The sign-in
