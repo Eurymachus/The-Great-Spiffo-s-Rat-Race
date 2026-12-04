@@ -239,6 +239,22 @@ For advance preparation and for troubleshooting a handoff:
 
 ### Planned maintenance and recovery
 
+The signup email correction has a narrow online handoff path. Use
+`Invoke-RatRaceWebHandoff.ps1 -SignupEmailCorrection` only for the
+reviewed verification revision release. It accepts the single
+nullable-column migration, bounds PostgreSQL lock and statement
+waits, and leaves the old slot selected if migration fails.
+
+The candidate verifies revisions as soon as it starts. It keeps
+correction closed until the old web process has drained. A protected
+file in the candidate release enables correction after that drain.
+The rehearsal switch leaves the gate closed. Once corrections are
+enabled, any rollback must keep revision-aware verification. The
+pre-expansion release can resume before activation while revisions
+are still empty.
+
+### Planned maintenance and recovery
+
 Select maintenance before stopping the only usable origin, quiescing
 writers for a consistent checkpoint, or applying an incompatible change.
 The proxy keeps serving a branded HTTP 503 with `Retry-After: 60`,

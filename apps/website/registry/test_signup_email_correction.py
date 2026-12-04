@@ -11,6 +11,9 @@ from .tokens import VERIFICATION_SALT, create_verification_token
 @override_settings(SITE_MAINTENANCE_MODE=False, EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
 class SignupEmailCorrectionTests(TestCase):
     def setUp(self):
+        gate = patch("registry.views.registration_email_correction_enabled", return_value=True)
+        self.gate = gate.start()
+        self.addCleanup(gate.stop)
         self.participant = Participant.objects.create_user("typo@example.invalid", "Racer", "password", is_active=False)
         session = self.client.session
         session["registered_nickname"] = self.participant.nickname
@@ -20,6 +23,14 @@ class SignupEmailCorrectionTests(TestCase):
 
     def verify(self, token):
         return self.client.get(reverse("registry:verify", kwargs={"token": token}))
+
+    @patch("registry.views.enabled", return_value=True)
+    def test_pending_browser_cannot_correct_before_drain_gate_opens(self, enabled):
+        self.gate.return_value = False
+        self.assertNotContains(self.client.get(self.thanks), "Update email and send verification")
+        self.assertEqual(self.client.post(self.thanks, {"email": "new@example.invalid"}).status_code, 403)
+        self.participant.refresh_from_db()
+        self.assertEqual(self.participant.email, "typo@example.invalid")
 
     @patch("registry.views.enabled", return_value=True)
     def test_corrects_address_not_account_and_invalidates_legacy_and_cycled_links(self, enabled):

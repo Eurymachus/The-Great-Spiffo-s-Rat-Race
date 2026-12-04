@@ -470,12 +470,17 @@ def register(request):
     )
 
 
+def registration_email_correction_enabled():
+    return (settings.BASE_DIR / ".signup-email-correction-enabled").is_file()
+
+
 def pending_registration_correction_allowed(participant, request):
     return bool(
         participant and request.session.get("registered_participant_id") == str(participant.pk)
         and participant.status == Participant.Status.PENDING and not participant.is_active
         and participant.registered_at >= timezone.now() - timedelta(seconds=settings.VERIFICATION_LINK_MAX_AGE)
         and enabled("registration", request.user)
+        and registration_email_correction_enabled()
     )
 
 

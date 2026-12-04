@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^backup-\d{8}T\d{6}Z-[a-f0-9]+$')][string]$Checkpoint,
     [Parameter(Mandatory=$true)][string]$Repository,
     [ValidateRange(10,300)][int]$RecoveryPointHours = 30,
-    [switch]$Rehearse
+    [switch]$Rehearse,
+    [switch]$SignupEmailCorrection
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
@@ -22,6 +23,7 @@ $proxy = Join-Path $proxyRoot 'rat-race-origin.mjs'
 $node = (Get-Command node).Source
 $headers = @{Host=$hostName;'X-Forwarded-Proto'='https'}
 $candidate = Join-Path $root "releases\$CandidateRelease"
+$correctionGate = Join-Path $candidate 'apps\website\.signup-email-correction-enabled'
 $mutex = New-Object Threading.Mutex($false, $mutexName)
 
 function Invoke-NodeSelection([int]$Port, [string]$Release) {
@@ -71,8 +73,17 @@ function Assert-EligibleDiff([string]$Baseline) {
     $paths = @(git -C $Repository diff --no-renames --name-only $Baseline $CandidateRelease --)
     if ($LASTEXITCODE -ne 0) { throw 'Could not compare the pinned source commits.' }
     $allowed = '^(docs/|deployment/windows/|scripts/(observe_staging_cutover|staging_backup|live_backup)\.py$|apps/website/[^/]+/(templates/|tests?[^/]*\.py$)|apps/website/config/health\.py$)'
+    $signupPaths = @(
+        'apps/website/registry/forms.py',
+        'apps/website/registry/models.py',
+        'apps/website/registry/tokens.py',
+        'apps/website/registry/views.py',
+        'apps/website/registry/migrations/0006_participant_verification_revision.py'
+    )
     foreach ($path in $paths) {
-        if ($path -notmatch $allowed) { throw "Code-only handoff does not support $path. Use the planned release process." }
+        if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths)) {
+            throw "Handoff does not support $path. Use the planned release process."
+        }
     }
 }
 
@@ -93,8 +104,14 @@ try {
     $idle = @($slots | Where-Object {$_ -ne $activePort})
     if ($idle.Count -ne 1 -or (Get-NetTCPConnection -State Listen -LocalPort $idle[0] -ErrorAction SilentlyContinue)) { throw 'No idle supported web slot.' }
     $idlePort = [int]$idle[0]
-    $priorRelease = Split-Path -Leaf (Get-RatRaceTaskPathArgument $active ReleaseRoot $root)
+    $priorRoot = Get-RatRaceTaskPathArgument $active ReleaseRoot $root
+    $priorRelease = Split-Path -Leaf $priorRoot
     $workerRelease = Split-Path -Leaf (Get-RatRaceTaskPathArgument $worker ReleaseRoot $root)
+    $priorGate = Join-Path $priorRoot 'apps\website\.signup-email-correction-enabled'
+    $enableCorrectionAfterDrain = $SignupEmailCorrection -or (Test-Path -LiteralPath $priorGate -PathType Leaf)
+    if ($enableCorrectionAfterDrain -and (Test-Path -LiteralPath $correctionGate)) {
+        throw 'The candidate correction gate must be absent before handoff.'
+    }
     Assert-EligibleDiff $priorRelease
     Assert-EligibleDiff $workerRelease
     Assert-RatRaceWorkerCompatibility $active $worker $root
@@ -123,7 +140,21 @@ try {
     & $setter -EnvironmentFile $candidateEnv -Name RATRACE_COMPATIBLE_WORKER_RELEASE -Value $workerRelease
     & (Join-Path $candidate 'deployment\windows\Import-RatRaceEnvironment.ps1') -EnvironmentFile $candidateEnv
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
-    if ($LASTEXITCODE -or -not ($plan -match '^\s*No planned migration operations\.$')) { throw 'Candidate requires migration.' }
+    if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
+    if (-not ($plan -match '^\s*No planned migration operations\.$')) {
+        if (!$SignupEmailCorrection -or ($plan.Trim() -join '|') -cne 'Planned operations:|registry.0006_participant_verification_revision|Add field verification_revision to participant') {
+            throw 'Candidate requires an unreviewed migration.'
+        }
+        $priorPgOptions = $env:PGOPTIONS
+        try {
+            $env:PGOPTIONS = "$priorPgOptions -c lock_timeout=250ms -c statement_timeout=2000ms".Trim()
+            & $python (Join-Path $candidate 'apps\website\manage.py') migrate registry 0006_participant_verification_revision --noinput
+            if ($LASTEXITCODE) { throw 'Bounded signup migration failed. The original web slot remains selected.' }
+        } finally {
+            $env:PGOPTIONS = $priorPgOptions
+        }
+        Wait-Web $activePort $priorRelease
+    }
     $name = if ($active.TaskName -eq $primary) {"$($primary)Alternate"} else {$primary}
     $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
     if ($existing -and ($existing.State -eq 'Running' -or $existing.Settings.Enabled)) { throw 'Standby task is still enabled or running.' }
@@ -169,6 +200,12 @@ try {
         Write-Output "Rehearsal reverted to $priorRelease on $activePort; the old worker never restarted."
     } else {
         Stop-WebTask $active
+        if ($enableCorrectionAfterDrain) {
+            Wait-Web $proxyPort $CandidateRelease
+            $gateFile = [IO.File]::Open($correctionGate, [IO.FileMode]::CreateNew)
+            $gateFile.Dispose()
+            Write-Output 'Old verification process drained. Signup email correction is enabled.'
+        }
     }
 } catch {
     if ($selected -and (Invoke-NodeSelection $activePort $priorRelease)) { $selected = $false }
