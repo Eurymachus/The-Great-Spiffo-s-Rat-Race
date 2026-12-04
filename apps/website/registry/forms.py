@@ -209,6 +209,18 @@ class ResendVerificationForm(forms.Form):
         return validate_staging_email_recipient(self.cleaned_data["email"].strip())
 
 
+class CorrectRegistrationEmailForm(forms.Form):
+    email = forms.EmailField(
+        max_length=254, label="Correct email address",
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+    )
+
+    def clean_email(self):
+        field = self.fields["email"]
+        email = field.clean(self.cleaned_data["email"].casefold())
+        return validate_staging_email_recipient(email)
+
+
 class PasswordResetRequestForm(forms.Form):
     email = forms.EmailField(
         label="Email address",

@@ -12,6 +12,7 @@ def create_verification_token(participant: Participant) -> str:
         {
             "participant_id": str(participant.id),
             "email": participant.normalized_email,
+            "revision": str(participant.verification_revision) if participant.verification_revision else None,
         },
         salt=VERIFICATION_SALT,
         compress=True,

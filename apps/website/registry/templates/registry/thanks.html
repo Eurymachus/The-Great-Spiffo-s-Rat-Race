@@ -14,6 +14,17 @@
         <p>Open the verification link we sent to finish reserving your nickname.</p>
         <p>Can’t find the email? Check your Junk or Spam folder. If it’s there, mark it as “Not junk” to help future emails reach your inbox.</p>
     {% endif %}
+    {% if submitted_email %}<p>Email address entered: <strong>{{ submitted_email }}</strong></p>{% endif %}
+    {% if correction_form %}
+        <details{% if correction_form.errors %} open{% endif %}>
+            <summary>Correct your email address</summary>
+            <form method="post" action="{% url 'registry:thanks' %}">
+                {% csrf_token %}
+                {{ correction_form.as_p }}
+                <button type="submit">Update email and send verification</button>
+            </form>
+        </details>
+    {% endif %}
     {% if development_verification_url %}
         <div class="development-link">
             <strong>Local development shortcut</strong>

@@ -46,7 +46,7 @@ from .forms import (
     AvatarUploadForm,
     PasswordResetRequestForm,
     RegistrationForm,
-    ResendVerificationForm,
+    CorrectRegistrationEmailForm, ResendVerificationForm,
     SignInForm,
     LegacyRunSubmissionForm,
     RunEvidenceUpdateForm,
@@ -470,7 +470,49 @@ def register(request):
     )
 
 
+def pending_registration_correction_allowed(participant, request):
+    return bool(
+        participant and request.session.get("registered_participant_id") == str(participant.pk)
+        and participant.status == Participant.Status.PENDING and not participant.is_active
+        and participant.registered_at >= timezone.now() - timedelta(seconds=settings.VERIFICATION_LINK_MAX_AGE)
+        and enabled("registration", request.user)
+    )
+
+
+@transaction.atomic
+def correct_pending_email(request, participant, form):
+    participant = Participant.objects.select_for_update().get(pk=participant.pk)
+    if not pending_registration_correction_allowed(participant, request):
+        return 403
+    address = form.cleaned_data["email"]
+    if address == participant.normalized_email:
+        form.add_error("email", "Enter a different email address, or resend the verification email.")
+        return 400
+    if exceeded("signup-email-correction", str(participant.pk), settings.RESEND_EMAIL_RATE_LIMIT,
+                settings.RESEND_RATE_WINDOW_SECONDS) or exceeded(
+        "resend-email", address, settings.RESEND_EMAIL_RATE_LIMIT, settings.RESEND_RATE_WINDOW_SECONDS,
+    ):
+        form.add_error(None, "Too many requests. Please wait and try again.")
+        return 429
+    try:
+        with transaction.atomic():
+            participant.email = address
+            participant.verification_revision = uuid.uuid4()
+            participant.verification_sent_at = None
+            participant.save(update_fields=("email", "normalized_email", "verification_revision", "verification_sent_at"))
+    except IntegrityError:
+        form.add_error("email", "We couldn’t use that address. Try a different one.")
+        return 400
+    verification_url = issue_verification(participant, request)
+    request.session["registration_mail_failed"] = verification_url is None
+    request.session.pop("development_verification_url", None)
+    if settings.DEBUG and verification_url:
+        request.session["development_verification_url"] = verification_url
+    return 302
+
+
 @never_cache
+@require_http_methods(["GET", "POST"])
 def thanks(request):
     if request.user.is_authenticated:
         return redirect("registry:account")
@@ -488,8 +530,26 @@ def thanks(request):
             "registry/verification_result.html",
             {"result": "verified", "participant": participant},
         )
+    may_correct = pending_registration_correction_allowed(participant, request)
+    status = 200
+    correction_form = CorrectRegistrationEmailForm(request.POST if request.method == "POST" else None) if may_correct else None
+    if request.method == "POST":
+        if not may_correct:
+            status = 403
+        elif exceeded("resend-ip", request_ip(request), settings.RESEND_IP_RATE_LIMIT,
+                      settings.RESEND_RATE_WINDOW_SECONDS):
+            correction_form.add_error(None, "Too many requests. Please wait and try again.")
+            status = 429
+        elif not correction_form.is_valid():
+            status = 400
+        else:
+            status = correct_pending_email(request, participant, correction_form)
+            if status == 302:
+                return redirect("registry:thanks")
     context = {
         "nickname": nickname,
+        "submitted_email": participant.email if may_correct else "",
+        "correction_form": correction_form,
         "registration_mail_failed": (
             request.session.get("registration_mail_failed", False)
             and participant is not None
@@ -499,7 +559,7 @@ def thanks(request):
             "development_verification_url"
         ),
     }
-    return render(request, "registry/thanks.html", context)
+    return render(request, "registry/thanks.html", context, status=status)
 
 
 @require_http_methods(["GET", "POST"])
@@ -532,16 +592,17 @@ def resend_verification(request):
             status = 400
         else:
             submitted = True
-            participant = Participant.objects.filter(
-                normalized_email=form.cleaned_data["email"].casefold(),
-                status__in=(Participant.Status.PENDING, Participant.Status.EXPIRED),
-            ).first()
-            if participant:
-                participant.status = Participant.Status.PENDING
-                participant.save(update_fields=("status",))
-                verification_url = issue_verification(participant, request)
-                if settings.DEBUG and verification_url:
-                    development_verification_url = verification_url
+            with transaction.atomic():
+                participant = Participant.objects.select_for_update().filter(
+                    normalized_email=form.cleaned_data["email"].casefold(),
+                    status__in=(Participant.Status.PENDING, Participant.Status.EXPIRED),
+                ).first()
+                if participant:
+                    participant.status = Participant.Status.PENDING
+                    participant.save(update_fields=("status",))
+                    verification_url = issue_verification(participant, request)
+                    if settings.DEBUG and verification_url:
+                        development_verification_url = verification_url
     return render(
         request,
         "registry/resend_verification.html",
@@ -555,6 +616,7 @@ def resend_verification(request):
     )
 
 
+@transaction.atomic
 def verify(request, token):
     try:
         payload = read_verification_token(token)
@@ -573,8 +635,9 @@ def verify(request, token):
             status=400,
         )
 
-    participant = get_object_or_404(Participant, id=payload["participant_id"])
-    if participant.normalized_email != payload["email"]:
+    participant = get_object_or_404(Participant.objects.select_for_update(), id=payload["participant_id"])
+    revision = str(participant.verification_revision) if participant.verification_revision else None
+    if participant.normalized_email != payload["email"] or payload.get("revision") != revision:
         return render(
             request,
             "registry/verification_result.html",

@@ -57,6 +57,7 @@ class Participant(AbstractUser):
     registered_at = models.DateTimeField(auto_now_add=True)
     verified_at = models.DateTimeField(null=True, blank=True)
     verification_sent_at = models.DateTimeField(null=True, blank=True)
+    verification_revision = models.UUIDField(null=True, blank=True, editable=False)
     privacy_notice_acknowledged_at = models.DateTimeField(null=True, blank=True)
     privacy_notice_version = models.CharField(max_length=20, blank=True)
     age_eligibility_confirmed_at = models.DateTimeField(null=True, blank=True)
