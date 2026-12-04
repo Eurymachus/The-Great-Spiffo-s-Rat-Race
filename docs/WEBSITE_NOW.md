@@ -1,5 +1,22 @@
 # Website: Current Focus
 
+## Standalone origin maintenance page (4 December 2026)
+
+The proxy candidate uses the construction page's styling, fonts and
+rat mark with temporary maintenance copy. Its generated page contains
+all assets. HTTP 503, Retry-After and no-store are unchanged.
+
+The isolated staging proxy forwarded the current app, served the
+fallback and returned to the healthy slot. The same artifact rendered
+offline at desktop and 390px, with no horizontal overflow at 390px.
+The proxy test also exercised missing state and an unavailable app
+slot. Neither public proxy was replaced. Public signup and YouTube
+connect remained open on live.
+
+The existing production proxy hardcodes the old page. Install the
+candidate through a parallel listener and monitored ingress handoff.
+Avoid restarting the existing public listener while it carries traffic.
+
 ## Primary streaming channel live (4 December 2026)
 
 Live and staging now run `8271ae5`. The production cutover preserved

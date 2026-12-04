@@ -15,26 +15,27 @@ function forwardHeaders(headers) {
   return Object.fromEntries(Object.entries(headers).filter(([key]) => !excluded.has(key)));
 }
 
-function maintenance(response) {
+function maintenance(response, page) {
   response.writeHead(503, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
     'Retry-After': '60',
     'X-RatRace-Maintenance': '1',
   });
-  response.end("<!doctype html><title>The Great Spiffo’s Rat Race</title><h1>The Great Spiffo’s Rat Race</h1><p>The website is temporarily unavailable. Please try again shortly.</p>");
+  response.end(page);
 }
 
 function serve(port, slots, state) {
+  const page = fs.readFileSync(new URL('./origin-maintenance.html', import.meta.url));
   const server = http.createServer((request, response) => {
     response.setHeader('X-RatRace-Origin-Proxy', '1');
     let selected;
     try {
       selected = Number(fs.readFileSync(state, 'utf8').trim());
     } catch {
-      return maintenance(response);
+      return maintenance(response, page);
     }
-    if (!slots.includes(selected)) return maintenance(response);
+    if (!slots.includes(selected)) return maintenance(response, page);
 
     const upstream = http.request({
       hostname: loopback, port: selected, path: request.url,
@@ -48,7 +49,7 @@ function serve(port, slots, state) {
     });
     upstream.on('error', error => {
       if (response.headersSent) response.destroy(error);
-      else if (!response.destroyed) maintenance(response);
+      else if (!response.destroyed) maintenance(response, page);
     });
     response.on('close', () => {
       if (!response.writableEnded) upstream.destroy();

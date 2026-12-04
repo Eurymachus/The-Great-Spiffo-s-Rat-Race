@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import fs from 'node:fs/promises';
 import http from 'node:http';
@@ -8,7 +8,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
-const proxy = fileURLToPath(new URL('../rat-race-origin.mjs', import.meta.url));
+const proxySource = fileURLToPath(new URL('../rat-race-origin.mjs', import.meta.url));
+const buildMaintenance = fileURLToPath(new URL('../build-origin-maintenance.mjs', import.meta.url));
 
 async function backend(handler) {
   const server = http.createServer(handler);
@@ -20,6 +21,9 @@ async function backend(handler) {
 test('readiness-gated handoff keeps an in-flight request on its original slot', async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rat-race-origin-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
+  const proxy = path.join(directory, 'rat-race-origin.mjs');
+  await fs.copyFile(proxySource, proxy);
+  execFileSync(process.execPath, [buildMaintenance, directory]);
   let releaseSlowRequest;
   let signalSlowRequest;
   const slowStarted = new Promise(resolve => { signalSlowRequest = resolve; });
@@ -93,5 +97,23 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   assert.equal(unavailable.headers.get('x-ratrace-origin-proxy'), '1');
   assert.equal(unavailable.headers.get('retry-after'), '60');
   assert.equal(unavailable.headers.get('cache-control'), 'no-store');
+  assert.equal(unavailable.headers.get('x-ratrace-maintenance'), '1');
+  const maintenancePage = await unavailable.text();
+  assert.match(maintenancePage, /<h2 id="maintenance-heading">Temporarily unavailable<\/h2>/);
+  assert.match(maintenancePage, /data:font\/otf;base64,/);
+  assert.match(maintenancePage, /data:font\/ttf;base64,/);
+  assert.match(maintenancePage, /src="data:image\/png;base64,/);
+  assert.doesNotMatch(maintenancePage, /<(?:link|script)\b|{%|(?:src|href)="(?!data:)/);
+  const head = await fetch(origin, { method: 'HEAD' });
+  assert.equal(head.status, 503);
+  assert.equal(await head.text(), '');
+  await fs.rm(state);
+  assert.equal(await (await fetch(origin)).text(), maintenancePage);
+  await fs.writeFile(state, String(next.address().port));
+  next.closeAllConnections();
+  await new Promise(resolve => next.close(resolve));
+  const upstreamUnavailable = await fetch(origin);
+  assert.equal(upstreamUnavailable.status, 503);
+  assert.equal(await upstreamUnavailable.text(), maintenancePage);
   assert.equal(await (await fetch(direct)).text(), 'old direct');
 });

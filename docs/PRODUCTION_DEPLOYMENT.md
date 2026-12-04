@@ -239,6 +239,23 @@ The proxy keeps serving a branded HTTP 503 with `Retry-After: 60`,
 deliberate downtime. Keep public observation running and confirm the
 response through Cloudflare before pausing services.
 
+`rat-race-origin.mjs` loads its standalone maintenance page at startup.
+Build the page into the candidate proxy directory alongside the script.
+The build reuses the construction stylesheet and embeds both fonts and the
+rat mark. Keep the script and generated page together when installing or
+rolling back a proxy bundle.
+
+```powershell
+node deployment/windows/build-origin-maintenance.mjs <candidate-proxy-directory>
+```
+
+For a proxy update while signup is open, prestart the candidate on a
+separate loopback listener and verify both normal routing and the fallback
+on that listener. Restore its healthy application selection before any
+Cloudflare cutover. Keep the old listener available for immediate rollback
+and probe signup continuously through the route change. The existing
+listener cannot pick up this change by replacing its files on disk.
+
 ```powershell
 node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 maintenance
 ```
