@@ -33,6 +33,8 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
     } else if (request.url === '/slow') {
       releaseSlowRequest = () => response.end('old');
       signalSlowRequest();
+    } else if (request.url === '/maintenance-preview/') {
+      response.writeHead(404).end('Not found');
     } else {
       response.end(JSON.stringify({ status: 'ready', release: 'old' }));
     }
@@ -71,13 +73,12 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   assert.equal(await proxied.text(), 'old direct');
   assert.equal(await original.text(), 'old direct');
   const preview = await fetch(origin + '/maintenance-preview/');
-  assert.equal(preview.status, 200);
-  assert.equal(preview.headers.get('cache-control'), 'no-store');
-  assert.equal(preview.headers.get('x-robots-tag'), 'noindex, nofollow');
+  assert.equal(preview.status, 404);
+  assert.equal(await preview.text(), 'Not found');
   assert.equal(preview.headers.get('retry-after'), null);
   assert.equal(preview.headers.get('x-ratrace-maintenance'), null);
   const previewHead = await fetch(origin + '/maintenance-preview/', { method: 'HEAD' });
-  assert.equal(previewHead.status, 200);
+  assert.equal(previewHead.status, 404);
   assert.equal(await previewHead.text(), '');
   const pending = fetch(origin + '/slow');
   await slowStarted;
@@ -108,7 +109,6 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   assert.equal(unavailable.headers.get('cache-control'), 'no-store');
   assert.equal(unavailable.headers.get('x-ratrace-maintenance'), '1');
   const maintenancePage = await unavailable.text();
-  assert.equal(await preview.text(), maintenancePage);
   assert.match(maintenancePage, /<h2 id="maintenance-heading">Temporarily unavailable<\/h2>/);
   assert.match(maintenancePage, /data:font\/otf;base64,/);
   assert.match(maintenancePage, /data:font\/ttf;base64,/);

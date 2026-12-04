@@ -262,10 +262,10 @@ Cloudflare cutover. Keep the old listener available for immediate rollback
 and probe signup continuously through the route change. The existing
 listener cannot pick up this change by replacing its files on disk.
 
-Use `/maintenance-preview/` on the candidate listener to view the exact
-page while the app remains available. It returns 200 for GET and HEAD
-with `no-store` and `noindex`, and does not change the selected slot.
-Keep maintenance selection tests on an isolated state file. The parallel
+The maintenance page is only served when the origin proxy has no usable
+upstream. While the app is healthy, the former `/maintenance-preview/`
+path passes through to the normal 404 handler. Verify the fallback on
+an isolated listener with its own state file. The parallel
 and canonical production proxies use the same production selection file.
 Keep both listeners available for reversal while the rollout is under
 observation. Retire or replace the older listener as a separate operation
