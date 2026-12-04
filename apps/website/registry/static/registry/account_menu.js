@@ -19,7 +19,9 @@
             });
             const result = await response.json();
             if (result.challenge_url) {
-                window.location.assign(result.challenge_url);
+                form.action = result.challenge_url;
+                form.querySelector('[name="password"]').value = "";
+                HTMLFormElement.prototype.submit.call(form);
                 return;
             }
             if (!response.ok || !result.signed_in) throw new Error(result.error || "Sign In was unsuccessful.");

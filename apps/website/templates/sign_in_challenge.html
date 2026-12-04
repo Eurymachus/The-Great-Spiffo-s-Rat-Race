@@ -10,7 +10,7 @@
       {% csrf_token %}
       <input type="hidden" name="next" value="{{ next_url }}">
       <div class="field"><label for="challenge-email">Email address</label>
-        <input id="challenge-email" name="username" type="email" autocomplete="username" required></div>
+        <input id="challenge-email" name="username" type="email" autocomplete="username" value="{{ email }}" required></div>
       <div class="field"><label for="challenge-password">Password</label>
         <input id="challenge-password" name="password" type="password" autocomplete="current-password" required></div>
       <div class="human-check"><div class="cf-turnstile" data-sitekey="{{ site_key }}" data-action="{{ action }}" data-theme="dark" data-size="flexible"></div></div>

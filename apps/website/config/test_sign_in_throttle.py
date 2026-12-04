@@ -1,5 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from html import escape
 from io import BytesIO
 from unittest import skipUnless
 from unittest.mock import patch
@@ -164,6 +165,29 @@ class SignInChallengeTests(TestCase):
         data["password"] = "strong-password"
         self.assertEqual(Client().post("/login/", data).status_code, 403)
         self.assertEqual(rate_limit_attempts(FAILURE_SCOPE, self.account), 4)
+
+    @patch("config.sign_in_throttle.turnstile_site_key", return_value="test-site-key")
+    @patch("config.sign_in_challenge.validate_turnstile", side_effect=lambda token, *args, **kwargs: token.startswith("valid-"))
+    def test_challenge_retains_email_but_never_password(self, verify, site_key):
+        for route in ("/login/", "/admin/login/"):
+            account = f"{route.strip('/').replace('/', '-')}@example.invalid"
+            password = "never-echo-this-password"
+            data = {"username": account, "password": password}
+            client = Client()
+            for _ in range(3):
+                response = client.post(route, data)
+            self.assertContains(response, f'value="{account}"', status_code=403)
+            self.assertNotContains(response, password, status_code=403)
+            for token in ("expired", f"valid-{account}"):
+                response = client.post(route, {**data, "cf-turnstile-response": token})
+                self.assertContains(response, f'value="{account}"', status_code=403)
+                self.assertNotContains(response, password, status_code=403)
+            self.assertEqual(rate_limit_attempts(FAILURE_SCOPE, account), 4)
+
+        email = 'test" onclick="unexpected'
+        response = Client().post("/login/?human_check=1", {"username": email, "password": ""})
+        self.assertContains(response, f'value="{escape(email, quote=True)}"')
+        self.assertEqual(rate_limit_attempts(FAILURE_SCOPE, email), 0)
 
     def test_unknown_account_expiry_and_invalid_form_are_generic(self):
         account = "unknown@example.invalid"

@@ -53,7 +53,7 @@ class SignInThrottleMiddleware:
             return self.challenge_response(request)
         return response
 
-    def challenge_response(self, request):
+    def challenge_response(self, request, *, status=403):
         view = request.resolver_match.view_name
         next_url = request.POST.get("next") or request.GET.get("next", "")
         if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
@@ -69,16 +69,18 @@ class SignInThrottleMiddleware:
                 "challenge_message": CHALLENGE_MESSAGE,
                 "sign_in_view": view,
                 "next_url": next_url,
+                "email": request.POST.get("username", "")[:320],
                 "site_key": turnstile_site_key(),
                 "action": TURNSTILE_ACTION,
-            }, status=403 if request.method == "POST" else 200)
+            }, status=status)
         response["Cache-Control"] = "private, no-store"
         return response
 
     def process_view(self, request, view_func, view_args, view_kwargs):
         view = request.resolver_match.view_name
-        if request.method == "GET" and view in SIGN_IN_VIEWS and request.GET.get("human_check") == "1":
-            return self.challenge_response(request)
+        if view in SIGN_IN_VIEWS and request.GET.get("human_check") == "1":
+            if request.method == "GET" or (request.method == "POST" and not request.POST.get("password")):
+                return self.challenge_response(request, status=200)
         if request.method != "POST" or view not in SIGN_IN_VIEWS:
             return None
         if view == "registry:login" and request.user.is_authenticated:
