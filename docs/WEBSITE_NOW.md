@@ -1,5 +1,31 @@
 # Website: Current Focus
 
+## Registration-only launch readiness (4 December 2026)
+
+The owner previously completed live signup, received the verification
+email, activated the account and signed in. The current audit used
+read-only live checks and isolated tests, with no mail sent or accounts
+created. The signup age gate, field validation, verification recovery
+and release previews passed 65 targeted checks. A read-only projection
+of the proposed launch settings showed signup, sign-in, resend, About
+and Privacy with both editions' closed ranking routes out of navigation.
+Local mobile and desktop renders fit the viewport and the mobile menu
+opened. The render did not load the external Turnstile widget.
+
+Before opening, confirm effective abuse protection on public sign-in.
+The application limits signup, field validation, resend and password
+reset. The sign-in form has no application-level attempt limiter and
+the audit did not verify a corresponding edge rule. Prior Outlook and
+Hotmail evidence confirms mailbox delivery with Junk placement still
+unresolved. The resend and thanks pages explain how to check Junk or
+Spam. No new inbox-placement claim was made.
+
+For the registration-only release, turn Construction off, turn
+Registration on and disable IP preview for ordinary public testing.
+Keep Workshop submissions, RR1 claims and updates and rankings, Rules,
+RR2 and YouTube connect off. Preserve the saved per-feature Admin
+preview settings. No switch was changed during this audit.
+
 ## Live no-maintenance web handoff verified (3 December 2026)
 
 Live web now serves `543a572` through port 8011. The `715d2fd` singleton
