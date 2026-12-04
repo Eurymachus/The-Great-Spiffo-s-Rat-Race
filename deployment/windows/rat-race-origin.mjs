@@ -29,6 +29,15 @@ function serve(port, slots, state) {
   const page = fs.readFileSync(new URL('./origin-maintenance.html', import.meta.url));
   const server = http.createServer((request, response) => {
     response.setHeader('X-RatRace-Origin-Proxy', '1');
+    if ((request.method === 'GET' || request.method === 'HEAD') &&
+        request.url === '/maintenance-preview/') {
+      response.writeHead(200, {
+        'Content-Type': 'text/html; charset=utf-8',
+        'Cache-Control': 'no-store',
+        'X-Robots-Tag': 'noindex, nofollow',
+      });
+      return response.end(page);
+    }
     let selected;
     try {
       selected = Number(fs.readFileSync(state, 'utf8').trim());

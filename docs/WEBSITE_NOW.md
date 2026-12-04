@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Origin maintenance preview ready for ingress handoff (4 December 2026)
+
+The parallel production proxy is healthy against the current live app.
+Its read-only maintenance preview returns the same HTML as the 503
+page without changing application availability. The isolated staging
+proxy verified identical preview and fallback bodies and the correct
+status and cache headers.
+
+Public traffic still uses the original proxy. Public homepage and
+signup returned 200, and YouTube connect remained open. The parallel
+listener is ready for a coordinated Cloudflare route change and
+rollback under public probes. The public preview URL becomes
+available once traffic reaches the new proxy.
+
 ## Standalone origin maintenance page (4 December 2026)
 
 The proxy candidate uses the construction page's styling, fonts and

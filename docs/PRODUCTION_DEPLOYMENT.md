@@ -256,6 +256,16 @@ Cloudflare cutover. Keep the old listener available for immediate rollback
 and probe signup continuously through the route change. The existing
 listener cannot pick up this change by replacing its files on disk.
 
+Use `/maintenance-preview/` on the candidate listener to view the exact
+page while the app remains available. It returns 200 for GET and HEAD
+with `no-store` and `noindex`, and does not change the selected slot.
+Keep maintenance selection tests on an isolated state file. The parallel
+and canonical production proxies use the same production selection file.
+Once the candidate is serving public traffic, update and verify the
+canonical listener while it is out of rotation. Route traffic back to
+the canonical listener before retiring the parallel one so existing
+deployment and backup tools continue using their configured listener.
+
 ```powershell
 node G:\RatRace\origin-proxy\rat-race-origin.mjs select G:\RatRace\origin-proxy\slot.txt 8010 8000 8011 maintenance
 ```
