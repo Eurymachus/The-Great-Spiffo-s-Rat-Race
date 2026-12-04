@@ -1,5 +1,23 @@
 # Website: Current Focus
 
+## Maintenance page limited to outages (4 December 2026)
+
+The public preview route was removed from both production proxies.
+Anonymous GET and HEAD return 404 on the live hostname and through
+the www canonical redirect. The normal homepage and signup stayed
+available and YouTube connect remained open.
+
+Cloudflare now uses the updated canonical listener. The parallel
+listener was refreshed out of rotation and remains available for
+rollback with the same behaviour. Deployment tooling confirmed the
+canonical listener is active. The isolated staging rehearsal verified
+the unchanged branded fallback and HTTP 503, Retry-After, and no-store.
+
+The recorded cutover window covered 675 public probes over 2 minutes
+14 seconds, with no maintenance responses, 502s or unexpected results.
+The production application, database, and release controls stayed in
+place. No production maintenance was selected for the check.
+
 ## Public maintenance preview and proxy handoff (4 December 2026)
 
 Both production Cloudflare hostnames moved to the prepared persistent
