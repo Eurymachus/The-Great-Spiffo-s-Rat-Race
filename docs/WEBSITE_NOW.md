@@ -1,5 +1,29 @@
 # Website: Current Focus
 
+## Pending signup email correction candidate (4 December 2026)
+
+Candidate `875fe76` allows the original signup browser to see and
+correct the pending email address. Correction requires an inactive,
+pending registration in that session and applies resend limits. Every
+address change rotates the verification revision, so returning to an
+older address cannot revive its links. Failed delivery keeps the new
+address and offers resend.
+
+Fifteen focused SQLite checks and four isolated PostgreSQL checks
+passed. PostgreSQL SQL adds one nullable UUID with no default or
+data rewrite. The staging deployment stopped before backup, migration
+or cutover because the Windows process lacked administrator access to
+the protected staging origin state. Both environments remained ready
+on the prior application, and public signup stayed open.
+
+Production promotion requires a rehearsed expand and cutover. Check
+the actual PostgreSQL lock budget with a bounded lock timeout before
+adding the column. Switch and drain all old verification handlers
+before allowing corrections. The existing web-only script excludes
+these model, migration and authentication-path changes. A single
+mixed-version handoff could verify an obsolete address. No production
+deployment or maintenance was attempted.
+
 ## Maintenance page limited to outages (4 December 2026)
 
 The public preview route was removed from both production proxies.
