@@ -1,18 +1,23 @@
 # Website: Current Focus
 
-## Origin maintenance preview ready for ingress handoff (4 December 2026)
+## Public maintenance preview and proxy handoff (4 December 2026)
 
-The parallel production proxy is healthy against the current live app.
-Its read-only maintenance preview returns the same HTML as the 503
-page without changing application availability. The isolated staging
-proxy verified identical preview and fallback bodies and the correct
-status and cache headers.
+Both production Cloudflare hostnames moved to the prepared persistent
+proxy. The original listener remains running for rollback. Public
+homepage and signup stayed available and YouTube connect remained open.
+The public maintenance preview returns the same page as the fallback
+with HTTP 200 and no-store, without putting the site in maintenance.
 
-Public traffic still uses the original proxy. Public homepage and
-signup returned 200, and YouTube connect remained open. The parallel
-listener is ready for a coordinated Cloudflare route change and
-rollback under public probes. The public preview URL becomes
-available once traffic reaches the new proxy.
+The cutover evidence covered 3,160 requests over 10 minutes 31 seconds,
+with no 502s, maintenance responses or unexpected results. The owner
+visually verified the public preview. Live application build and
+release controls stayed unchanged.
+
+Deployment tooling and the installed backup bundle now resolve the
+serving proxy from the connector's live routes and reject split routes.
+Lookup passed under the scheduled PowerShell runtime, and the
+non-capture integrity check passed. The backup schedules stayed in
+place and no coordinated capture was started.
 
 ## Standalone origin maintenance page (4 December 2026)
 
