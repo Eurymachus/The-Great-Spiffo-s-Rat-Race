@@ -12,7 +12,7 @@ email retention through the challenge.
 Authentication settings and middleware required the planned cutover.
 A fresh coordinated rollback checkpoint passed verification, and no
 migration was applied. Branded maintenance lasted about 50 seconds.
-The public cutover sample covered 356 requests with no 502s or
+The public cutover sample covered 660 requests with no 502s or
 unexpected responses. Registration and submissions stayed closed,
 the release-control fingerprint matched, and staging stayed healthy.
 
