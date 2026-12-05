@@ -1,5 +1,11 @@
 # Website: Current Focus
 
+## Account diagnostics live (5 December 2026)
+
+- Promoted the staging-reviewed account diagnostics release `8b7e1613` after verifying the existing rollback checkpoint. No migrations. The standby web slot took traffic with the compatible singleton reference worker retained. The previous web task is disabled following a scoped drain and shutdown. Email correction stayed enabled, and registration and YouTube connect remained open.
+- 660 public probes over 164 seconds recorded zero maintenance responses, zero 502s and zero unexpected results. All 165 signup probes returned HTTP 200.
+- A synthetic invalid verification request returned HTTP 400 and its generated request ID matched the active web log. The synthetic link value was absent from the inspected logs. No mail was sent. Staging tested provider outcomes using fixtures, including 18 isolated PostgreSQL tests covering concurrency. Provider acceptance is separate from mailbox delivery. Earlier uncorrelated errors and historical log archives predate this release.
+
 ## Account diagnostics recheck (5 December 2026)
 
 All 18 isolated PostgreSQL tests passed, including the two skipped
