@@ -21,5 +21,9 @@
         <button type="submit">Sign In</button>
     </form>
     <p class="card-link"><a href="{% url 'registry:password_reset' %}">Forgot your password?</a></p>
-    {% if not compact %}<p class="card-link small-link">Still waiting for verification? <a href="{% url 'registry:resend' %}">Resend the email</a></p>{% endif %}
+    {% if compact %}
+        <p class="card-link"><a class="secondary-button" href="{% url 'registry:resend' %}">Resend verification email</a></p>
+    {% else %}
+        <p class="card-link small-link">Still waiting for verification? <a href="{% url 'registry:resend' %}">Resend the email</a></p>
+    {% endif %}
 </div>
