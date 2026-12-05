@@ -7,9 +7,30 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from operations.worker_health import HEARTBEAT_CACHE_KEY
+from registry.models import Participant
 
 
 class HealthEndpointTests(TestCase):
+    @override_settings(RELEASE_ID="715d2fd")
+    @patch.dict("os.environ", RATRACE_COMPATIBLE_WORKER_RELEASE="85c6550")
+    def test_dashboard_distinguishes_current_compatible_unexpected_and_missing_worker(self):
+        owner = Participant.objects.create_superuser("health@example.invalid", "Health User", "unused")
+        self.client.force_login(owner)
+        cases = (
+            ("715d2fd", "Heartbeat matches this release", True),
+            ("85c6550", "Heartbeat from the configured compatible worker", True),
+            ("884b5b8", "Heartbeat from an unexpected worker release", False),
+            (None, "No current worker heartbeat", False),
+        )
+        for release, detail, ready in cases:
+            with self.subTest(release=release), patch(
+                "config.health.get_worker_heartbeat_state",
+                return_value={"release_id": release} if release else None,
+            ):
+                response = self.client.get(reverse("admin:index"))
+                self.assertContains(response, detail)
+                self.assertContains(response, "Heartbeat current" if ready else "Needs attention")
+
     def test_liveness_identifies_release_without_dependency_checks(self):
         with override_settings(
             RELEASE_ID="release-123", REGISTRATION_ENABLED=True,

@@ -39,7 +39,7 @@
       <article class="dashboard-system-card {% if dashboard_runtime.worker_ready %}is-healthy{% else %}needs-attention{% endif %}">
         <div class="dashboard-system-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 12h5l3-8 4 16 3-8h5"/></svg>Reference worker</div>
         <strong class="dashboard-system-value"><span class="dashboard-status-dot" aria-hidden="true"></span>{% if dashboard_runtime.worker_ready %}Heartbeat current{% else %}Needs attention{% endif %}</strong>
-        <p>{% if dashboard_runtime.worker_ready %}Heartbeat matches this release{% else %}No current heartbeat for this release{% endif %}</p>
+        <p>{% if dashboard_runtime.worker_status == "matching" %}Heartbeat matches this release{% elif dashboard_runtime.worker_status == "compatible" %}Heartbeat from the configured compatible worker{% elif dashboard_runtime.worker_status == "mismatch" %}Heartbeat from an unexpected worker release{% else %}No current worker heartbeat{% endif %}</p>
       </article>
       {% endif %}
       {% for card in dashboard_system_cards %}

@@ -228,12 +228,13 @@ class RatRaceAdminSite(AdminSite):
             if (section_queues := [queue for queue in queues if queue["section"] == key])
         ]
         if request.user.has_perm("operations.view_referencesource"):
-            from operations.runtime_state import get_worker_heartbeat_state
+            from config.health import reference_worker_status
 
-            heartbeat = get_worker_heartbeat_state()
+            worker_status = reference_worker_status()
             context["dashboard_runtime"] = {
                 "release": settings.RELEASE_ID,
-                "worker_ready": bool(heartbeat and heartbeat.get("release_id") == settings.RELEASE_ID),
+                "worker_ready": worker_status in {"matching", "compatible"},
+                "worker_status": worker_status,
             }
         system_cards = []
         if request.user.has_perm("operations.view_referencesource"):

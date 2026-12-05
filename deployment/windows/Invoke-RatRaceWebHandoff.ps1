@@ -6,7 +6,8 @@ param(
     [ValidateRange(10,300)][int]$RecoveryPointHours = 30,
     [switch]$Rehearse,
     [switch]$SignupEmailCorrection,
-    [switch]$ParticipantActivity
+    [switch]$ParticipantActivity,
+    [switch]$WorkerDashboard
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
@@ -90,7 +91,8 @@ function Assert-EligibleDiff([string]$Baseline) {
     )
     foreach ($path in $paths) {
         if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths) -and
-            !($ParticipantActivity -and $path -cin $activityPaths)) {
+            !($ParticipantActivity -and $path -cin $activityPaths) -and
+            !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py')) {
             throw "Handoff does not support $path. Use the planned release process."
         }
     }
@@ -99,6 +101,7 @@ function Assert-EligibleDiff([string]$Baseline) {
 if (-not $mutex.WaitOne(0)) { throw 'Another deployment or backup is active.' }
 $newTask = $null
 $selected = $false
+$copiedCorrectionGate = $false
 try {
     if (!$staging) {
         $ingress = Get-RatRaceLiveIngressProxy $root
@@ -123,6 +126,12 @@ try {
     }
     Assert-EligibleDiff $priorRelease
     Assert-EligibleDiff $workerRelease
+    $preserveActiveCorrection = $WorkerDashboard -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
+    if ($preserveActiveCorrection) {
+        git -C $Repository diff --quiet $priorRelease $CandidateRelease -- apps/website/registry/views.py apps/website/registry/tokens.py apps/website/registry/models.py
+        if ($LASTEXITCODE) { throw 'A worker-dashboard handoff cannot change revision-aware verification.' }
+        $enableCorrectionAfterDrain = $false
+    }
     Assert-RatRaceWorkerCompatibility $active $worker $root
     $python = Get-RatRaceTaskPathArgument $active PythonExecutable $root
     if ($python -ne (Get-RatRaceTaskPathArgument $worker PythonExecutable $root)) { throw 'Web and worker dependency environments differ.' }
@@ -203,6 +212,12 @@ try {
     $newTask = Register-ScheduledTask -TaskName $name -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $active.Principal -Settings $active.Settings -Force
     Enable-ScheduledTask -InputObject $newTask | Out-Null
     Assert-RatRaceWorkerCompatibility $newTask $worker $root
+    if ($preserveActiveCorrection) {
+        # Both web slots use the same verified correction rules.
+        $gateFile = [IO.File]::Open($correctionGate, [IO.FileMode]::CreateNew)
+        $gateFile.Dispose()
+        $copiedCorrectionGate = $true
+    }
     Start-ScheduledTask -InputObject $newTask
     Wait-Web $idlePort $CandidateRelease
     if (-not (Invoke-NodeSelection $idlePort $CandidateRelease)) { throw 'Candidate selection was refused.' }
@@ -229,6 +244,9 @@ try {
     if ($selected -and (Invoke-NodeSelection $activePort $priorRelease)) { $selected = $false }
     if ($newTask -and -not $selected -and (Get-ScheduledTask -TaskName $newTask.TaskName).State -eq 'Running') {
         Stop-WebTask $newTask
+    }
+    if ($copiedCorrectionGate -and !$selected) {
+        Remove-Item -LiteralPath $correctionGate
     }
     throw
 } finally {
