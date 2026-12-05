@@ -1,5 +1,17 @@
 # Website: Current Focus
 
+## Smaller header verification resend link live (5 December 2026)
+
+Staging and live serve `6f54b4c5`. The compact resend link renders at
+14.4px beneath the 16px password recovery link. The 390px sign-in
+layout and full-page link stayed unchanged. Live resend returned 200.
+
+Across 360 staging and 608 live probes, all responses matched
+expectations, including 152 live signup responses. There were no
+502s or maintenance responses. Registration and YouTube stayed
+open. The old web required scoped shutdown after the switch, and
+the signup correction gate was restored after that task stopped.
+
 ## Header sign-in verification resend live (5 December 2026)
 
 Staging and live serve `4aeafd6c`. The desktop sign-in dropdown now
