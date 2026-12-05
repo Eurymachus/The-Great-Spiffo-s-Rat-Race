@@ -22,7 +22,7 @@
     </form>
     <p class="card-link"><a href="{% url 'registry:password_reset' %}">Forgot your password?</a></p>
     {% if compact %}
-        <p class="card-link small-link"><a class="secondary-button" href="{% url 'registry:resend' %}">Resend verification email</a></p>
+        <p class="card-link small-link"><a class="secondary-button" style="font-size: inherit" href="{% url 'registry:resend' %}">Resend verification email</a></p>
     {% else %}
         <p class="card-link small-link">Still waiting for verification? <a href="{% url 'registry:resend' %}">Resend the email</a></p>
     {% endif %}
