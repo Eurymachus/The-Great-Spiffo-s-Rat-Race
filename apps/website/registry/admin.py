@@ -1,5 +1,6 @@
 from .legacy_admin_workspace import LegacyWorkspaceMixin
 from .legacy_review import lock_review_record
+from .activity import ACTIVE_WINDOW
 import csv
 import uuid
 from datetime import timedelta
@@ -1094,6 +1095,7 @@ class ParticipantAdmin(UserAdmin):
     form = ParticipantAdminForm
     list_display = (
         "nickname",
+        "activity",
         "email",
         "status",
         "avatar_status",
@@ -1101,6 +1103,22 @@ class ParticipantAdmin(UserAdmin):
         "verified_at",
         "deletion_requested_at",
     )
+
+    @admin.display(description="Activity")
+    def activity(self, participant):
+        last = participant.last_page_activity_at
+        active = last is not None and last >= timezone.now() - ACTIVE_WINDOW
+        status = "Active" if active else "Inactive"
+        detail = (
+            "Last seen " + timezone.localtime(last).strftime("%d %b %Y at %H:%M:%S %Z")
+            if last is not None else "No activity recorded"
+        )
+        return format_html(
+            '<span class="participant-activity {}" tabindex="0" role="img" aria-label="{}. {}">'
+            '<span class="participant-activity-dot" aria-hidden="true"></span>'
+            '<span class="participant-activity-tooltip" aria-hidden="true">{}</span></span>',
+            "is-active" if active else "is-inactive", status, detail, detail,
+        )
     list_filter = ("status", "avatar_status", "registered_at", "deletion_requested_at")
     search_fields = ("nickname", "email")
     readonly_fields = (

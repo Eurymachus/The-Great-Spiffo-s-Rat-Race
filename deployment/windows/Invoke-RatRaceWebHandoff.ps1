@@ -5,7 +5,8 @@ param(
     [Parameter(Mandatory=$true)][string]$Repository,
     [ValidateRange(10,300)][int]$RecoveryPointHours = 30,
     [switch]$Rehearse,
-    [switch]$SignupEmailCorrection
+    [switch]$SignupEmailCorrection,
+    [switch]$ParticipantActivity
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
@@ -80,8 +81,16 @@ function Assert-EligibleDiff([string]$Baseline) {
         'apps/website/registry/views.py',
         'apps/website/registry/migrations/0006_participant_verification_revision.py'
     )
+    $activityPaths = @(
+        'apps/website/config/settings.py',
+        'apps/website/registry/activity.py',
+        'apps/website/registry/admin.py',
+        'apps/website/registry/models.py',
+        'apps/website/registry/migrations/0007_participant_last_page_activity_at.py'
+    )
     foreach ($path in $paths) {
-        if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths)) {
+        if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths) -and
+            !($ParticipantActivity -and $path -cin $activityPaths)) {
             throw "Handoff does not support $path. Use the planned release process."
         }
     }
@@ -142,14 +151,23 @@ try {
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
     if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
     if (-not ($plan -match '^\s*No planned migration operations\.$')) {
-        if (!$SignupEmailCorrection -or ($plan.Trim() -join '|') -cne 'Planned operations:|registry.0006_participant_verification_revision|Add field verification_revision to participant') {
+        $migration = $null
+        switch -CaseSensitive ($plan.Trim() -join '|') {
+            'Planned operations:|registry.0006_participant_verification_revision|Add field verification_revision to participant' {
+                if ($SignupEmailCorrection) { $migration = '0006_participant_verification_revision' }
+            }
+            'Planned operations:|registry.0007_participant_last_page_activity_at|Add field last_page_activity_at to participant' {
+                if ($ParticipantActivity) { $migration = '0007_participant_last_page_activity_at' }
+            }
+        }
+        if (!$migration) {
             throw 'Candidate requires an unreviewed migration.'
         }
         $priorPgOptions = $env:PGOPTIONS
         try {
             $env:PGOPTIONS = "$priorPgOptions -c lock_timeout=250ms -c statement_timeout=2000ms".Trim()
-            & $python (Join-Path $candidate 'apps\website\manage.py') migrate registry 0006_participant_verification_revision --noinput
-            if ($LASTEXITCODE) { throw 'Bounded signup migration failed. The original web slot remains selected.' }
+            & $python (Join-Path $candidate 'apps\website\manage.py') migrate registry $migration --noinput
+            if ($LASTEXITCODE) { throw 'Bounded migration failed. The original web slot remains selected.' }
         } finally {
             $env:PGOPTIONS = $priorPgOptions
         }

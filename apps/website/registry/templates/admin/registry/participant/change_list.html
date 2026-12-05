@@ -1,6 +1,25 @@
 {% extends "admin/change_list.html" %}
 {% load static admin_list %}
-{% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}">{% endblock %}
+{% block extrastyle %}
+{{ block.super }}<link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}">
+<style>
+  .participant-activity { position: relative; display: inline-grid; place-items: center; min-width: 24px; min-height: 24px; }
+  .participant-activity:focus-visible { outline: 2px solid var(--link-fg); outline-offset: 2px; }
+  .participant-activity-dot { width: .55rem; height: .55rem; border-radius: 50%; background: #db504a; }
+  .participant-activity.is-active .participant-activity-dot { background: #56b86b; }
+  .participant-activity-tooltip {
+    display: none; position: absolute; z-index: 2; top: 100%; left: 0; width: max-content;
+    max-width: 15rem; padding: .4rem .55rem; border: 1px solid var(--border-color);
+    border-radius: .3rem; color: var(--body-fg); background: var(--body-bg);
+  }
+  .participant-activity:hover .participant-activity-tooltip,
+  .participant-activity:focus .participant-activity-tooltip { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .participant-activity.is-active .participant-activity-dot { animation: participant-activity-pulse 2.6s ease-in-out infinite; }
+    @keyframes participant-activity-pulse { 50% { opacity: .65; transform: scale(.85); } }
+  }
+</style>
+{% endblock %}
 {% block result_list %}
 {% if action_form and actions_on_top and cl.show_admin_actions %}{% admin_actions %}{% endif %}
 {% include "admin/registry/participant/_saved_views.html" %}

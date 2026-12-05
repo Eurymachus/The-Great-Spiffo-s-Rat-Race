@@ -170,6 +170,7 @@ MIDDLEWARE = [
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'registry.activity.ParticipantActivityMiddleware',
     'config.middleware.MaintenanceModeMiddleware',
     'config.middleware.ReleaseControlMiddleware',
     'config.sign_in_throttle.SignInThrottleMiddleware',
