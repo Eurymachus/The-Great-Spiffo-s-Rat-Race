@@ -253,6 +253,11 @@ enabled, any rollback must keep revision-aware verification. The
 pre-expansion release can resume before activation while revisions
 are still empty.
 
+The participant Activity column uses `-ParticipantActivity` for its
+reviewed nullable timestamp migration. It uses the same bounded
+PostgreSQL waits. The older web and worker ignore the new column,
+and the candidate records page activity only after its schema is ready.
+
 Open notification streams can keep a superseded web process alive after
 its listener closes. If the handoff reports that the old slot did not
 seal, keep correction disabled. Check the selected candidate and its

@@ -1,5 +1,29 @@
 # Website: Current Focus
 
+## Participant activity dots live (5 December 2026)
+
+Staging and live serve `9347204c`. The participant admin list shows
+green for a recorded page navigation within five minutes and red
+otherwise. Hover and keyboard focus show the UTC timestamp or
+No activity recorded. Reduced motion turns off the green pulse.
+Status is evaluated when the list loads.
+
+The only activity data stored is a timestamp, updated no more than
+once a minute for authenticated document navigations. Anonymous
+requests, API calls, background polling and prefetches do not count.
+
+The single nullable timestamp migration applied online under bounded
+PostgreSQL waits. Staging rehearsed failed startup and rollback.
+Three focused tests passed on both SQLite and isolated PostgreSQL.
+A staging browser verified hover, focus and both motion preferences.
+Staging and live admin checks used rolled-back fixtures.
+
+The rollout recorded 720 staging and 628 live probes with no 502s,
+maintenance responses or unexpected results. All 157 sampled live
+signup requests returned 200. Signup and YouTube stayed open. The
+old web needed scoped shutdown after switching, then signup email
+correction was re-enabled. The worker stayed running.
+
 ## Smaller header verification resend link live (5 December 2026)
 
 Staging and live serve `6f54b4c5`. The compact resend link renders at
