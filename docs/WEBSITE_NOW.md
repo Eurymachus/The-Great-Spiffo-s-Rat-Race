@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## Header sign-in verification resend live (5 December 2026)
+
+Staging and live serve `4aeafd6c`. The desktop sign-in dropdown now
+offers Resend verification email directly below Forgot your password.
+The existing mobile Sign In shortcut opens the full page, which still
+offers resend. Browser layout checks passed at 1280px and 390px.
+The live resend route returned HTTP 200.
+
+The template handoff needed no migration or maintenance. All 400
+staging and 600 live probes returned expected results, including 150
+live signup responses. The old live web needed scoped shutdown after
+its listener closed. Correction was re-enabled after the old task
+stopped. The retained worker kept running and registration and
+YouTube connect stayed open. No verification email was sent.
+
 ## Signup email correction live (4 December 2026)
 
 Staging and live serve `1c89177`. Pending signup confirmation shows
