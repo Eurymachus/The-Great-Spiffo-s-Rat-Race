@@ -5,11 +5,11 @@ import uuid
 import math
 from datetime import timedelta, timezone as datetime_timezone
 from smtplib import SMTPException
-from urllib.error import URLError
 
 from django.conf import settings
 from administration.provider_credentials import ProviderConfigurationError
 from config.release_controls import enabled, admin_preview, current_state
+from config.account_audit import record as record_account_event
 from config.staging_email import StagingEmailBlocked
 from operations.runtime_state import rate_limit_retry_at
 from django.contrib.auth.decorators import login_required
@@ -268,9 +268,13 @@ def sign_in(request):
         next_url = reverse("registry:account")
     if request.method == "POST" and form.is_valid():
         auth_login(request, form.get_user())
+        request.account_audit_outcome = "signed-in"
+        request.account_audit_participant = form.get_user()
         if request.headers.get("X-Requested-With") == "XMLHttpRequest":
             return JsonResponse({"signed_in": True, "redirect": next_url})
         return redirect(next_url)
+    if request.method == "POST" and not hasattr(request, "account_audit_outcome"):
+        request.account_audit_outcome = "validation-rejected"
     if request.method == "POST" and request.headers.get("X-Requested-With") == "XMLHttpRequest":
         return JsonResponse(
             {
@@ -308,6 +312,20 @@ def is_hard_refresh(request):
     )
 
 
+def deliver_account_email(request, participant, sender, url):
+    request.account_audit_participant = participant
+    try:
+        accepted = sender(participant, url)
+    except (StagingEmailBlocked, SMTPException, OSError, ProviderConfigurationError) as exc:
+        record_account_event(request, "email-failed", participant=participant, error=exc)
+        return False
+    if not accepted:
+        record_account_event(request, "email-failed-no-acceptance", participant=participant)
+        return False
+    record_account_event(request, "email-accepted-by-backend", participant=participant)
+    return True
+
+
 def issue_verification(participant, request):
     verification_url = request.build_absolute_uri(
         reverse(
@@ -315,15 +333,7 @@ def issue_verification(participant, request):
             kwargs={"token": create_verification_token(participant)},
         )
     )
-    try:
-        sent = send_verification_email(participant, verification_url)
-    except (StagingEmailBlocked, SMTPException, OSError, ProviderConfigurationError) as exc:
-        logging.getLogger(__name__).warning(
-            "Verification email delivery failed (%s).", type(exc).__name__,
-        )
-        return None
-    if not sent:
-        logging.getLogger(__name__).warning("Verification email backend accepted no messages.")
+    if not deliver_account_email(request, participant, send_verification_email, verification_url):
         return None
     participant.verification_sent_at = timezone.now()
     participant.save(update_fields=("verification_sent_at",))
@@ -390,6 +400,7 @@ def register(request):
             }
             request.session[AGE_ELIGIBILITY_HANDOFF_KEY] = True
             return redirect("registry:register")
+        request.account_audit_outcome = "age-validation-rejected"
         return render(
             request,
             "registry/register.html",
@@ -421,6 +432,7 @@ def register(request):
         if not validate_turnstile(
             request.POST.get("cf-turnstile-response", ""), request_ip(request)
         ):
+            request.account_audit_outcome = "captcha-rejected"
             form.add_error(None, "Please complete the human verification and try again.")
             return render(
                 request,
@@ -450,6 +462,7 @@ def register(request):
             destination=reverse("registry:account"),
         )
         verification_url = issue_verification(participant, request)
+        request.account_audit_outcome = "registration-pending"
         request.session["registered_nickname"] = participant.nickname
         request.session["registered_participant_id"] = str(participant.pk)
         request.session["registration_mail_failed"] = verification_url is None
@@ -459,6 +472,8 @@ def register(request):
         if settings.DEBUG and verification_url:
             request.session["development_verification_url"] = verification_url
         return redirect("registry:thanks")
+    if request.method == "POST":
+        request.account_audit_outcome = "validation-rejected" if status != 429 else "rate-limited"
     return render(
         request,
         "registry/register.html",
@@ -546,6 +561,7 @@ def thanks(request):
             correction_form.add_error(None, "Too many requests. Please wait and try again.")
             status = 429
         elif not correction_form.is_valid():
+            request.account_audit_outcome = "validation-rejected"
             status = 400
         else:
             status = correct_pending_email(request, participant, correction_form)
@@ -593,6 +609,7 @@ def resend_verification(request):
         if not validate_turnstile(
             request.POST.get("cf-turnstile-response", ""), request_ip(request)
         ):
+            request.account_audit_outcome = "captcha-rejected"
             form.add_error(None, "Please complete the human verification and try again.")
             status = 400
         else:
@@ -608,6 +625,8 @@ def resend_verification(request):
                     verification_url = issue_verification(participant, request)
                     if settings.DEBUG and verification_url:
                         development_verification_url = verification_url
+    if request.method == "POST" and status == 200 and not submitted:
+        request.account_audit_outcome = "validation-rejected"
     return render(
         request,
         "registry/resend_verification.html",
@@ -641,6 +660,7 @@ def verify(request, token):
         )
 
     participant = get_object_or_404(Participant.objects.select_for_update(), id=payload["participant_id"])
+    request.account_audit_participant = participant
     revision = str(participant.verification_revision) if participant.verification_revision else None
     if participant.normalized_email != payload["email"] or payload.get("revision") != revision:
         return render(
@@ -2600,6 +2620,7 @@ def password_reset_request(request):
         if not validate_turnstile(
             request.POST.get("cf-turnstile-response", ""), request_ip(request)
         ):
+            request.account_audit_outcome = "captcha-rejected"
             form.add_error(None, "Please complete the human verification and try again.")
             status = 400
         else:
@@ -2618,17 +2639,10 @@ def password_reset_request(request):
                         kwargs={"uidb64": uid, "token": token},
                     )
                 )
-                try:
-                    send_password_reset_email(participant, reset_url)
-                except (StagingEmailBlocked, SMTPException, URLError, OSError) as exc:
-                    # Keep the public response independent of account existence.
-                    # Exception messages can contain recipients or provider secrets.
-                    logging.getLogger(__name__).warning(
-                        "Password reset delivery failed (%s).", type(exc).__name__,
-                    )
-                else:
-                    if settings.DEBUG:
-                        development_reset_url = reset_url
+                if deliver_account_email(request, participant, send_password_reset_email, reset_url) and settings.DEBUG:
+                    development_reset_url = reset_url
+    if request.method == "POST" and status == 200 and not submitted:
+        request.account_audit_outcome = "validation-rejected"
     retry_seconds = None
     if status == 429:
         window = settings.PASSWORD_RESET_RATE_WINDOW_SECONDS

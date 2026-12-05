@@ -30,9 +30,9 @@ def send_verification_email(participant: Participant, verification_url: str) -> 
     )
 
 
-def send_password_reset_email(participant: Participant, reset_url: str) -> None:
+def send_password_reset_email(participant: Participant, reset_url: str) -> int:
     full_title, short_title, tagline = current_brand_titles()
-    send_mail(
+    return send_mail(
         subject=f"Reset your {short_title} password",
         message=(
             f"Hello {participant.nickname},\n\n"

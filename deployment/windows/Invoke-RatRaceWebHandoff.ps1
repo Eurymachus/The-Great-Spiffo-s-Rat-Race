@@ -7,7 +7,8 @@ param(
     [switch]$Rehearse,
     [switch]$SignupEmailCorrection,
     [switch]$ParticipantActivity,
-    [switch]$WorkerDashboard
+    [switch]$WorkerDashboard,
+    [switch]$AccountAudit
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
@@ -89,10 +90,22 @@ function Assert-EligibleDiff([string]$Baseline) {
         'apps/website/registry/models.py',
         'apps/website/registry/migrations/0007_participant_last_page_activity_at.py'
     )
+    $auditPaths = @(
+        'apps/website/config/account_audit.py',
+        'apps/website/config/error_views.py',
+        'apps/website/config/settings.py',
+        'apps/website/config/settings_production.py',
+        'apps/website/config/sign_in_challenge.py',
+        'apps/website/config/sign_in_throttle.py',
+        'apps/website/operations/management/commands/run_hosted_web.py',
+        'apps/website/registry/verification_email.py',
+        'apps/website/registry/views.py'
+    )
     foreach ($path in $paths) {
         if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths) -and
             !($ParticipantActivity -and $path -cin $activityPaths) -and
-            !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py')) {
+            !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py') -and
+            !($AccountAudit -and $path -cin $auditPaths)) {
             throw "Handoff does not support $path. Use the planned release process."
         }
     }
@@ -126,10 +139,12 @@ try {
     }
     Assert-EligibleDiff $priorRelease
     Assert-EligibleDiff $workerRelease
-    $preserveActiveCorrection = $WorkerDashboard -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
+    $preserveActiveCorrection = ($WorkerDashboard -or $AccountAudit) -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
     if ($preserveActiveCorrection) {
-        git -C $Repository diff --quiet $priorRelease $CandidateRelease -- apps/website/registry/views.py apps/website/registry/tokens.py apps/website/registry/models.py
-        if ($LASTEXITCODE) { throw 'A worker-dashboard handoff cannot change revision-aware verification.' }
+        $verificationPaths = @('apps/website/registry/tokens.py','apps/website/registry/models.py')
+        if (!$AccountAudit) { $verificationPaths += 'apps/website/registry/views.py' }
+        git -C $Repository diff --quiet $priorRelease $CandidateRelease -- @verificationPaths
+        if ($LASTEXITCODE) { throw 'The reviewed handoff changes verification compatibility.' }
         $enableCorrectionAfterDrain = $false
     }
     Assert-RatRaceWorkerCompatibility $active $worker $root

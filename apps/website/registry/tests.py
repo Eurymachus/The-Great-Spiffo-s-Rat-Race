@@ -1300,7 +1300,7 @@ class RegistrationTests(TestCase):
         from urllib.error import URLError
 
         with patch("registry.views.send_verification_email", side_effect=URLError("private detail")):
-            with self.assertLogs("registry.views", level="WARNING") as logs:
+            with self.assertLogs("ratrace.account", level="WARNING") as logs:
                 response = self.client.post(reverse("registry:register"), self.registration_data(), follow=True)
         self.assertContains(response, "Verification email couldn’t be sent")
         self.assertContains(response, f'href="{reverse("registry:resend")}">Resend verification email')
@@ -1324,7 +1324,7 @@ class RegistrationTests(TestCase):
         participant = Participant.objects.create_user(email="pending@example.com", nickname="Pending")
         url = reverse("registry:resend")
         with patch("registry.views.send_verification_email", return_value=0) as send:
-            with self.assertLogs("registry.views", level="WARNING"):
+            with self.assertLogs("ratrace.account", level="WARNING"):
                 pending = self.client.post(url, {"email": participant.email})
             unknown = self.client.post(url, {"email": "unknown@example.com"})
         send.assert_called_once()

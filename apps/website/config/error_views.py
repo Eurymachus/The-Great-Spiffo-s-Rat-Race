@@ -35,6 +35,7 @@ def public_error(request, status, title, message):
 
 
 def csrf_failure(request, reason=""):
+    request.account_audit_outcome = "csrf-rejected"
     return public_error(request, 403, "Please refresh and try again", "We couldn't verify this request. Return to the form, refresh the page and try again.")
 
 

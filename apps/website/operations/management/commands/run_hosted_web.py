@@ -21,6 +21,6 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         server = HostedServer(uvicorn.Config(
             "config.asgi:application", host="127.0.0.1", port=options["port"],
-            proxy_headers=True, forwarded_allow_ips="127.0.0.1",
+            proxy_headers=True, forwarded_allow_ips="127.0.0.1", access_log=False,
         ))
         server.run()

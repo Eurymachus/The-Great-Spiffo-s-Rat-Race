@@ -93,6 +93,7 @@ class SignInThrottleMiddleware:
             limits.append(("sign-in-network-account", f"{network}|{account}", NETWORK_ACCOUNT_LIMIT))
         for scope, identifier, limit in limits:
             if rate_limit_exceeded(scope, identifier, limit, WINDOW_SECONDS):
+                request.account_audit_outcome = "rate-limited"
                 until = rate_limit_retry_at(scope, identifier, limit, WINDOW_SECONDS)
                 delay = max(1, math.ceil((until - timezone.now()).total_seconds())) if until else 1
                 if request.headers.get("X-Requested-With") == "XMLHttpRequest":

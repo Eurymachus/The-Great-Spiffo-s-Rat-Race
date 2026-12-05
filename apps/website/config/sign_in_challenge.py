@@ -69,6 +69,7 @@ class SignInChallengeBackend(ModelBackend):
                                    action=TURNSTILE_ACTION, hostname=hostname)
                 or rate_limit_exceeded("sign-in-used-token", hashlib.sha256(token.encode()).hexdigest(), 1, 300)):
             request.sign_in_challenge_required = True
+            request.account_audit_outcome = "captcha-rejected" if token else "captcha-required"
             raise PermissionDenied
         with lock_sign_in_account(account):
             user = self.check_password(request, account, username, password, match.view_name)
@@ -87,8 +88,12 @@ class SignInChallengeBackend(ModelBackend):
             if user.check_password(password):
                 if self.user_can_authenticate(user) and (view != "admin:login" or user.is_staff):
                     clear_rate_limit(FAILURE_SCOPE, account)
+                    request.account_audit_outcome = "credentials-accepted"
+                    request.account_audit_participant = user
                     return user
+                request.account_audit_outcome = "credentials-rejected"
                 return None  # Correct password on an ineligible account is not a failed password.
+        request.account_audit_outcome = "credentials-rejected"
         if increment_rate_limit(FAILURE_SCOPE, account, FAILURE_WINDOW) >= FAILURE_LIMIT:
             request.sign_in_challenge_required = True
         return None

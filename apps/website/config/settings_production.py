@@ -89,7 +89,20 @@ LOGGING = {
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
+            "formatter": "timestamp",
         },
+        "safe_request": {
+            "class": "logging.StreamHandler",
+            "filters": ["safe_request"],
+            "formatter": "timestamp",
+        },
+    },
+    "filters": {"safe_request": {"()": "config.account_audit.SafeRequestLogFilter"}},
+    "formatters": {"timestamp": {"format": "%(asctime)s %(levelname)s %(name)s %(message)s"}},
+    "loggers": {
+        "ratrace.account": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.request": {"handlers": ["safe_request"], "level": "WARNING", "propagate": False},
+        "django.security": {"handlers": ["safe_request"], "level": "WARNING", "propagate": False},
     },
     "root": {
         "handlers": ["console"],

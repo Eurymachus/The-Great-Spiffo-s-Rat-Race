@@ -29,8 +29,12 @@ class PasswordResetDeliveryTests(TestCase):
         STAGING_EMAIL_ALLOW_ALL=False, STAGING_EMAIL_ALLOWLIST=set(), DEBUG=False,
     )
     def test_blocked_staging_delivery_is_generic_and_never_calls_provider(self):
-        with patch("config.graph_email.MicrosoftGraphEmailBackend.send_messages") as provider:
-            with self.assertLogs("registry.views", level="WARNING") as logs:
+        # Exercise the backend guard independently of the earlier form guard.
+        with (
+            patch("registry.forms.validate_staging_email_recipient", side_effect=lambda address: address),
+            patch("config.graph_email.MicrosoftGraphEmailBackend.send_messages") as provider,
+        ):
+            with self.assertLogs("ratrace.account", level="WARNING") as logs:
                 response = self.client.post(self.url, {"email": self.user.email})
             unknown = self.client.post(self.url, {"email": "unknown@example.com"})
         self.assertContains(response, "If an active participant account exists")
@@ -43,7 +47,7 @@ class PasswordResetDeliveryTests(TestCase):
     def test_provider_failure_does_not_expose_error_or_debug_reset_link(self):
         with self.settings(DEBUG=True), patch(
             "registry.views.send_password_reset_email", side_effect=URLError("private-provider-detail"),
-        ), self.assertLogs("registry.views", level="WARNING") as logs:
+        ), self.assertLogs("ratrace.account", level="WARNING") as logs:
             response = self.client.post(self.url, {"email": self.user.email})
         self.assertContains(response, "If an active participant account exists")
         self.assertIsNone(response.context["development_reset_url"])
