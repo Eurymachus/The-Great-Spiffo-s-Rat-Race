@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Account diagnostics recheck (5 December 2026)
+
+All 18 isolated PostgreSQL tests passed, including the two skipped
+SQLite concurrency cases. A fresh 35-second staging comparison
+recorded 140 public and 140 direct-origin probes with no unexpected
+results. The earlier timeout batch did not recur and its cause
+remains unconfirmed. The rotated staging log and mocked provider
+checks passed again without sending email.
+
+Automatic review rejected the attempt to promote `8b7e1613` after
+the relayed approval because it requires trusted user authorization
+for that exact production release. No live command executed.
+Live remained ready on `c174cbeb`, with signup and YouTube open.
+
 ## Account diagnostics verified on staging (5 December 2026)
 
 Staging runs `8b7e1613`. Account lifecycle events include UTC time,
