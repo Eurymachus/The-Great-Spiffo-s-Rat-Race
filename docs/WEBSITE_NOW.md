@@ -1,5 +1,34 @@
 # Website: Current Focus
 
+## Account diagnostics verified on staging (5 December 2026)
+
+Staging runs `8b7e1613`. Account lifecycle events include UTC time,
+a generated request ID, operation and outcome. When an account is
+known, the event can include its internal ID. Mail failures include
+the exception class and numeric provider status when available.
+An accepted send means backend acceptance. A zero-send password
+reset result is now recorded as failed acceptance. Public resend
+and reset responses remain generic.
+
+The hosted web disables raw Uvicorn request URLs and sanitizes
+Django request and security warnings. A staging CSRF probe matched
+its response request ID against the new slot's rotated web logs
+without recording the probe query or password. A mocked provider
+check under the installed settings distinguished a provider error,
+no acceptance and acceptance. No real mail was sent.
+
+Twenty-nine focused tests passed with two PostgreSQL-only skips.
+The staging handoff recorded 388 probes with one batch of four
+timeouts, zero 502s and zero maintenance responses. A separate
+100-probe steady-state check was clear. The origin of the timeout
+batch was not established.
+
+Existing protected log archives can contain token-shaped paths;
+the new format cannot reconstruct the older uncorrelated failure.
+Automatic review rejected live promotion because it did not
+recognize authorization for the account-audit release. Live remains
+on `c174cbeb`, with signup and YouTube open.
+
 ## Reference worker dashboard fixed (5 December 2026)
 
 Live and staging serve `c174cbeb`. The dashboard compared the worker
