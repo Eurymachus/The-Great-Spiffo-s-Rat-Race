@@ -1,5 +1,25 @@
 # Website: Current Focus
 
+## Reference worker dashboard fixed (5 December 2026)
+
+Live and staging serve `c174cbeb`. The dashboard compared the worker
+heartbeat with the web release alone. Both retained worker tasks
+were already running with the configured compatible releases and
+current heartbeats. Reference and artwork queues had no queued or
+running jobs.
+
+The dashboard now shares readiness's compatibility check and labels
+a compatible retained worker as healthy. Missing and unexpected
+heartbeats remain visible warnings. Seven focused checks passed,
+and rolled-back admin fixtures verified the rendered live and
+staging cards against their actual retained workers.
+
+The web-only handoff restarted no worker. The correction gate stayed
+active during overlap because both web builds use identical verification
+code. Scoped cleanup retired the old live web. The rollout observed
+380 expected staging probes and 616 expected live probes, with no
+502s or maintenance. All 154 sampled live signup requests returned 200.
+
 ## Participant activity dots live (5 December 2026)
 
 Staging and live serve `9347204c`. The participant admin list shows
