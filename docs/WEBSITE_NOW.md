@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Staging notification stream retirement trial
+
+The notification iterator now honors the existing private web stop
+signal before opening and after each three-second poll delay. Every new
+stream sends the existing summary-refresh event after its readiness
+event, including on browser reconnect. The menu keeps its existing
+native EventSource, ID-based notification deduplication and periodic
+summary fallback.
+
+Four isolated notification tests passed. A candidate with separate
+static assets was rejected by web/worker compatibility checking before
+selection. The revised candidate `75781aaf` uses the common static root
+and retains that guard. Staging selected it for the drain rehearsal.
+
 ## Retired live notification streams diagnosed (6 December 2026)
 
 The connector's read-only goroutine profile showed nine HTTP handlers
