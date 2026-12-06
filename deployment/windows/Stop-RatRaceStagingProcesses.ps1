@@ -1,6 +1,6 @@
 param(
     [ValidateRange(5, 600)][int]$TimeoutSeconds = 120,
-    [ValidateSet('RatRaceStagingWeb','RatRaceStagingWebAlternate')][string]$WebTaskName = 'RatRaceStagingWeb'
+    [ValidateSet('RatRaceStagingWeb','RatRaceStagingWebAlternate','RatRaceStagingWebExtension')][string]$WebTaskName = 'RatRaceStagingWeb'
 )
 $ErrorActionPreference = 'Stop'
 $root = 'G:\RatRace_Staging'

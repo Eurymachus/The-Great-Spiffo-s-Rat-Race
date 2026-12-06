@@ -32,8 +32,7 @@ function Run-Check($command) {
 function Confirm-SelectedReadiness([object]$task) {
     $port = Get-RatRaceWebTaskPort $task
     $releaseId = Split-Path -Leaf (Get-RatRaceTaskPathArgument $task ReleaseRoot $root)
-    $ports = @($port)
-    if (Test-Path -LiteralPath (Join-Path $root 'origin-proxy\slot.txt')) { $ports += 8005 }
+    $ports = @($port,$layout.Port)
     foreach ($listener in $ports) {
         $health = Invoke-RestMethod "http://127.0.0.1:$listener/health/ready/" -Headers @{Host='dev.tgsrr.com';'X-Forwarded-Proto'='https'} -TimeoutSec 4
         if ($health.release -ne $releaseId -or -not $health.checks.reference_worker) {
@@ -45,7 +44,8 @@ try {
     $locked = $mutex.WaitOne(0)
     if (-not $locked) { throw 'Another backup operation is active.' }
     if (-not (Test-Path -LiteralPath $stateRoot -PathType Container)) { throw 'Protected state directory missing.' }
-    $webTask = Get-RatRaceActiveWebTask 'RatRaceStagingWeb' $root
+    $layout = Get-RatRaceStagingIngressLayout $root
+    $webTask = Get-RatRaceStagingWebTask $layout
     $names = @($webTask.TaskName, 'RatRaceStagingWorker')
     if ($Mode -eq 'Check') {
         Run-Check 'check'
@@ -85,6 +85,12 @@ try {
             }
         }
         Assert-RatRaceWorkerCompatibility $webTask $workerTask $root
+        $stage = 'exclusive-staging-web-preflight'
+        $processes = @(Get-CimInstance Win32_Process)
+        $webRoots = @(Get-RatRaceDeploymentProcessRoots -Processes $processes -InstallationRoot $root -PythonExecutable $python -Process Web)
+        if ($webRoots.Count -ne 1) {
+            throw 'Capture requires exactly one staging web process tree before either task is stopped.'
+        }
         # Operator deployments must not overlap this window. Disable triggers before stopping.
         $stage = 'disable-staging-triggers'
         foreach ($name in $names) {

@@ -11,11 +11,15 @@ param(
     [switch]$AccountAudit,
     [switch]$StagingContentSecurityPolicy,
     [switch]$StagingIPPreview,
-    [switch]$ContentSecurityPolicyAndIPPreview
+    [switch]$ContentSecurityPolicyAndIPPreview,
+    [switch]$PrepareStagingExtension
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $staging = $Environment -eq 'Staging'
+if ($PrepareStagingExtension -and (!$staging -or $Rehearse)) {
+    throw 'Extension preparation requires staging and leaves public ingress unchanged.'
+}
 if (($StagingContentSecurityPolicy -or $StagingIPPreview) -and -not $staging) {
     throw 'The content security policy and IP preview trials are staging only.'
 }
@@ -152,19 +156,44 @@ $newTask = $null
 $selected = $false
 $copiedCorrectionGate = $false
 try {
-    if (!$staging) {
+    if ($staging) {
+        $layout = Get-RatRaceStagingIngressLayout $root
+        $active = Get-RatRaceStagingWebTask $layout
+        if ($PrepareStagingExtension) {
+            if ($layout.Port -eq 8009 -or (Get-RatRaceWebTaskPort $active) -ne 8006) {
+                throw 'Only the existing staging route with web 8006 selected can prepare the extension.'
+            }
+            $layout = Test-RatRaceStagingProxy (Get-RatRaceStagingLayout $root 8009)
+        }
+        $proxyPort = $layout.Port
+        $proxy = $layout.Script
+        $node = $layout.Node
+        $stateFile = $layout.State
+        $slots = $layout.Slots
+    } else {
         $ingress = Get-RatRaceLiveIngressProxy $root
         $proxyPort = $ingress.Port
         $proxy = $ingress.Script
         $node = $ingress.Node
+        $active = Get-RatRaceActiveWebTask $primary $root
     }
-    $active = Get-RatRaceActiveWebTask $primary $root
     $worker = Get-ScheduledTask -TaskName $workerName
     if ($active.State -ne 'Running' -or $worker.State -ne 'Running') { throw 'Start from a healthy web and worker.' }
     $activePort = Get-RatRaceWebTaskPort $active
     $idle = @($slots | Where-Object {$_ -ne $activePort})
     if ($idle.Count -ne 1 -or (Get-NetTCPConnection -State Listen -LocalPort $idle[0] -ErrorAction SilentlyContinue)) { throw 'No idle supported web slot.' }
     $idlePort = [int]$idle[0]
+    $name = if ($staging) { $layout.WebTasks[[Array]::IndexOf($slots, $idlePort)] }
+            elseif ($active.TaskName -eq $primary) { "$($primary)Alternate" }
+            else { $primary }
+    $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
+    if ($existing -and ($existing.State -eq 'Running' -or $existing.Settings.Enabled -or
+        (Get-RatRaceWebTaskPort $existing) -ne $idlePort)) {
+        throw 'Standby task is enabled, running, or assigned to a different port.'
+    }
+    if (Get-NetTCPConnection -LocalPort $idlePort -State Established -ErrorAction SilentlyContinue) {
+        throw 'The standby port still owns established connections.'
+    }
     $priorRoot = Get-RatRaceTaskPathArgument $active ReleaseRoot $root
     $priorRelease = Split-Path -Leaf $priorRoot
     $workerRelease = Split-Path -Leaf (Get-RatRaceTaskPathArgument $worker ReleaseRoot $root)
@@ -175,7 +204,7 @@ try {
     }
     Assert-EligibleDiff $priorRelease
     Assert-EligibleDiff $workerRelease
-    $preserveActiveCorrection = ($WorkerDashboard -or $AccountAudit) -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
+    $preserveActiveCorrection = ($WorkerDashboard -or $AccountAudit -or $PrepareStagingExtension) -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
     if ($preserveActiveCorrection) {
         $verificationPaths = @('apps/website/registry/tokens.py','apps/website/registry/models.py')
         if (!$AccountAudit) { $verificationPaths += 'apps/website/registry/views.py' }
@@ -211,7 +240,7 @@ try {
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
     if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
     if (-not ($plan -match '^\s*No planned migration operations\.$')) {
-        if ($ContentSecurityPolicyAndIPPreview) {
+        if ($ContentSecurityPolicyAndIPPreview -or $PrepareStagingExtension) {
             throw 'The CSP and IP preview handoff requires an empty migration plan.'
         }
         $migration = $null
@@ -236,9 +265,6 @@ try {
         }
         Wait-Web $activePort $priorRelease
     }
-    $name = if ($active.TaskName -eq $primary) {"$($primary)Alternate"} else {$primary}
-    $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
-    if ($existing -and ($existing.State -eq 'Running' -or $existing.Settings.Enabled)) { throw 'Standby task is still enabled or running.' }
     $runner = Join-Path $candidate 'deployment\windows\Start-RatRaceScheduledProcess.ps1'
     $databasePort = if ($staging) {5433} else {5432}
     $log = Join-Path $slotRoot 'web.log'
@@ -281,6 +307,11 @@ try {
     if (-not (Invoke-NodeSelection $idlePort $CandidateRelease)) { throw 'Candidate selection was refused.' }
     $selected = $true
     Write-Output "Selected $CandidateRelease on $idlePort with existing worker $workerRelease."
+    if ($PrepareStagingExtension) {
+        Wait-Web $proxyPort $CandidateRelease
+        Write-Output 'Extension is ready on its independent selector; the existing web task and public route remain in service.'
+        return
+    }
     Start-Sleep -Seconds 30
     Wait-Web $proxyPort $CandidateRelease
     if ($Rehearse) {

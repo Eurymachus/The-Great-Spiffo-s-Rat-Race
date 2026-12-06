@@ -66,6 +66,75 @@ function Get-RatRaceLiveIngressProxy {
     [pscustomobject]@{Port=$port; Script=$script; State=$state; Node=$node}
 }
 
+function Resolve-RatRaceStagingProxyPort {
+    param([object[]]$Ingress)
+    $routes = @($Ingress | Where-Object hostname -eq 'dev.tgsrr.com')
+    if ($routes.Count -ne 1 -or $routes[0].service -notmatch '^http://127\.0\.0\.1:(8005|8007|8009)$') {
+        throw 'Unverified staging origin for dev.tgsrr.com.'
+    }
+    [int]$Matches[1]
+}
+
+function Get-RatRaceStagingLayout {
+    param([string]$InstallationRoot, [ValidateSet(8005,8007,8009)][int]$Port)
+    $root = Join-Path $InstallationRoot 'origin-proxy'
+    $scriptPath, $taskName = switch ($Port) {
+        8005 { 'rat-race-origin.mjs'; 'RatRaceStagingOriginProxy' }
+        8007 { 'drain-candidate-a12b2d84\rat-race-origin.mjs'; 'RatRaceStagingOriginProxyParallel' }
+        8009 { 'extension\rat-race-origin.mjs'; 'RatRaceStagingOriginProxyExtension' }
+    }
+    $slots = if ($Port -eq 8009) { @(8006,8008) } else { @(8002,8006) }
+    $webTasks = if ($Port -eq 8009) { @('RatRaceStagingWebAlternate','RatRaceStagingWebExtension') }
+                else { @('RatRaceStagingWeb','RatRaceStagingWebAlternate') }
+    $statePath = if ($Port -eq 8009) { 'extension\slot.txt' } else { 'slot.txt' }
+    [pscustomobject]@{
+        Port=$Port; ProxyTask=$taskName; Script=(Join-Path $root $scriptPath)
+        State=(Join-Path $root $statePath); Slots=$slots; WebTasks=$webTasks
+    }
+}
+
+function Get-RatRaceStagingIngressLayout {
+    param([string]$InstallationRoot)
+    $response = Invoke-RestMethod 'http://127.0.0.1:20241/config' -TimeoutSec 5
+    $config = if ($response.config -is [string]) { $response.config | ConvertFrom-Json } else { $response.config }
+    Test-RatRaceStagingProxy (Get-RatRaceStagingLayout $InstallationRoot (Resolve-RatRaceStagingProxyPort $config.ingress))
+}
+
+function Test-RatRaceStagingProxy {
+    param([object]$Layout)
+    $task = Get-ScheduledTask -TaskName $layout.ProxyTask
+    $listener = @(Get-NetTCPConnection -LocalAddress '127.0.0.1' -LocalPort $layout.Port -State Listen)
+    if ($task.State -ne 'Running' -or !$task.Settings.Enabled -or $task.Principal.UserId -ne 'SYSTEM' -or
+        $task.Actions.Count -ne 1 -or $listener.Count -ne 1) {
+        throw 'Active staging proxy task or listener is ambiguous.'
+    }
+    $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener[0].OwningProcess)"
+    $slots = $layout.Slots -join '\s+'
+    if (!$process -or $process.ExecutablePath -notlike '*\node.exe' -or
+        $process.CommandLine -notmatch [regex]::Escape($layout.Script) -or
+        $process.CommandLine -notmatch [regex]::Escape($layout.State) -or
+        $process.CommandLine -notmatch "\bserve\b.*\b$($layout.Port)\s+$slots\s*$") {
+        throw 'Unexpected active staging proxy process.'
+    }
+    $layout | Add-Member -NotePropertyName Node -NotePropertyValue $process.ExecutablePath -Force -PassThru
+}
+
+function Get-RatRaceStagingWebTask {
+    param([object]$Layout)
+    if ((Get-Item -LiteralPath $Layout.State -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        throw 'Staging origin state must not be redirected.'
+    }
+    $selected = (Get-Content -LiteralPath $Layout.State -Raw).Trim()
+    if ($selected -notmatch '^\d{4}$') { throw 'No staging web slot selected.' }
+    $index = [Array]::IndexOf($Layout.Slots, [int]$selected)
+    if ($index -lt 0) { throw 'Selected staging web port is outside the active layout.' }
+    $task = Get-ScheduledTask -TaskName $Layout.WebTasks[$index]
+    if ((Get-RatRaceWebTaskPort $task) -ne [int]$selected) {
+        throw 'Selected staging web port does not match its scheduled task.'
+    }
+    $task
+}
+
 function Get-RatRaceTaskPathArgument {
     param([object]$Task, [string]$Name, [string]$InstallationRoot)
     if ($Task.Actions.Count -ne 1) { throw 'Expected one Rat Race task action.' }
