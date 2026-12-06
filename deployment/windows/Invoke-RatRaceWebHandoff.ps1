@@ -12,13 +12,17 @@ param(
     [switch]$StagingContentSecurityPolicy,
     [switch]$StagingIPPreview,
     [switch]$ContentSecurityPolicyAndIPPreview,
-    [switch]$PrepareStagingExtension
+    [switch]$PrepareStagingExtension,
+    [switch]$RetireStagingExtensionBaseline
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $staging = $Environment -eq 'Staging'
 if ($PrepareStagingExtension -and (!$staging -or $Rehearse)) {
     throw 'Extension preparation requires staging and leaves public ingress unchanged.'
+}
+if ($RetireStagingExtensionBaseline -and (!$staging -or $Rehearse -or $PrepareStagingExtension)) {
+    throw 'Extension baseline retirement requires the selected staging extension.'
 }
 if (($StagingContentSecurityPolicy -or $StagingIPPreview) -and -not $staging) {
     throw 'The content security policy and IP preview trials are staging only.'
@@ -180,6 +184,32 @@ try {
     $worker = Get-ScheduledTask -TaskName $workerName
     if ($active.State -ne 'Running' -or $worker.State -ne 'Running') { throw 'Start from a healthy web and worker.' }
     $activePort = Get-RatRaceWebTaskPort $active
+    if ($RetireStagingExtensionBaseline) {
+        if ($proxyPort -ne 8009 -or $activePort -ne 8008 -or
+            (Split-Path -Leaf (Get-RatRaceTaskPathArgument $active ReleaseRoot $root)) -ne $CandidateRelease) {
+            throw 'The rehearsed extension web must be the selected public origin before retiring its baseline.'
+        }
+        Assert-RatRaceWorkerCompatibility $active $worker $root
+        $python = Get-RatRaceTaskPathArgument $active PythonExecutable $root
+        $verified = & $python (Join-Path $candidate 'scripts\staging_backup.py') check --root $root
+        if ($LASTEXITCODE -or (Split-Path -Leaf $verified) -ne $Checkpoint) {
+            throw 'The reviewed staging checkpoint did not verify.'
+        }
+        Wait-Web $proxyPort $CandidateRelease
+        $public = Invoke-RestMethod "https://$hostName/health/ready/" -TimeoutSec 8
+        if ($public.status -ne 'ready' -or $public.release -ne $CandidateRelease -or !$public.checks.reference_worker) {
+            throw 'The public staging extension must be ready before retirement.'
+        }
+        $baseline = Get-ScheduledTask -TaskName 'RatRaceStagingWebAlternate'
+        if ((Get-RatRaceWebTaskPort $baseline) -ne 8006 -or $baseline.State -ne 'Running') {
+            throw 'Unexpected staging extension baseline task.'
+        }
+        if ((Get-RatRaceStagingIngressLayout $root).Port -ne 8009) { throw 'Staging ingress changed.' }
+        Stop-WebTask $baseline
+        Wait-Web $proxyPort $CandidateRelease
+        Write-Output 'Staging baseline 8006 exited cooperatively. The extension remains selected.'
+        return
+    }
     $idle = @($slots | Where-Object {$_ -ne $activePort})
     if ($idle.Count -ne 1 -or (Get-NetTCPConnection -State Listen -LocalPort $idle[0] -ErrorAction SilentlyContinue)) { throw 'No idle supported web slot.' }
     $idlePort = [int]$idle[0]
@@ -300,6 +330,9 @@ try {
     }
     Start-ScheduledTask -InputObject $newTask
     Wait-Web $idlePort $CandidateRelease
+    if ($PrepareStagingExtension -and (Get-RatRaceStagingIngressLayout $root).Port -eq 8009) {
+        throw 'Extension received public ingress before independent selection was ready.'
+    }
     if (!$staging -and $ContentSecurityPolicyAndIPPreview) {
         Assert-LiveContentSecurityPolicy $idlePort
         Write-Output 'Candidate signup, CSP nonce and Turnstile allowances passed before selection.'
