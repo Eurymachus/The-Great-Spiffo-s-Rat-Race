@@ -11,13 +11,17 @@ param(
     [switch]$AccountAudit,
     [switch]$StagingContentSecurityPolicy,
     [switch]$StagingIPPreview,
-    [switch]$ContentSecurityPolicyAndIPPreview
+    [switch]$ContentSecurityPolicyAndIPPreview,
+    [switch]$StagingNotificationDrain
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $staging = $Environment -eq 'Staging'
 if (($StagingContentSecurityPolicy -or $StagingIPPreview) -and -not $staging) {
     throw 'The content security policy and IP preview trials are staging only.'
+}
+if ($StagingNotificationDrain -and -not $staging) {
+    throw 'The notification drain trial is staging only.'
 }
 $root = if ($staging) {'G:\RatRace_Staging'} else {'G:\RatRace'}
 $hostName = if ($staging) {'dev.tgsrr.com'} else {'tgsrr.com'}
@@ -131,6 +135,7 @@ function Assert-EligibleDiff([string]$Baseline) {
             !($ParticipantActivity -and $path -cin $activityPaths) -and
             !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py') -and
             !($AccountAudit -and $path -cin $auditPaths) -and
+            !($StagingNotificationDrain -and $path -ceq 'apps/website/registry/static/registry/site_menu.js') -and
             !($StagingIPPreview -and $path -ceq 'apps/website/config/ip_preview.py') -and
             !($ContentSecurityPolicyAndIPPreview -and $path -cin @(
                 'apps/website/config/ip_preview.py',
@@ -207,11 +212,18 @@ try {
     $setter = Join-Path $candidate 'deployment\windows\Set-RatRaceEnvironmentValue.ps1'
     & $setter -EnvironmentFile $candidateEnv -Name RELEASE_ID -Value $CandidateRelease
     & $setter -EnvironmentFile $candidateEnv -Name RATRACE_COMPATIBLE_WORKER_RELEASE -Value $workerRelease
+    if ($StagingNotificationDrain) {
+        $candidateStatic = Join-Path $root "static-notification-drain-$CandidateRelease"
+        if (-not (Test-Path -LiteralPath (Join-Path $candidateStatic 'staticfiles.json') -PathType Leaf)) {
+            throw 'Prepare the candidate staging static manifest before starting the handoff.'
+        }
+        & $setter -EnvironmentFile $candidateEnv -Name STATIC_ROOT -Value $candidateStatic
+    }
     & (Join-Path $candidate 'deployment\windows\Import-RatRaceEnvironment.ps1') -EnvironmentFile $candidateEnv
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
     if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
     if (-not ($plan -match '^\s*No planned migration operations\.$')) {
-        if ($ContentSecurityPolicyAndIPPreview) {
+        if ($ContentSecurityPolicyAndIPPreview -or $StagingNotificationDrain) {
             throw 'The CSP and IP preview handoff requires an empty migration plan.'
         }
         $migration = $null

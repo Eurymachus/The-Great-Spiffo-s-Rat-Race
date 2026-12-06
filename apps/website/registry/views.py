@@ -11,6 +11,7 @@ from administration.provider_credentials import ProviderConfigurationError
 from config.release_controls import enabled, admin_preview, current_state
 from config.account_audit import record as record_account_event
 from config.staging_email import StagingEmailBlocked
+from operations.process_control import stop_requested
 from operations.runtime_state import rate_limit_retry_at
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
@@ -2354,12 +2355,16 @@ class AsyncNotificationEventStream:
         return self._events()
 
     async def _events(self):
+        if stop_requested():
+            return
         state = await _notification_stream_state(self.user_id)
         yield b"event: ready\ndata: {}\n\n"
         elapsed = 0
         try:
             while True:
                 await asyncio.sleep(3)
+                if stop_requested():
+                    return
                 elapsed += 3
                 next_state = await _notification_stream_state(self.user_id)
                 if next_state != state:
