@@ -24,6 +24,16 @@ sessions belonging to it were idle. HTTP request inactivity could not be
 established, so the old process was left running. Live readiness and
 public signup still returned HTTP 200.
 
+At 17:34 UTC eight established connections remained, each with a matching
+socket on the active proxy. The installed proxy uses Node's default
+upstream agent and has no runtime interface to distinguish or close idle
+sockets for a retired slot. Its 120-second upstream timeout is an idle
+timeout and does not establish a drain deadline. The handoff's fixed
+wait does not verify request completion before attempting shutdown.
+The old tree was left in place while those connections remain unclassified.
+All 12 signup and all 12 readiness probes returned HTTP 200 without
+maintenance. The owner also reported that live worked in their browser.
+
 The approved home IPv6 /64 replaced its one matching exact IPv6 entry
 on live. The exact IPv4, all other release fields, and the disabled live
 IP preview master switch were preserved. Missing or invalid ingress proof
