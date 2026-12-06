@@ -16,6 +16,12 @@ stderr stayed empty and CSP still permitted Turnstile. Production stayed
 ready on `090a0bbb` with signup open. No live process or connection was
 changed.
 
+The owner submitted the real browser Turnstile challenge through 8007.
+At 18:51:01 UTC the challenged request reached credential verification
+and received the expected rejection for the nonexistent test account
+(request `c8d7320e2fff4bb0b0fe0daacb1863da`). Its failure counter advanced
+from three to four and one accepted one-time token record appeared.
+
 ## Parallel staging proxy serving public traffic (6 December 2026)
 
 Cloudflare now routes only `dev.tgsrr.com` to the `a12b2d84` proxy on
