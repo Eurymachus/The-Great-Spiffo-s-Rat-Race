@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Staging web-slot drain verified (6 December 2026)
+
+Staging switched from `d90f9e03` on 8006 to `39ec7cac` on 8002
+through the active 8007 proxy. The compatible worker `875fe76` stayed
+running and the migration plan was empty. One synthetic readiness
+request held across selection returned 200 from the original release
+after a fresh request returned 200 from the new release. The proxy logged
+two requests at retirement and then a drain event. The retired task
+was disabled, recorded a cooperative exit code 0 and had no listener.
+
+From 18:42:10 to 18:42:58 UTC, all 156 public responses matched their
+expected status, including the closed public signup gate. Candidate proxy
+stderr stayed empty and CSP still permitted Turnstile. Production stayed
+ready on `090a0bbb` with signup open. No live process or connection was
+changed.
+
 ## Parallel staging proxy serving public traffic (6 December 2026)
 
 Cloudflare now routes only `dev.tgsrr.com` to the `a12b2d84` proxy on
