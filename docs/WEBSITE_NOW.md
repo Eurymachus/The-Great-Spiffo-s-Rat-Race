@@ -1,5 +1,37 @@
 # Website: Current Focus
 
+## Independent staging slot rehearsed (6 December 2026)
+
+Staging serves `914a2db4` on web 8008 through the supervised proxy on
+8009, with separate persistent selection and the retained worker
+`875fe76`. Preparation left legacy selection 8006 and the disabled
+8002 task untouched. Attempting to prepare again with 8008 occupied
+was rejected before any task change.
+
+From 21:06:12 to 21:13:11 UTC, 1,396 public responses matched expectations
+through 8007 → 8009 → 8007 → 8009. Registration remained closed to
+anonymous visitors and the Turnstile CSP stayed in place. While public
+staging served from the rollback route, the out-of-rotation 8008 task
+exited with code 0 and recovered under a new scheduled process.
+
+A held ordinary readiness request finished on 8006 after the extension
+selected 8008. The old authenticated notification stream kept sending
+heartbeats until the final retirement was explicitly requested. After
+public re-selection, 8006 exited cooperatively with code 0. A disposable
+protocol client reached clean EOF, reconnected through 8009 and received
+the refresh event and the fixture notification once. This was a protocol
+test; the preceding staging handoff separately proved real browser
+reconnect. The disposable participant and current test session were removed.
+
+The staged backup tasks retained their schedule and now resolve the
+connector's active route and web task. Integrity checks passed before
+the switch, while the extension was selected, and after old-slot
+retirement. Final read-only backup preflight found one web tree. No new
+capture was run. The legacy proxy stays available; to roll back again,
+first start its existing 8006 web task and verify readiness through 8007.
+Production remains on `090a0bbb` through 8012 with signup open. The staging
+extension does not yet define a production slot, proxy, or recovery layout.
+
 ## Notification fix live handoff blocked by occupied standby slot
 
 The exact staging-tested release `67de82a6` is prepared on the live host.

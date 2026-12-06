@@ -326,6 +326,39 @@ Keep 8010 and its retired upstream running while any exchanges remain
 unclassified. Never recycle the old listener just to obtain a clean
 shutdown receipt.
 
+### Independent staging extension
+
+The extension rehearses adding web 8008 without touching staging web
+8002. The normal staging proxy on 8007 retains its selector and web 8006.
+The extension proxy on 8009 accepts 8006 and 8008 with its own
+`origin-proxy/extension/slot.txt`. The deployment and coordinated
+backup tools resolve the connector's active staging route, then resolve
+the selected task from that route's supported port pair.
+
+1. Start with staging ingress on 8007 and web 8006 ready. Install the
+   protected startup task from the reviewed staging bundle with
+   `Install-RatRaceStagingExtensionProxy.ps1`.
+2. Prepare the compatible web release with `Invoke-RatRaceWebHandoff.ps1
+   -Environment Staging -PrepareStagingExtension` and the reviewed release,
+   checkpoint and compatibility flags. It selects 8008 only for proxy
+   8009 after an empty migration plan and exact-release readiness.
+3. With public probes running, change only the staging route to 8009.
+   Confirm public readiness and the scheduled integrity check. To
+   rehearse rollback, route staging back to 8007 while 8006 remains
+   running. Verify the earlier release and then reselect 8009.
+4. Once the extension is selected publicly and rollback is verified,
+   `Invoke-RatRaceWebHandoff.ps1 -Environment Staging
+   -RetireStagingExtensionBaseline` uses the reviewed candidate and
+   checkpoint to retire only web 8006 cooperatively. If rollback is
+   needed afterward, start the existing 8006 task and verify readiness
+   through 8007 before routing public traffic back.
+
+Integrity checks support parallel processes. A coordinated capture
+requires exactly one staging web process tree and refuses before
+disabling tasks when another tree remains. Startup and recovery use
+the registered supervised tasks, with the selection persisted in each
+proxy's own file. This extension defines staging ports and tasks only.
+
 ```powershell
 . .\deployment\windows\RatRaceProcessHelpers.ps1
 $ingress = Get-RatRaceLiveIngressProxy 'G:\RatRace'
