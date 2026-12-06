@@ -1,5 +1,38 @@
 # Website: Current Focus
 
+## Retired proxy drain investigation (6 December 2026)
+
+Live remains on `090a0bbb` via the existing proxy on 8010. At 17:53 UTC
+eight established upstream sockets still linked that proxy to retired
+slot 8011. The old task was disabled and had no listener. Uvicorn had
+entered shutdown and was waiting for connections to close. Earlier
+Windows socket ages ranged from 54 minutes to over 11 hours. A controlled
+request on the installed Node version showed an ordinary free pooled
+socket close after about five seconds with the original timeout setup.
+Normal idle pooling alone did not reproduce the production symptom.
+The running proxy has no per-request accounting or safe idle-only
+control. These checks could not separate active or stalled HTTP exchanges
+from a proxy/socket lifecycle defect. No sockets or live processes were
+force-closed. Public signup and readiness probes returned HTTP 200.
+
+The candidate uses one upstream connection per request and records
+retirement counts and drain completion without logging request data.
+An isolated test held an old-slot request across selection, confirmed
+new-slot signup, observed immediate closure of completed upstream sockets,
+and exercised the idle timeout while signup remained reachable. A
+loopback shadow proxy using the real staging web slot matched its
+readiness, CSP and access-gate responses. The public staging proxy was
+not replaced.
+
+For a future rollout, first test the candidate on a parallel staging
+listener. Keep the existing listener available, verify direct candidate
+headers and readiness, then switch staging ingress with public probes
+running. Repeat the parallel-listener procedure on live only after
+staging signoff and authorization, retaining the original listener for
+rollback. Neither a candidate proxy nor a routing switch can classify
+connections already owned by the current proxy. Leave that proxy
+running while its old exchanges remain unclassified.
+
 ## CSP and IPv6 preview live (6 December 2026)
 
 Live selected `090a0bbb` on port 8000 with the retained worker `8271ae5`.

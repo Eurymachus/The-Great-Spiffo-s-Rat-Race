@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
@@ -18,7 +19,7 @@ async function backend(handler) {
   return server;
 }
 
-test('readiness-gated handoff keeps an in-flight request on its original slot', async t => {
+test('readiness-gated handoff preserves in-flight requests without retaining idle sockets', async t => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'rat-race-origin-'));
   t.after(() => fs.rm(directory, { recursive: true, force: true }));
   const proxy = path.join(directory, 'rat-race-origin.mjs');
@@ -27,21 +28,36 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   let releaseSlowRequest;
   let signalSlowRequest;
   const slowStarted = new Promise(resolve => { signalSlowRequest = resolve; });
+  let signalIdleClosed;
+  const idleClosed = new Promise(resolve => { signalIdleClosed = resolve; });
   const old = await backend((request, response) => {
     if (request.url === '/') {
       response.end('old direct');
     } else if (request.url === '/slow') {
       releaseSlowRequest = () => response.end('old');
       signalSlowRequest();
+    } else if (request.url === '/idle') {
+      assert.equal(request.headers.connection, 'close');
+      request.socket.once('close', signalIdleClosed);
+      response.end('finished');
     } else if (request.url === '/maintenance-preview/') {
       response.writeHead(404).end('Not found');
     } else {
       response.end(JSON.stringify({ status: 'ready', release: 'old' }));
     }
   });
+  let signalTimeoutStarted;
+  const timeoutStarted = new Promise(resolve => { signalTimeoutStarted = resolve; });
+  let signalTimeoutClosed;
+  const timeoutClosed = new Promise(resolve => { signalTimeoutClosed = resolve; });
   const next = await backend((request, response) => {
     if (request.url === '/health/ready/') {
       response.end(JSON.stringify({ status: 'ready', release: 'new' }));
+    } else if (request.url === '/timeout') {
+      request.socket.once('close', signalTimeoutClosed);
+      signalTimeoutStarted();
+    } else if (request.url === '/signup/') {
+      response.end('signup ready');
     } else {
       assert.equal(request.headers.host, 'dev.tgsrr.com');
       assert.equal(request.headers['x-forwarded-proto'], 'https');
@@ -61,9 +77,12 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
     return (await once(child, 'exit'))[0];
   }
   assert.equal(await select(old.address().port, 'old'), 0);
-  const processHandle = spawn(process.execPath, [proxy, 'serve', ...args], { stdio: ['ignore', 'pipe', 'inherit'] });
+  const processHandle = spawn(process.execPath, [proxy, 'serve', ...args, '5000'], { stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => processHandle.kill());
-  await once(processHandle.stdout, 'data');
+  const lines = createInterface({ input: processHandle.stdout });
+  await once(lines, 'line');
+  const events = [];
+  lines.on('line', line => events.push(JSON.parse(line)));
   const origin = `http://127.0.0.1:${port}`;
   const direct = `http://127.0.0.1:${old.address().port}`;
   const proxied = await fetch(origin);
@@ -80,10 +99,13 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
   const previewHead = await fetch(origin + '/maintenance-preview/', { method: 'HEAD' });
   assert.equal(previewHead.status, 404);
   assert.equal(await previewHead.text(), '');
+  assert.equal(await (await fetch(origin + '/idle')).text(), 'finished');
+  await idleClosed;
   const pending = fetch(origin + '/slow');
   await slowStarted;
   assert.notEqual(await select(next.address().port, 'incorrect'), 0);
   assert.equal((await fs.readFile(state, 'utf8')).trim(), String(old.address().port));
+  const retiring = once(lines, 'line');
   assert.equal(await select(next.address().port, 'new'), 0);
   const result = await new Promise((resolve, reject) => {
     http.get(origin, { headers: {
@@ -99,8 +121,22 @@ test('readiness-gated handoff keeps an in-flight request on its original slot', 
     }).on('error', reject);
   });
   assert.equal(result, 'new');
+  assert.equal(await (await fetch(origin + '/signup/')).text(), 'signup ready');
+  await retiring;
+  assert.deepEqual(events, [
+    { event: 'origin-slot-retiring', slot: old.address().port, inFlight: 1 },
+  ]);
+  const retired = once(lines, 'line');
   releaseSlowRequest();
   assert.equal(await (await pending).text(), 'old');
+  await retired;
+  assert.deepEqual(events.at(-1), { event: 'origin-slot-drained', slot: old.address().port });
+  const timedOut = fetch(origin + '/timeout');
+  await timeoutStarted;
+  assert.equal(await (await fetch(origin + '/signup/')).text(), 'signup ready');
+  assert.equal((await timedOut).status, 503);
+  await timeoutClosed;
+  assert.equal(await (await fetch(origin + '/signup/')).text(), 'signup ready');
   assert.equal(await select('maintenance', ''), 0);
   const unavailable = await fetch(origin);
   assert.equal(unavailable.status, 503);

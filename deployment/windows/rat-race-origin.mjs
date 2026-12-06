@@ -25,8 +25,10 @@ function maintenance(response, page) {
   response.end(page);
 }
 
-function serve(port, slots, state) {
+function serve(port, slots, state, upstreamIdleMs = 120_000) {
   const page = fs.readFileSync(new URL('./origin-maintenance.html', import.meta.url));
+  const inFlight = new Map(slots.map(slot => [slot, 0]));
+  let previousSlot = null;
   const server = http.createServer((request, response) => {
     response.setHeader('X-RatRace-Origin-Proxy', '1');
     let selected;
@@ -35,17 +37,34 @@ function serve(port, slots, state) {
     } catch {
       return maintenance(response, page);
     }
+    if (selected !== previousSlot) {
+      if (inFlight.has(previousSlot)) {
+        console.log(JSON.stringify({
+          event: 'origin-slot-retiring', slot: previousSlot, inFlight: inFlight.get(previousSlot),
+        }));
+      }
+      previousSlot = selected;
+    }
     if (!slots.includes(selected)) return maintenance(response, page);
 
     const upstream = http.request({
       hostname: loopback, port: selected, path: request.url,
       method: request.method, headers: forwardHeaders(request.headers),
+      agent: false,
     }, incoming => {
       const headers = forwardHeaders(incoming.headers);
       headers['x-ratrace-origin-proxy'] = '1';
       response.writeHead(incoming.statusCode, headers);
       incoming.on('error', error => response.destroy(error));
       incoming.pipe(response);
+    });
+    inFlight.set(selected, inFlight.get(selected) + 1);
+    upstream.once('close', () => {
+      const count = inFlight.get(selected) - 1;
+      inFlight.set(selected, count);
+      if (count === 0 && selected !== previousSlot) {
+        console.log(JSON.stringify({ event: 'origin-slot-drained', slot: selected }));
+      }
     });
     upstream.on('error', error => {
       if (response.headersSent) response.destroy(error);
@@ -55,7 +74,7 @@ function serve(port, slots, state) {
       if (!response.writableEnded) upstream.destroy();
     });
     request.on('error', error => upstream.destroy(error));
-    upstream.setTimeout(120_000, () => upstream.destroy(new Error('Upstream idle timeout')));
+    upstream.setTimeout(upstreamIdleMs, () => upstream.destroy(new Error('Upstream idle timeout')));
     request.pipe(upstream);
   });
   server.listen(port, loopback, () => console.log(`Listening on ${loopback}:${port}`));
@@ -80,7 +99,11 @@ if (!state || new Set([port, ...slots]).size !== 3 ||
 }
 
 if (action === 'serve') {
-  serve(port, slots, state);
+  const upstreamIdleMs = target === undefined ? undefined : Number(target);
+  if (upstreamIdleMs !== undefined && (!Number.isSafeInteger(upstreamIdleMs) || upstreamIdleMs < 1)) {
+    throw new Error('Upstream idle timeout must be a positive integer in milliseconds');
+  }
+  serve(port, slots, state, upstreamIdleMs);
 } else if (action === 'select' && target === 'maintenance') {
   select(state, target);
 } else if (action === 'select' && slots.includes(Number(target)) && hostname && release) {
