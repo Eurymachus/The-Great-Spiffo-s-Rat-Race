@@ -14,6 +14,30 @@ static assets was rejected by web/worker compatibility checking before
 selection. The revised candidate `75781aaf` uses the common static root
 and retains that guard. Staging selected it for the drain rehearsal.
 
+Through proxy 8007, the compatible handoff moved staging to `f881fa9e`
+on 8002. A held ordinary readiness request returned 200 from the old
+release after the new release was ready. The old authenticated notification
+stream reached HTTP EOF, the proxy reported two outstanding requests
+and then a drain, and the retired process sealed with exit code 0.
+The reconnected client got the refresh event and read one synthetic
+notification created during reconnection and one after it, each exactly
+once in the summary. All 90 public readiness/signup probes returned
+their expected statuses. A separate staging test used Node's native
+EventSource through an isolated local bridge. After controlled EOF, the
+same EventSource automatically reconnected once and refreshed its summary.
+Both disposable accounts and sessions were removed. An authenticated
+in-app browser check remains pending.
+
+Production remains unchanged. Existing live streams use the earlier
+iterator, so changing release controls, expiring sessions, or resending
+the old stop signal would not retire them. Closing or reloading an
+affected signed-in tab can end its stream without server intervention.
+Confirm a drop in the paired connections and verify that all requests
+have drained before retiring either process. Targeted forced closure
+would require request-to-socket evidence for the individual streams.
+The unidentified ninth response prevents treating the whole old proxy
+as notification-only.
+
 ## Retired live notification streams diagnosed (6 December 2026)
 
 The connector's read-only goroutine profile showed nine HTTP handlers
