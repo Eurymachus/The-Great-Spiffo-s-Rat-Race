@@ -1,5 +1,43 @@
 # Website: Current Focus
 
+## Online backup feasibility and legacy follow-up (6 December 2026)
+
+At the refreshed live inspection, 8010/8011 each had four established
+connections and 8012/8000 each had two. Three distinct recipients on
+8011 and two on 8000 still showed advancing notification polls. No
+sample showed active non-notification SQL on those cohorts. This did
+not identify each HTTP request. No retired process qualified for an
+unambiguous cleanup. All 82 public signup and readiness probe pairs
+passed, from 21:53:29 to 21:56:28 UTC.
+
+The existing coordinated package still verifies with a 30-hour
+freshness cutoff of 7 December at 10:20:54 UTC. Both production tasks
+remain enabled. The next capture at 04:20 UTC will refuse before
+maintenance if the extra trees persist. No production capture ran.
+
+An isolated PostgreSQL 18.4 fixture using the staging binaries proved
+one candidate online approach. It acquired an exclusive session-level
+file-writer lock before starting a repeatable-read transaction,
+exported that transaction's snapshot, used `pg_dump --snapshot` and
+copied synthetic media and quarantine while holding the lock.
+A separate signup-like transaction committed during the capture.
+A cooperating file writer was refused until the lock released. A
+separate `pg_restore` recovered the pre-snapshot signup and matching
+file digests. The post-snapshot signup remained in the source, as
+expected. Neither serving database was accessed. The disposable
+cluster was shut down.
+
+Before using this approach for the site, inventory and fence every
+file writer, including avatars, admin uploads, generated artwork and
+background file cleanup. Acquire the writer lock before any file
+change and keep it through the matching database commit or rollback.
+An older process that can still write files cannot participate safely
+until it is retired or upgraded. Keep protected configuration stable
+during capture, validate database references against the copied files,
+and rehearse a full application restore on staging. Test normal signup
+during capture and release of the lock on interruption. The current
+coordinated capture guards and schedules were not changed.
+
 ## Legacy connection and backup follow-up (6 December 2026)
 
 At 21:46 UTC, the 8010 → 8011 path had six established connections
