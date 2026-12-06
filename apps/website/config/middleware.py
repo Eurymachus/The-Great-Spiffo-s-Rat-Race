@@ -4,7 +4,7 @@ from django.conf import settings
 from django.http.request import split_domain_port
 from django.template.response import TemplateResponse
 from django.urls import reverse
-from .ip_preview import trusted_preview_address
+from .ip_preview import matches_preview_address, trusted_preview_address
 from .release_controls import MESSAGES, current_state, enabled, model_available, route_control
 
 
@@ -76,7 +76,9 @@ class MaintenanceModeMiddleware:
             address = trusted_preview_address(request)
             if address:
                 state = current_state()
-                if state.get("ip_preview_enabled") and address in state.get("ip_preview_addresses", "").splitlines():
+                if state.get("ip_preview_enabled") and matches_preview_address(
+                    address, state.get("ip_preview_addresses", "")
+                ):
                     request.user._ip_release_preview = True
                     response = self.respond(request, host)
                     response["Cache-Control"] = "private, no-store"

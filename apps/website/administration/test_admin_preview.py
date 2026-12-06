@@ -95,4 +95,8 @@ class AdminPreviewTests(TestCase):
         response = self.client.get(reverse("registry:register"), HTTP_HOST="dev.example.test")
         self.assertContains(response, "Sign Up")
         self.assertContains(response, "Admin preview: release closed")
+        self.assertContains(response, "This preview cannot create an account.")
+        self.assertNotContains(response, "registration_validation.js")
+        self.assertNotContains(response, "data-validation-url")
+        self.assertContains(response, '<button type="submit" disabled>Create account</button>')
         self.assertEqual(self.client.session["_auth_user_id"], str(self.owner.pk))

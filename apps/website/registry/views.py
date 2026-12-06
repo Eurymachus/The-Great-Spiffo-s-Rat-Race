@@ -480,6 +480,7 @@ def register(request):
         {
             "form": form,
             "turnstile_site_key": turnstile_site_key(),
+            "display_only_preview": bool(is_staff_theme_preview or is_admin_registration_preview),
         },
         status=status,
     )

@@ -1,6 +1,7 @@
 from django.core.exceptions import ValidationError
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
+from config.ip_preview import normalize_addresses
 
 from pages.models import NavigationItem, Page
 from registry.models import Participant
@@ -51,7 +52,50 @@ class IPPreviewTests(TestCase):
         self.assertEqual(response.redirect_chain, [("/signup/", 302)])
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'name="email"')
+        self.assertContains(response, "data-validation-url")
+        response = self.client.post(reverse("registry:validate_registration_field"), {
+            "field": "nickname", "value": "Preview Racer",
+        }, **self.headers)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.json()["valid"])
         self.assertFalse(Participant.objects.exists())
+
+    def test_ipv6_subnet_matches_rotating_addresses_but_still_requires_ingress_and_gates(self):
+        self.controls.ip_preview_addresses = "2606:4700:4700:101::/64"
+        self.controls.save()
+        for ip, proof, expected in (
+            ("2606:4700:4700:101::1", TOKEN, 200),
+            ("2606:4700:4700:101:dead:beef:feed:cafe", TOKEN, 200),
+            ("2606:4700:4700:102::1", TOKEN, 503),
+            ("2606:4700:4700:101::1", "", 503),
+            ("2606:4700:4700:101::1", "b" * 64, 503),
+        ):
+            with self.subTest(ip=ip, expected=expected):
+                response = self.client.get("/signup/", **{
+                    **self.headers,
+                    "HTTP_CF_CONNECTING_IP": ip,
+                    "HTTP_X_RATRACE_PREVIEW_INGRESS": proof,
+                })
+                self.assertEqual(response.status_code, expected)
+                self.assertFalse(response.wsgi_request.user.is_authenticated)
+        self.controls.registration_admin_preview = False
+        self.controls.save()
+        self.assertEqual(self.client.get("/signup/", **{
+            **self.headers, "HTTP_CF_CONNECTING_IP": "2606:4700:4700:101::1",
+        }).status_code, 403)
+
+    def test_network_validation_preserves_exact_public_addresses(self):
+        self.assertEqual(
+            normalize_addresses("1.1.1.1\n2606:4700::0111\n2606:4700:4700:0101::/64"),
+            "1.1.1.1\n2606:4700::111\n2606:4700:4700:101::/64",
+        )
+        for entry in (
+            "2606:4700:4700:101::/63", "2606:4700:4700:101::/65",
+            "2606:4700:4700:101::1/64", "2606:4700:4700:101::/064",
+            "2001:db8::/64", "fc00::/64", "ff00::/64", "1.1.1.0/24", "bad/64",
+        ):
+            with self.subTest(entry=entry), self.assertRaises(ValidationError):
+                normalize_addresses(entry)
 
     def test_spoof_nonmatching_and_missing_edge_configuration_fail_closed(self):
         for address, token in (

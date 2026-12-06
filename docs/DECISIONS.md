@@ -1,5 +1,15 @@
 # Decisions
 
+## 2026-12-06 - Trial IPv6 /64 release preview eligibility on staging
+
+Accept exact public IPv4 and IPv6 addresses and strict public IPv6 /64
+network addresses. The network admits every device in the subnet to
+request-scoped preview eligibility. Ingress proof, per-feature flags,
+authentication and permissions still apply. An anonymous preview signup
+uses the regular age gate. Signed-in admin and theme previews display the
+form without submitting it or calling interactive validation.
+This rollout applies to staging.
+
 ## 2026-12-04 - Throttle participant and admin password sign-in
 
 Password sign-in shares durable, atomic rate buckets across public,
