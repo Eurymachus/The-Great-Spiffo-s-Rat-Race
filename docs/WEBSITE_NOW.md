@@ -1,5 +1,32 @@
 # Website: Current Focus
 
+## Legacy production paths retired (6 December 2026)
+
+After approval to drop the remaining obsolete connections, scope
+checks matched the old proxy and web process identities and kept them
+separate from live 8013/8014 and its worker. Repeated read-only database
+samples found no open transactions or other active operations on the
+legacy web processes. Their tasks were disabled and both web processes
+were asked to stop cooperatively.
+
+After the grace interval, only the obsolete proxies were stopped.
+Four downstream connections on 8010 and two on 8012 were dropped.
+Both old web processes, 8011 and 8000, then sealed with exit code 0.
+No old listener or established connection remained, and no active web,
+proxy, worker or database process was stopped. All 30 public signup
+and readiness probe pairs passed from 22:05:03 to 22:05:36 UTC.
+
+The old tasks, selectors, releases and protected configuration were
+preserved. To restore rollback, enable and start the old web 8000 task
+and proxy 8012 task, verify release `090a0bbb` and its retained worker
+through 8012, then reroute both live hostnames only if authorized.
+
+Full-backup preflight passed with one live web and one worker. The
+scheduled integrity check and direct verification passed against the
+existing package. Both schedules remain enabled. No capture or
+maintenance was started. The next coordinated capture still uses the
+normal maintenance and writer-pause process.
+
 ## Online backup feasibility and legacy follow-up (6 December 2026)
 
 At the refreshed live inspection, 8010/8011 each had four established

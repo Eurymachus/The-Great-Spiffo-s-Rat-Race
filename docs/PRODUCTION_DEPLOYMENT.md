@@ -89,9 +89,9 @@ The scheduled integrity check passed again at 21:55:49 GMT.
 
 Live Cloudflare ingress uses the persistent `RatRaceOriginProxyExtension`
 task on loopback port 8013 with web 8014 selected. The previous
-`RatRaceOriginProxyParallel` task on 8012 remains ready for rollback to
-web 8000. The older 8010 proxy and retired web 8011 remain running for
-their established connections. Proxies 8010 and 8012 share their legacy
+`RatRaceOriginProxyParallel` task on 8012 and web 8000 are disabled but
+can be restarted for rollback. The older proxy 8010 and web 8011 have
+also exited and their tasks are disabled. Proxies 8010 and 8012 share their legacy
 selector. The extension has a separate selector. Staging ingress uses the supervised parallel proxy on
 8009 with 8007 retained for rollback, and uses extension web slots 8006
 and 8008. Start and verify 8006 before routing staging back to 8007.
