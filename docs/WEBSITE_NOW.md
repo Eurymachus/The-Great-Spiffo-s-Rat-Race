@@ -16,6 +16,14 @@ shutdown receipt did not seal within the handoff deadline. The attempted
 rollback was refused because that listener had already closed. The new
 slot remained ready and selected. The old task was not forcibly terminated.
 
+The follow-up at 17:07 UTC verified that the disabled old task owns a
+distinct web process tree with no listening socket. Its Uvicorn log stops
+at waiting for connections to close. Ten established connections from
+the active proxy still reached the old process, and all 14 PostgreSQL
+sessions belonging to it were idle. HTTP request inactivity could not be
+established, so the old process was left running. Live readiness and
+public signup still returned HTTP 200.
+
 The approved home IPv6 /64 replaced its one matching exact IPv6 entry
 on live. The exact IPv4, all other release fields, and the disabled live
 IP preview master switch were preserved. Missing or invalid ingress proof
