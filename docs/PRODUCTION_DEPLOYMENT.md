@@ -302,6 +302,30 @@ observation. Retire or replace the older listener as a separate operation
 after verifying that the deployment and backup tools resolve the active
 listener.
 
+For the request-drain proxy trial, staging has a parallel listener on
+8007 and the existing listener on 8005. Both read the same staging
+selection file. From an authenticated in-app Cloudflare session, edit
+only the `dev.tgsrr.com` tunnel route from
+`http://127.0.0.1:8005` to `http://127.0.0.1:8007`. Keep public homepage,
+readiness, signup and admin sign-in probes running. Confirm the connector's
+applied configuration before attributing edge responses to the candidate.
+Use the existing staging preview to load the age gate, the signup form
+and Turnstile while checking CSP in the browser. Revert only the staging
+route to 8005 if checks fail. Keep both listeners running during either
+direction of the switch so already-started requests retain their origin.
+
+For a separately authorized live rollout, first check that the out-of-rotation
+proxy on 8012 has no active traffic, then install the candidate there
+without touching 8010. Keep both on the shared live selection file and
+verify direct signup, CSP, readiness, and fallback in isolation. Change
+the apex and www tunnel routes to 8012, monitor signup before, during and
+after, and reverse both routes to 8010 if any gate or readiness check
+fails. Verify that the connector has applied both routes and the backup
+and deployment tools resolve 8012. Existing sockets stay owned by 8010.
+Keep 8010 and its retired upstream running while any exchanges remain
+unclassified. Never recycle the old listener just to obtain a clean
+shutdown receipt.
+
 ```powershell
 . .\deployment\windows\RatRaceProcessHelpers.ps1
 $ingress = Get-RatRaceLiveIngressProxy 'G:\RatRace'

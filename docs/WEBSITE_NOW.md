@@ -1,5 +1,19 @@
 # Website: Current Focus
 
+## Parallel staging proxy prepared (6 December 2026)
+
+The `a12b2d84` proxy is running under `RatRaceStagingOriginProxyParallel`
+on loopback port 8007. It shares the staging slot selector and reports
+ready on `d90f9e03`. Direct checks matched the external staging homepage,
+readiness, signup gate and admin sign-in statuses. The candidate retained
+the expected CSP and Turnstile sources. Previous fixture tests covered a
+held request across selection, idle socket closure and timeout isolation.
+
+The Cloudflare connector still routes `dev.tgsrr.com` to 8005. No route
+was changed. The cutover and external browser acceptance require an
+authenticated in-app Cloudflare session. Both staging listeners are
+running. Production stays on `090a0bbb` via 8010 with signup open.
+
 ## Retired proxy drain investigation (6 December 2026)
 
 Live remains on `090a0bbb` via the existing proxy on 8010. At 17:53 UTC
