@@ -1,5 +1,24 @@
 # Website: Current Focus
 
+## Signed-in browser notification handoff on staging
+
+Through proxy 8007, staging switched from `f881fa9e` on port 8002 to
+identical application code in `67de82a6` on 8006. The owner kept the
+signed-in in-app browser on the account page. PostgreSQL connection
+metadata matched one notification polling session for the test
+account to the old web PID before handoff, then to the new web PID
+after handoff. Queries on the new slot advanced between samples.
+The proxy recorded one outstanding request at retirement and then
+a drain. The retired task was disabled and sealed with exit code 0.
+
+All 135 public staging probes from 20:03:30 to 20:04:17 UTC matched
+their expected statuses. At 20:04:36 UTC one authorized staging-only
+in-app notification changed the account's server unread count from
+seven to eight. The same in-app browser tab updated its badge from
+seven to eight without a reload or navigation. Opening the bell then
+showed exactly one item titled `Staging test: notification reconnect`.
+No email was sent. Live systems and release controls were unchanged.
+
 ## Staging notification stream retirement trial
 
 The notification iterator now honors the existing private web stop
