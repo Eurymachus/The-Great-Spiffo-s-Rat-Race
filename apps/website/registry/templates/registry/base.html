@@ -10,7 +10,7 @@
     <meta property="og:title" content="{{ site_full_title }}">
     <meta property="og:type" content="website">
     {% if site_social_image_url %}<meta property="og:image" content="{{ site_social_image_url }}">{% endif %}
-    <script>
+    <script{% if request.csp_nonce %} nonce="{{ request.csp_nonce }}"{% endif %}>
         document.documentElement.classList.add("fonts-loading", "menu-enhanced");
         (() => {
             let revealed = false;

@@ -1,9 +1,33 @@
+from secrets import token_urlsafe
+
 from django.conf import settings
 from django.http.request import split_domain_port
 from django.template.response import TemplateResponse
 from django.urls import reverse
 from .ip_preview import trusted_preview_address
 from .release_controls import MESSAGES, current_state, enabled, model_available, route_control
+
+
+class ContentSecurityPolicyMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        request.csp_nonce = token_urlsafe(24)
+        response = self.get_response(request)
+        if response.get("Content-Type", "").split(";", 1)[0] != "text/html":
+            return response
+
+        policy = ["object-src 'none'", "base-uri 'none'"]
+        match = getattr(request, "resolver_match", None)
+        if not match or match.namespace != "admin":
+            turnstile = "https://challenges.cloudflare.com"
+            policy.extend((
+                f"script-src 'self' 'nonce-{request.csp_nonce}' {turnstile}",
+                f"frame-src {turnstile}",
+            ))
+        response.setdefault("Content-Security-Policy", "; ".join(policy))
+        return response
 
 
 class ReleaseControlMiddleware:

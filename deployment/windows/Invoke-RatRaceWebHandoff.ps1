@@ -8,11 +8,15 @@ param(
     [switch]$SignupEmailCorrection,
     [switch]$ParticipantActivity,
     [switch]$WorkerDashboard,
-    [switch]$AccountAudit
+    [switch]$AccountAudit,
+    [switch]$StagingContentSecurityPolicy
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $staging = $Environment -eq 'Staging'
+if ($StagingContentSecurityPolicy -and -not $staging) {
+    throw 'The content security policy trial is staging only.'
+}
 $root = if ($staging) {'G:\RatRace_Staging'} else {'G:\RatRace'}
 $hostName = if ($staging) {'dev.tgsrr.com'} else {'tgsrr.com'}
 $primary = if ($staging) {'RatRaceStagingWeb'} else {'RatRaceWeb'}
@@ -105,7 +109,11 @@ function Assert-EligibleDiff([string]$Baseline) {
         if ($path -notmatch $allowed -and !($SignupEmailCorrection -and $path -cin $signupPaths) -and
             !($ParticipantActivity -and $path -cin $activityPaths) -and
             !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py') -and
-            !($AccountAudit -and $path -cin $auditPaths)) {
+            !($AccountAudit -and $path -cin $auditPaths) -and
+            !($StagingContentSecurityPolicy -and $path -cin @(
+                'apps/website/config/middleware.py',
+                'apps/website/config/settings_windows_staging.py'
+            ))) {
             throw "Handoff does not support $path. Use the planned release process."
         }
     }
