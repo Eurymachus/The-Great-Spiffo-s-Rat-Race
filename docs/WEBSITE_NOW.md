@@ -16,6 +16,22 @@ candidate service was started and `090a0bbb` was not retired. Public
 readiness and signup stayed healthy on 8012 with the existing worker.
 Four signup probes returned 200 and the www route preserved its 301.
 
+The running 8012 proxy accepts only web ports 8000 and 8011 at startup.
+The selector rejects a third port, and the serving proxy would return
+maintenance if its shared selector named one. The web handoff and backup
+tools also assume two named web tasks and the same port pair. An unused
+loopback port alone is insufficient.
+
+A non-disruptive extension would need a separate proxy with its own
+selector and a new supervised web task. Rehearse that layout on staging
+first, including backup verification, recovery to the old selection,
+readiness-gated ingress switching, and held-request drain. Preserve the
+existing live selector, proxy and tasks while bringing up the parallel
+path. Production tooling would need to resolve and validate the new task,
+slot and selector before switching ingress. The existing old notification
+streams would still require a natural close or separate request-level
+cleanup proof. No third-slot production changes have been made.
+
 ## Signed-in browser notification handoff on staging
 
 Through proxy 8007, staging switched from `f881fa9e` on port 8002 to
