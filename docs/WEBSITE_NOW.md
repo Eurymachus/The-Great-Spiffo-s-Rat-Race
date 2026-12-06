@@ -1,5 +1,36 @@
 # Website: Current Focus
 
+## Notification retirement fix live on independent extension
+
+Both production hostnames now route to the supervised proxy on 8013.
+Its independent selector points to web 8014 on `73712a56` with retained
+worker `8271ae5`. The application tree matches the staging-tested
+candidate. The handoff verified the exact checkpoint
+`backup-20261206T042023Z-dd2d8d5e`, an empty migration plan, normal signup,
+CSP and Turnstile sources. An isolated fallback returned the expected
+branded 503 before public routing changed. A synthetic held request
+returned HTTP 200 from 8000 after new requests reached 8014.
+
+From 21:25:21 to 21:30:36 UTC, all 1,072 public probes returned their
+expected statuses, including 224 after both routes applied. All 268
+signup and resend probes per route returned 200, and all 268 www probes
+preserved the canonical 301. There were no failed probes or extension
+proxy errors. Registration stayed open and release controls were unchanged.
+
+Deployment and protected backup tooling both resolved 8013 and the
+supervised 8014 task. The scheduled integrity check passed against the
+existing checkpoint. No new capture ran. The capture guard refuses
+before maintenance while the additional web trees remain. The rollback
+proxy on 8012 remains ready on `090a0bbb` via 8000.
+
+At verification, 8010 and retired 8011 each retained six established
+connections. The disabled 8011 task was still running without a listener.
+The 8012 proxy and its 8000 web each had three established connections.
+All older tasks and sockets were left alone. The new notification code
+does not change those earlier requests. Graceful notification retirement
+and browser reconnect were verified on staging, not by retiring a live
+web during this rollout. Staging stayed on proxy 8009.
+
 ## Independent staging slot rehearsed (6 December 2026)
 
 Staging serves `914a2db4` on web 8008 through the supervised proxy on

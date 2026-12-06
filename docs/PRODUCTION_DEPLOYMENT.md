@@ -87,12 +87,14 @@ The scheduled integrity check passed again at 21:55:49 GMT.
 
 ## Standard Windows deployment process
 
-Live Cloudflare ingress uses the persistent `RatRaceOriginProxyParallel`
-task on loopback port 8012. The prior `RatRaceOriginProxy` task on 8010
-remains running for existing connections and immediate rollback. Both
-serve the same maintenance fallback and share the selection of live web
-slot 8000 or 8011. Staging ingress uses the supervised parallel proxy on
-8007 with 8005 retained for rollback, and uses web slots 8002 and 8006.
+Live Cloudflare ingress uses the persistent `RatRaceOriginProxyExtension`
+task on loopback port 8013 with web 8014 selected. The previous
+`RatRaceOriginProxyParallel` task on 8012 remains ready for rollback to
+web 8000. The older 8010 proxy and retired web 8011 remain running for
+their established connections. Proxies 8010 and 8012 share their legacy
+selector. The extension has a separate selector. Staging ingress uses the supervised parallel proxy on
+8009 with 8007 retained for rollback, and uses extension web slots 8006
+and 8008. Start and verify 8006 before routing staging back to 8007.
 Keep the proxy running through application releases.
 Live handoff and coordinated backup tools resolve the active proxy from
 the connector's two live hostname routes and confirm its task and process.
@@ -357,12 +359,38 @@ Integrity checks support parallel processes. A coordinated capture
 requires exactly one staging web process tree and refuses before
 disabling tasks when another tree remains. Startup and recovery use
 the registered supervised tasks, with the selection persisted in each
-proxy's own file. This extension defines staging ports and tasks only.
+proxy's own file.
+
+### Independent live extension
+
+The supported live extension is proxy 8013 with web slots 8000 and
+8014. It has its own selector and the supervised
+`RatRaceOriginProxyExtension` and `RatRaceWebExtension` tasks. The retired
+8011 task is outside this layout. Prepare with
+`Install-RatRaceExtensionProxy.ps1 -Environment Live`, then use
+`Invoke-RatRaceWebHandoff.ps1 -Environment Live -PrepareLiveExtension`
+with the reviewed candidate, checkpoint and compatibility flags.
+Preparation requires both live routes on 8012 and web 8000 ready.
+It verifies an empty migration plan and full candidate readiness before
+selecting 8014 only on the independent proxy.
+
+Route both live hostnames to 8013 only after the direct signup, CSP,
+readiness and held-request checks pass. Keep 8012 and web 8000 running
+and leave their selector on 8000 for rollback. Keep the 8010 proxy and
+retired 8011 task untouched while they still own requests. If rollback
+is necessary, return both live hostnames to 8012 and verify the old
+release and worker. Do not change only one hostname as a final state.
+
+The protected live backup runner resolves the selected web task and
+proxy port from the connector. Integrity checks can run with parallel
+web processes. A coordinated capture refuses before maintenance while
+more than one web process tree remains. The independent selector and
+scheduled startup tasks are also used for recovery.
 
 ```powershell
 . .\deployment\windows\RatRaceProcessHelpers.ps1
 $ingress = Get-RatRaceLiveIngressProxy 'G:\RatRace'
-& $ingress.Node $ingress.Script select $ingress.State $ingress.Port 8000 8011 maintenance
+& $ingress.Node $ingress.Script select $ingress.State $ingress.Port $ingress.Slots[0] $ingress.Slots[1] maintenance
 ```
 
 1. Drain in-flight requests and jobs. Stop the scoped live web and worker
