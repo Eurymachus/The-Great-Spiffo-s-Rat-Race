@@ -13,8 +13,9 @@ writer audit and hosted rollout gates.
 
 Production and public staging remain on their existing releases and scheduled
 backup paths. The next scheduled production capture is 7 December at 04:20 UTC.
-Hosted enablement requires the existing deployment mutex and verification
-that every host writer participates.
+The opt-in hosted launcher now shares the existing deployment mutex. It
+requires coordinated web and worker processes on the same release before it
+can capture. The current mixed-release staging preflight refused it as expected.
 
 ## Legacy production paths retired (6 December 2026)
 

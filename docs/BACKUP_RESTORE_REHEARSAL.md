@@ -22,10 +22,16 @@ skips work before claiming a job while the fence is held.
 | Reference updates, decompilation and leaderboard packages | The worker fences the cycle before claiming jobs and through subprocess completion and DB updates. The raw reference, decompile and package entry points require the fence. Candidate capture also rejects snapshots with active or unresolved external jobs. |
 | Health, generated static files and direct host tooling | Coordinated readiness checks avoid filesystem mutation. Generated static files are rebuilt from captured release assets. Host deploy, backup and recovery scripts must share the installation host mutex. Out-of-band copies, file editors, Steam maintenance, and independent scripts that write captured roots must share that mutex or the writer fence before a hosted rollout. Steam authentication cache, process logs, and transient subprocess output are outside the recovery roots. |
 
-The existing hosted tasks retain their Windows maintenance and staging backup
-mutexes. The candidate capture entry point accepts only its isolated high-port
-source and serializes capture with the isolated source operation lock. Neither
-the old maintenance guards nor their task schedules were changed. Protected
+The existing live and staging launchers expose an explicit `OnlineCapture`
+mode that dispatches before their legacy maintenance branch. The coordinated
+runner takes the same Windows kernel mutex as the selected deployment and existing
+backup path. These are `Global\RatRaceStagingBackup` and
+`Global\RatRaceLiveMaintenance`. It holds the mutex through hosted preflight,
+the database/file capture and independent package verification. The isolated
+launcher takes a per-root mutex using the same Windows primitive. Python and
+PowerShell exclusion was exercised in both directions, including release after
+a capture exception. Neither the old maintenance guards nor their schedules
+were changed. Protected
 artifacts use the existing restrictive ACL helper. A failed capture has no
 completed manifest or temporary password file. The manifest is published by
 rename after the source checks and exporter validation succeed.
@@ -82,6 +88,11 @@ rename after the source checks and exporter validation succeed.
 Fifteen artifact and staging backup unit tests passed. A broader 150-test
 Django run had six non-passing cases. The same four failures and two errors
 reproduced against the unchanged parent commit in an isolated test directory.
+The launcher follow-up passed 20 artifact, staging and mutex tests. A targeted
+87-test Django run had two non-passing managed-page subcases, both reproduced
+on `175cd6ee`. The synthetic PostgreSQL rehearsal also passed with the
+deployment mutex, a live child process, and an `on_commit` callback checking
+the database fence.
 
 ### Reproduce the checks
 
@@ -101,14 +112,32 @@ $pgBin = 'G:\RatRace_Staging\postgres\runtime\pgsql\bin'
 & $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin --existing-backups 'G:\RatRace_Staging\backups'
 ```
 
-Before enabling this on a hosted installation, verify that every serving and
-retiring web process, worker, and scheduled file writer uses the fence. Wire
-the hosted capture entry point to the same named Windows mutex as deployment
-and recovery. Rehearse the exact hosted configuration and measure capture at
-representative storage volume. File mutations pause for the entire online
-capture, so a separate file-write availability target is needed before trying
-that configuration on live. A Python advisory lock cannot coordinate a file
-operation made by an unrelated process that ignores it.
+The hosted launcher refuses capture unless the serving web and worker have the
+same release and runtime, match their current protected environments and report
+coordinated readiness. It refuses unexpected parallel writer processes. The
+read-only preflight against current staging rejected the mixed web/worker
+releases as expected. Before adoption, deploy both coordinated writers and
+rehearse the exact hosted configuration. Ad hoc file changes to shared assets
+must participate in the same installation mutex or writer fence.
+
+The reference installation and decompile tree are retained in a coordinated
+package. Reacquiring an exact Steam build and reproducing decompiler output
+would otherwise depend on the external depot, tool versions and inputs.
+Generated leaderboard packages are retained alongside database job records
+because the current leaderboard can change and an earlier published package can
+be needed for reconciliation. The rehearsal's staging leaderboard directory
+was empty before the synthetic test file was added. Static files are rebuilt
+from the backed-up release. Steam authentication cache and provider credentials
+outside the protected deployment environment remain environmental prerequisites.
+
+The hosted task audit found one enabled application web task and one worker in
+each environment, plus proxy, backup/check and retention-preview tasks.
+The latter only read or maintain their protected artifact roots. No separate
+scheduled application file writer was found. Direct presentation import holds
+the writer fence outside its database transaction, presentation export and
+deployment-check write probes acquire a shared fence, and raw leaderboard
+snapshot writes require it. Hosted Python launchers suppress bytecode writes
+into an immutable release when coordination is enabled.
 
 ## Coordinated backup recovery verification
 

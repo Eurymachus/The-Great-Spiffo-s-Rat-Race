@@ -1,8 +1,12 @@
-param([Parameter(Mandatory=$true)][ValidateSet('Capture','Check','Preview')][string]$Mode)
+param([Parameter(Mandatory=$true)][ValidateSet('Capture','OnlineCapture','Check','Preview')][string]$Mode)
 $ErrorActionPreference = 'Stop'
 $root = 'G:\RatRace'
 $state = Join-Path $root 'backup-operations'
 if (!$PSScriptRoot.StartsWith($state + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Use the protected live bundle.' }
+if ($Mode -eq 'OnlineCapture') {
+    & (Join-Path $PSScriptRoot 'Run-RatRaceOnlineBackup.ps1') -Environment Live
+    return
+}
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
 $backupRoot = Join-Path $state 'packages'
 $names = @('RatRaceWeb','RatRaceWorker')

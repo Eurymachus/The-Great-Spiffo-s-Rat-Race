@@ -8,6 +8,7 @@ from django.core.files.base import ContentFile
 from django.db import transaction
 
 from branding.models import ManagedImage, SiteBranding, WebsiteTheme
+from config.file_checkpoint import file_writer
 from pages.code_pages import synchronise_code_managed_pages
 from pages.models import (
     CodeManagedPage,
@@ -186,6 +187,7 @@ def build_presentation():
     }
 
 
+@file_writer()
 def export_presentation(package_path):
     package_path = Path(package_path).resolve()
     staging = package_path.with_name(f"{package_path.name}.staging")
@@ -313,6 +315,7 @@ def _validated(instance):
     return instance
 
 
+@file_writer()
 @transaction.atomic
 def import_presentation(package_path):
     presentation, package_path = load_and_validate_package(package_path)

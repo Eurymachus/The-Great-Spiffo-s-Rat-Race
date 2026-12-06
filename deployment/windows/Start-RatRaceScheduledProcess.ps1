@@ -56,6 +56,9 @@ try {
         throw 'The release is missing its log rotation runner.'
     }
     & (Join-Path $PSScriptRoot 'Import-RatRaceEnvironment.ps1') -EnvironmentFile $EnvironmentFile
+    if ($env:FILE_CHECKPOINT_COORDINATION -eq '1') {
+        $env:PYTHONDONTWRITEBYTECODE = '1'
+    }
     Set-Location -LiteralPath (Join-Path $releasePath 'apps\website')
     $archiveRoot = Join-Path $logDirectory 'routine'
     New-Item -ItemType Directory -Path $archiveRoot -Force | Out-Null

@@ -88,6 +88,7 @@ def readiness(request):
         {
             "status": "ready" if ready else "unavailable",
             "release": settings.RELEASE_ID,
+            "file_checkpoint_coordination": coordination_enabled(),
             "checks": checks,
             "features": release_state(),
         },

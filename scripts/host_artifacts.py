@@ -23,34 +23,66 @@ def utcnow():
     return datetime.now(timezone.utc)
 
 
+def io_path(path):
+    path = Path(os.path.abspath(path))
+    text = str(path)
+    if os.name != 'nt' or text.startswith('\\\\?\\'):
+        return path
+    if text.startswith('\\\\'):
+        return Path('\\\\?\\UNC\\' + text[2:])
+    return Path('\\\\?\\' + text)
+
+
+def ordinary(info):
+    if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
+        raise ValueError('Symlinks and reparse points are not permitted.')
+    return info
+
+
 def checked(path):
     path = Path(os.path.abspath(path))
     for part in [*reversed(path.parents), path]:
-        if part.exists() or part.is_symlink():
-            info = part.lstat()
-            if stat.S_ISLNK(info.st_mode) or getattr(info, 'st_file_attributes', 0) & 0x400:
-                raise ValueError('Symlinks and reparse points are not permitted.')
+        try:
+            ordinary(io_path(part).lstat())
+        except FileNotFoundError:
+            continue
     return path
 
 
 def digest(path):
-    with open(path, 'rb') as stream:
+    with open(io_path(path), 'rb') as stream:
         return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def inventory(root):
-    root = checked(root)
+    root = io_path(checked(root))
     result = {}
-    for path in sorted(root.rglob('*')):
-        checked(path)
-        key = path.relative_to(root).as_posix()
-        if path.is_dir():
-            result[key + '/'] = None
-        elif path.is_file():
-            result[key] = digest(path)
-        else:
-            raise ValueError('Unsupported file type in artifact.')
+
+    def fail(error):
+        raise error
+
+    for directory, folders, files in os.walk(root, onerror=fail):
+        folders.sort()
+        for name in folders + sorted(files):
+            path = Path(directory) / name
+            key = path.relative_to(root).as_posix()
+            information = ordinary(path.lstat())
+            if stat.S_ISDIR(information.st_mode):
+                result[key + '/'] = None
+            elif stat.S_ISREG(information.st_mode):
+                result[key] = digest(path)
+            else:
+                raise ValueError('Unsupported file type in artifact.')
     return result
+
+
+def copy_tree(source, target, *, dirs_exist_ok=False):
+    def reject_links(directory, names):
+        for name in names:
+            ordinary((Path(directory) / name).lstat())
+        return ()
+    shutil.copytree(io_path(source), io_path(target), symlinks=True,
+                    ignore=reject_links, dirs_exist_ok=dirs_exist_ok)
 
 
 def protect(root):
@@ -81,7 +113,7 @@ def read_environment(path):
 
 
 def capture(root, environment, pg_bin, sources, release, *,
-            snapshot=None, source_names=None, validate_checkpoint=None):
+            snapshot=None, source_names=None, validate_checkpoint=None, worker_environment=None):
     root, environment, pg_bin = checked(root), checked(environment), checked(pg_bin)
     if not root.is_dir():
         raise ValueError('Backup parent must already exist and be reviewed.')
@@ -110,6 +142,7 @@ def capture(root, environment, pg_bin, sources, release, *,
     protect(target)
     # Incomplete captures stay unmarked and cannot be pruned automatically.
     config_hash = digest(environment)
+    worker_hash = digest(checked(worker_environment)) if worker_environment else None
     before = [inventory(source) for source in source_paths]
     passfile = target / '.pgpass'
     escape = lambda text: text.replace('\\', '\\\\').replace(':', '\\:')
@@ -131,12 +164,17 @@ def capture(root, environment, pg_bin, sources, release, *,
     finally:
         passfile.unlink(missing_ok=True)
     shutil.copyfile(environment, target / 'protected.env')
+    if worker_environment:
+        shutil.copyfile(worker_environment, target / 'protected-worker.env')
     for index, source in enumerate(source_paths):
-        shutil.copytree(source, target / ('files-' + str(index)), symlinks=True)
+        copy_tree(source, target / ('files-' + str(index)))
     after = [inventory(source) for source in source_paths]
     copies = [inventory(target / ('files-' + str(index))) for index in range(len(source_paths))]
     if before != after or before != copies or digest(environment) != config_hash or digest(target / 'protected.env') != config_hash:
         raise ValueError('Files changed during capture; artifact remains incomplete.')
+    if worker_environment and (digest(worker_environment) != worker_hash or
+                               digest(target / 'protected-worker.env') != worker_hash):
+        raise ValueError('Worker configuration changed during capture.')
     files = inventory(target)
     manifest = dict(format=FORMAT, kind='backup', completed_at=utcnow().isoformat(),
                     release=release, consistency='database-snapshot-and-stable-files-not-coordinated',
@@ -204,7 +242,7 @@ def expire(root, apply=False, now=None):
             if target not in eligible(root, now):
                 raise ValueError('Expiry plan changed.')
             checked(target)
-            shutil.rmtree(target)
+            shutil.rmtree(io_path(target))
     return targets
 
 

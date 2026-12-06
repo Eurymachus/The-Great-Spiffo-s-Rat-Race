@@ -27,6 +27,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $websitePath "manage.py"))) {
 }
 
 & $environmentLoader -EnvironmentFile $EnvironmentFile
+if ($env:FILE_CHECKPOINT_COORDINATION -eq '1') {
+    $env:PYTHONDONTWRITEBYTECODE = '1'
+}
 Set-Location -LiteralPath $websitePath
 
 if ($Process -eq "Web") {

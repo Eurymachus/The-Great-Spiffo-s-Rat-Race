@@ -24,8 +24,9 @@ import zipfile
 import psycopg
 
 from capture_isolated_online_backup import SOURCE_NAMES, isolated_operation
-from host_artifacts import digest, inventory, protect, read_environment
+from host_artifacts import copy_tree, digest, inventory, io_path, protect, read_environment
 from staging_backup import verify_latest
+from windows_operation_mutex import isolated_mutex_name
 
 
 WEB = Path(__file__).resolve().parents[1] / "apps" / "website"
@@ -126,12 +127,12 @@ def seed_source(source):
     return client
 
 
-def capture_under_load(root, pg_bin, client):
+def capture_under_load(root, pg_bin, client, *, representative=False):
     from config.file_checkpoint import FileCheckpointBusy, checkpoint_connection, exported_snapshot, file_writer, LOCK_KEY
     from django.core.files.base import ContentFile
     from django.core.files.storage import default_storage
     from django.core.management import call_command
-    from django.db import connection, connections
+    from django.db import connection, connections, transaction
     from django.test import Client
     from django.urls import reverse
     from registry.models import Participant
@@ -150,21 +151,33 @@ def capture_under_load(root, pg_bin, client):
             str(root), "--pg-bin", str(binary_dir),
         ]
 
+    def assert_exclusive_blocked():
+        with checkpoint_connection() as observer:
+            assert not observer.execute("SELECT pg_try_advisory_lock(%s)", (LOCK_KEY,)).fetchone()[0]
+
     with file_writer(), file_writer():
+        with transaction.atomic():
+            transaction.on_commit(assert_exclusive_blocked)
+            child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(1)"])
+            try:
+                assert_exclusive_blocked()
+            finally:
+                assert child.wait(timeout=10) == 0
         failure = subprocess.run(command(), capture_output=True, timeout=30)
         assert failure.returncode == 1 and b"FileCheckpointBusy" in failure.stderr
     with isolated_operation(root):
         failure = subprocess.run(command(), capture_output=True, timeout=30)
-        assert failure.returncode == 1 and b"RuntimeError" in failure.stderr
+        assert failure.returncode == 1 and b"OperationBusy" in failure.stderr
     assert not list((root / "backups").iterdir())
 
-    missing_binaries = root / "no-postgresql-binaries"
-    missing_binaries.mkdir()
-    failure = subprocess.run(command(missing_binaries), capture_output=True, timeout=30)
-    assert failure.returncode == 1 and b"FileNotFoundError" in failure.stderr, failure.stderr
-    incomplete, = (root / "backups").iterdir()
-    assert not (incomplete / "artifact.json").exists()
-    assert not (incomplete / ".pgpass").exists()
+    if not representative:
+        missing_binaries = root / "no-postgresql-binaries"
+        missing_binaries.mkdir()
+        failure = subprocess.run(command(missing_binaries), capture_output=True, timeout=30)
+        assert failure.returncode == 1 and b"FileNotFoundError" in failure.stderr, failure.stderr
+        incomplete, = (root / "backups").iterdir()
+        assert not (incomplete / "artifact.json").exists()
+        assert not (incomplete / ".pgpass").exists()
 
     class ScenarioError(Exception):
         pass
@@ -201,13 +214,21 @@ def capture_under_load(root, pg_bin, client):
                 time.sleep(0.02)
             else:
                 raise RuntimeError("Timed out observing the candidate's exclusive fence.")
+            probe = subprocess.run(
+                ["powershell.exe", "-NoProfile", "-Command",
+                 "$m=New-Object Threading.Mutex($false,$env:RR_REHEARSAL_MUTEX); "
+                 "if($m.WaitOne(0)){$m.ReleaseMutex();exit 1};$m.Dispose()"],
+                env=dict(os.environ, RR_REHEARSAL_MUTEX=isolated_mutex_name(root)),
+                timeout=15,
+            )
+            assert probe.returncode == 0, "Deployment acquired the mutex during capture."
             # The exporter holds the lock before beginning the transaction. Wait for dump or copy.
             while not observer.execute(
                 "SELECT EXISTS (SELECT FROM pg_stat_activity WHERE datname=current_database() "
                 "AND application_name='ratrace-backup' AND wait_event_type='Lock')"
             ).fetchone()[0]:
-                assert proc.poll() is None and time.monotonic() - start < 30
-                time.sleep(0.02)
+                assert proc.poll() is None and time.monotonic() - start < (1800 if representative else 30)
+                time.sleep(0.10)
             assert client.post(reverse("registry:delete_avatar")).status_code == 503
             assert client.post(reverse("registry:upload_avatar"), {}).status_code == 503
             anonymous = Client()
@@ -223,7 +244,7 @@ def capture_under_load(root, pg_bin, client):
             except FileCheckpointBusy:
                 pass
             blocker.execute("COMMIT")
-        stdout, stderr = proc.communicate(timeout=120)
+        stdout, stderr = proc.communicate(timeout=3600 if representative else 120)
         assert proc.returncode == 0, stderr.decode(errors="replace")
     capture_seconds = time.monotonic() - start
     target = verify_latest(root / "backups")
@@ -276,6 +297,37 @@ def verify_application(root, state):
     private = Participant.objects.get(email="private@example.invalid")
     assert (settings.MEDIA_ROOT / public.avatar.name).is_file()
     assert (settings.AVATAR_QUARANTINE_ROOT / private.avatar_review_path).is_file()
+    if state.get("representative"):
+        assert Participant.objects.count() == state["source_account_count"] + 2
+        from django.apps import apps
+        from django.db import models
+        from operations.models import ReferenceSource
+        from operations.reference_paths import resolved_reference_paths
+        from operations.reference_update import installed_build_id
+        relationships = []
+        for model in apps.get_models():
+            for field in model._meta.concrete_fields:
+                if isinstance(field, models.FileField):
+                    names = model._default_manager.exclude(**{field.name: ""}).values_list(field.name, flat=True)
+                    relationships.append(file_references(settings.MEDIA_ROOT, names))
+        relationships.append(file_references(
+            settings.AVATAR_QUARANTINE_ROOT,
+            Participant.objects.exclude(avatar_review_path="").values_list("avatar_review_path", flat=True),
+        ))
+        assert all(item["missing"] == 0 for item in relationships)
+        paths = resolved_reference_paths()
+        recovered_build = installed_build_id(paths.install_root)
+        installed = set(ReferenceSource.objects.exclude(installed_build_id="").values_list("installed_build_id", flat=True))
+        decompiled = set(ReferenceSource.objects.exclude(decompiled_build_id="").values_list("decompiled_build_id", flat=True))
+        assert not installed or installed == {recovered_build}
+        for build in decompiled:
+            decompile_root = paths.decompiled_root(build)
+            assert decompile_root and (decompile_root / ".tgsrr-build-id").read_text().strip() == build
+        print(json.dumps({
+            "restored_file_relationships": sum(item["checked"] for item in relationships),
+            "installed_build": recovered_build,
+            "verified_decompiled_builds": sorted(decompiled),
+        }))
     client = Client()
     response = client.post(reverse("registry:login"), {
         "username": public.email, "password": ACCOUNT_PASSWORD,
@@ -284,6 +336,12 @@ def verify_application(root, state):
     assert client.get(reverse("registry:account")).status_code == 200
     assert Client().get(reverse("registry:register")).status_code == 200
     call_command("collectstatic", interactive=False, verbosity=0)
+    if state.get("representative"):
+        with running_recovery_app() as base:
+            for path in ("/health/live/", "/signup/", "/static/registry/site.css"):
+                with urlopen(base + path, timeout=5) as response:
+                    assert response.status == 200
+        return
     stop_worker = Event()
     worker_path = "operations.management.commands.run_reference_update_worker.stop_requested"
     with patch(worker_path, side_effect=stop_worker.is_set), ThreadPoolExecutor(max_workers=1) as pool:
@@ -475,9 +533,20 @@ def prepare_release(destination):
     return hashlib.sha256(payload).hexdigest()[:12]
 
 
-def rehearse(scratch_parent, pg_bin, existing_backups=None):
-    with tempfile.TemporaryDirectory(prefix="rr-online-backup-", dir=scratch_parent) as directory:
-        root = Path(directory).resolve(strict=True)
+@contextmanager
+def rehearsal_scratch(parent):
+    root = Path(tempfile.mkdtemp(prefix="rr-online-backup-", dir=parent)).resolve(strict=True)
+    if root.parent != parent or not root.name.startswith("rr-online-backup-"):
+        raise ValueError("Unexpected scratch location.")
+    try:
+        yield root
+    finally:
+        shutil.rmtree(io_path(root))
+
+
+def rehearse(scratch_parent, pg_bin, existing_backups=None, representative_backups=None,
+             reference_source=None, leaderboard_source=None):
+    with rehearsal_scratch(scratch_parent) as root:
         protect(root)
         (root / ".isolated-source").touch()
         password = secrets.token_urlsafe(32)
@@ -528,7 +597,22 @@ def rehearse(scratch_parent, pg_bin, existing_backups=None):
             directories = ("media", "quarantine", "reference", "leaderboard", "release")
             for name in directories:
                 (source / name).mkdir(parents=True)
-            (source / "reference" / "tgsrr_decompiled").mkdir()
+            if representative_backups:
+                prior = verify_latest(representative_backups)
+                print("Verified representative staging package " + prior.name, flush=True)
+                pg("pg_restore", "--exit-on-error", "--single-transaction", "--no-owner",
+                   "--no-privileges", "--dbname", DATABASE, str(prior / "database.dump"), authenticate=True)
+                for original, destination in (
+                    (prior / "files-0", source / "media"),
+                    (prior / "files-1" / "avatars", source / "quarantine"),
+                    (reference_source, source / "reference"),
+                    (leaderboard_source, source / "leaderboard"),
+                ):
+                    if original is not None and original.is_dir():
+                        print("Copying isolated recovery root " + destination.name, flush=True)
+                        copy_tree(original, destination, dirs_exist_ok=True)
+                        assert inventory(original) == inventory(destination)
+            (source / "reference" / "tgsrr_decompiled").mkdir(exist_ok=True)
             release_id = prepare_release(source / "release")
             values = dict(
                 FILE_CHECKPOINT_COORDINATION="1", POSTGRES_HOST="127.0.0.1",
@@ -539,8 +623,17 @@ def rehearse(scratch_parent, pg_bin, existing_backups=None):
             environment = root / "source.env"
             environment.write_text("".join(f"{key}={value}\n" for key, value in values.items()), encoding="utf-8")
             django_settings(source, DATABASE, port, password, secret, release_id)
+            source_account_count = 0
+            if representative_backups:
+                from administration.models import ReleaseConfiguration
+                from registry.models import Participant
+                source_account_count = Participant.objects.count()
+                ReleaseConfiguration.objects.filter(pk=1).update(construction=False, registration=True)
             client = seed_source(source)
-            package, capture_seconds, signup_seconds = capture_under_load(root, pg_bin, client)
+            print("Starting coordinated capture and concurrent signup checks", flush=True)
+            package, capture_seconds, signup_seconds = capture_under_load(
+                root, pg_bin, client, representative=representative_backups is not None,
+            )
             restore_start = time.monotonic()
             pg("pg_restore", "--exit-on-error", "--single-transaction", "--no-owner",
                "--no-privileges", "--dbname", RESTORED, str(package / "database.dump"), authenticate=True)
@@ -550,7 +643,7 @@ def rehearse(scratch_parent, pg_bin, existing_backups=None):
                 index = directories.index(name)
                 files = package / f"files-{index}"
                 assert manifest["sources"][files.name] == SOURCE_NAMES[index]
-                shutil.copytree(files, restored / name)
+                copy_tree(files, restored / name)
                 assert inventory(files) == inventory(restored / name)
             assert digest(environment) == digest(package / "protected.env")
             recovered_config = read_environment(package / "protected.env")
@@ -559,6 +652,8 @@ def rehearse(scratch_parent, pg_bin, existing_backups=None):
                 "port": port, "password": recovered_config["POSTGRES_PASSWORD"],
                 "secret": recovered_config["DJANGO_SECRET_KEY"],
                 "release": recovered_config["RELEASE_ID"],
+                "representative": representative_backups is not None,
+                "source_account_count": source_account_count,
             }), encoding="utf-8")
             subprocess.run(
                 [sys.executable, __file__, "--verify-restored", str(state_path)],
@@ -584,6 +679,9 @@ if __name__ == "__main__":
     parser.add_argument("--verify-restored", type=Path)
     parser.add_argument("--existing-backups", type=Path)
     parser.add_argument("--verify-existing", type=Path)
+    parser.add_argument("--representative-backups", type=Path)
+    parser.add_argument("--reference-source", type=Path)
+    parser.add_argument("--leaderboard-source", type=Path)
     opts = parser.parse_args()
     if opts.verify_restored or opts.verify_existing:
         state_path = (opts.verify_restored or opts.verify_existing).resolve(strict=True)
@@ -593,6 +691,9 @@ if __name__ == "__main__":
         verify(state_path.parent / "restored", json.loads(state_path.read_text(encoding="utf-8")))
     elif opts.scratch_parent and opts.pg_bin:
         rehearse(opts.scratch_parent.resolve(strict=True), opts.pg_bin.resolve(strict=True),
-                 opts.existing_backups.resolve(strict=True) if opts.existing_backups else None)
+                 opts.existing_backups.resolve(strict=True) if opts.existing_backups else None,
+                 opts.representative_backups.resolve(strict=True) if opts.representative_backups else None,
+                 opts.reference_source.resolve(strict=True) if opts.reference_source else None,
+                 opts.leaderboard_source.resolve(strict=True) if opts.leaderboard_source else None)
     else:
         parser.error("The scratch parent and PostgreSQL binaries are required.")

@@ -7,6 +7,7 @@ from django.conf import settings
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 
+from config.file_checkpoint import file_writer
 from registry.models import StreamingAccount
 from registry.streaming import decrypt_token
 
@@ -24,6 +25,7 @@ def executable_available(value):
     return shutil.which(candidate) is not None
 
 
+@file_writer()
 def directory_writable(value):
     directory = Path(value)
     directory.mkdir(parents=True, exist_ok=True)

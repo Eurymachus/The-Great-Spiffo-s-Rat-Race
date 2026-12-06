@@ -129,6 +129,9 @@ def download_workbook():
 
 
 def write_snapshot(snapshot, path=DEFAULT_SNAPSHOT):
+    from config.file_checkpoint import require_file_writer
+
+    require_file_writer()
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

@@ -1,6 +1,8 @@
 from datetime import timedelta
 import json
 from pathlib import Path
+import os
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -143,6 +145,52 @@ class ArtifactTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             artifacts.capture(parent, env, self.root, [self.root], 'fixture')
         self.assertEqual(list(parent.iterdir()), [])
+
+    @patch.object(artifacts, "protect")
+    def test_failed_exporter_validation_never_publishes_marker(self, protect):
+        parent, source, env = self.capture_setup()
+        worker = self.root / "worker.env"
+        worker.write_text("WORKER=fixture\n")
+
+        def dump(args, **kwargs):
+            if args[0].endswith("pg_dump.exe"):
+                self.assertIn("--snapshot=00000001-00000001-1", args)
+                path = next(arg[7:] for arg in args if arg.startswith("--file="))
+                Path(path).write_bytes(b"dump fixture")
+            else:
+                kwargs["stdout"].write(b"catalogue fixture")
+
+        def validate():
+            raise OSError("exporter gone")
+
+        with patch.object(artifacts.subprocess, "run", side_effect=dump):
+            with self.assertRaisesRegex(OSError, "exporter gone"):
+                artifacts.capture(
+                    parent, env, self.root, [source], "fixture",
+                    snapshot="00000001-00000001-1", source_names=["MEDIA_ROOT"],
+                    validate_checkpoint=validate, worker_environment=worker,
+                )
+        target, = parent.iterdir()
+        self.assertFalse((target / artifacts.MANIFEST).exists())
+        self.assertFalse((target / ".pgpass").exists())
+        self.assertEqual(artifacts.digest(target / "protected-worker.env"), artifacts.digest(worker))
+
+    @unittest.skipUnless(os.name == "nt", "Windows extended path support")
+    def test_copy_and_inventory_include_long_decompile_paths(self):
+        source = self.root / "source"
+        target = self.root / "destination"
+        path = source / ("j" * 100) / ("k" * 100) / ("l" * 100 + ".kt")
+        extended = artifacts.io_path(path)
+        extended.parent.mkdir(parents=True)
+        extended.write_bytes(b"decompile fixture")
+        try:
+            artifacts.copy_tree(source, target)
+            self.assertEqual(artifacts.inventory(source), artifacts.inventory(target))
+            self.assertEqual(artifacts.digest(path), artifacts.digest(target / path.relative_to(source)))
+        finally:
+            for directory in (source, target):
+                if directory.exists():
+                    shutil.rmtree(artifacts.io_path(directory))
 
 
 if __name__ == '__main__':

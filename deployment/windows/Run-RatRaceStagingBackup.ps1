@@ -1,5 +1,9 @@
-param([ValidateSet('Capture', 'Check')][string]$Mode = 'Check')
+param([ValidateSet('Capture', 'OnlineCapture', 'Check')][string]$Mode = 'Check')
 $ErrorActionPreference = 'Stop'
+if ($Mode -eq 'OnlineCapture') {
+    & (Join-Path $PSScriptRoot 'Run-RatRaceOnlineBackup.ps1') -Environment Staging
+    return
+}
 # Deliberately fixed staging scope. No live paths or retention apply option.
 $root = 'G:\RatRace_Staging'
 $python = Join-Path $root 'venv\Scripts\python.exe'
