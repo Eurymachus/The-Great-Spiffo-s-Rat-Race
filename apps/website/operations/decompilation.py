@@ -3,6 +3,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from config.file_checkpoint import require_file_writer
+
 from django.conf import settings
 from django.utils import timezone
 
@@ -36,6 +38,7 @@ def _finish(job, source, status, summary, build_id=""):
 
 
 def run_decompilation(job):
+    require_file_writer()
     source = job.source
     paths = resolved_reference_paths()
     install_root = paths.install_root

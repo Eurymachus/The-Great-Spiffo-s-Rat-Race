@@ -77,6 +77,9 @@ def _finish_failure(job, source, summary):
 
 
 def run_reference_update(job):
+    from config.file_checkpoint import require_file_writer
+
+    require_file_writer()
     source = job.source
     paths = resolved_reference_paths()
     executable_value = str(paths.steamcmd_executable)

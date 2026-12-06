@@ -47,9 +47,11 @@ else:
     }
 
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405
+MIDDLEWARE.insert(0, "config.file_checkpoint.FileCheckpointMiddleware")  # noqa: F405
+FILE_CHECKPOINT_COORDINATION = os.environ.get("FILE_CHECKPOINT_COORDINATION") == "1"
 STORAGES = {
     "default": {
-        "BACKEND": "django.core.files.storage.FileSystemStorage",
+        "BACKEND": "config.file_checkpoint.CheckpointStorage",
     },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",

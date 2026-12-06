@@ -10,6 +10,8 @@ from datetime import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from config.file_checkpoint import require_file_writer
+
 from django.conf import settings
 from config.release_controls import MESSAGES, enabled
 from django.core.exceptions import ValidationError
@@ -162,6 +164,7 @@ def data_hash(rows):
 
 
 def package(job, rows, root):
+    require_file_writer()
     target = root / f"job-{job.pk}"
     target.mkdir(parents=True, exist_ok=False)
     shutil.copytree(TEMPLATE, target / "Contents")

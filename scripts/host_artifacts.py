@@ -80,11 +80,20 @@ def read_environment(path):
     return values
 
 
-def capture(root, environment, pg_bin, sources, release):
+def capture(root, environment, pg_bin, sources, release, *,
+            snapshot=None, source_names=None, validate_checkpoint=None):
     root, environment, pg_bin = checked(root), checked(environment), checked(pg_bin)
     if not root.is_dir():
         raise ValueError('Backup parent must already exist and be reviewed.')
     source_paths = [checked(source) for source in sources]
+    if snapshot is not None and not re.fullmatch(r"[0-9A-Fa-f]+-[0-9A-Fa-f]+-[0-9]+", snapshot):
+        raise ValueError("Invalid PostgreSQL snapshot identifier.")
+    if (snapshot is None) != (validate_checkpoint is None):
+        raise ValueError("A coordinated snapshot requires a checkpoint validator.")
+    if source_names is not None and (
+        len(source_names) != len(source_paths) or len(set(source_names)) != len(source_names)
+    ):
+        raise ValueError("Every source must have a distinct recovery name.")
     for source in source_paths:
         if not source.is_dir() or root == source or root.is_relative_to(source) or source.is_relative_to(root):
             raise ValueError('Backup and source directories must be separate.')
@@ -104,13 +113,15 @@ def capture(root, environment, pg_bin, sources, release):
     before = [inventory(source) for source in source_paths]
     passfile = target / '.pgpass'
     escape = lambda text: text.replace('\\', '\\\\').replace(':', '\\:')
-    passfile.write_text(':'.join(escape(values[key]) for key in required) + '\n', encoding='utf-8')
     child_env = {key: value for key, value in os.environ.items() if not key.upper().startswith('PG')}
     child_env.update(PGPASSFILE=str(passfile), PGCONNECT_TIMEOUT='15', PGAPPNAME='ratrace-backup',
                      PGSSLMODE=values.get('POSTGRES_SSLMODE', 'prefer'))
     args = ['--host=127.0.0.1', '--port=' + values['POSTGRES_PORT'],
             '--username=' + values['POSTGRES_USER'], '--dbname=' + values['POSTGRES_DB'], '--no-password']
+    if snapshot is not None:
+        args.append('--snapshot=' + snapshot)
     try:
+        passfile.write_text(':'.join(escape(values[key]) for key in required) + '\n', encoding='utf-8')
         subprocess.run([str(pg_bin / 'pg_dump.exe'), *args, '--format=custom',
                         '--file=' + str(target / 'database.dump')], env=child_env,
                        check=True, capture_output=True, timeout=3600)
@@ -130,7 +141,17 @@ def capture(root, environment, pg_bin, sources, release):
     manifest = dict(format=FORMAT, kind='backup', completed_at=utcnow().isoformat(),
                     release=release, consistency='database-snapshot-and-stable-files-not-coordinated',
                     files=files)
-    (target / MANIFEST).write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+    if snapshot is not None:
+        manifest['consistency'] = 'coordinated-postgresql-snapshot-and-files-v1'
+    if source_names is not None:
+        manifest['sources'] = {
+            'files-' + str(index): name for index, name in enumerate(source_names)
+        }
+    if validate_checkpoint is not None:
+        validate_checkpoint()
+    marker = target / (MANIFEST + '.tmp')
+    marker.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+    marker.replace(target / MANIFEST)
     return target
 
 

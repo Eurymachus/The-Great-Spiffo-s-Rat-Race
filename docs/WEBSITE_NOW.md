@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Online backup candidate and recovery (6 December 2026)
+
+The opt-in file-writer fence and isolated capture passed a complete application
+backup and restore on a representative synthetic staging source. A signup
+committed during the PostgreSQL snapshot and was absent from the restored
+checkpoint. Both the public avatar and private quarantine relationships
+survived restore. The recovered release and its idle worker started, and
+readiness, sign-in, signup and static asset checks passed. See
+[the backup and recovery rehearsal](BACKUP_RESTORE_REHEARSAL.md) for the
+writer audit and hosted rollout gates.
+
+Production and public staging remain on their existing releases and scheduled
+backup paths. The next scheduled production capture is 7 December at 04:20 UTC.
+Hosted enablement requires the existing deployment mutex and verification
+that every host writer participates.
+
 ## Legacy production paths retired (6 December 2026)
 
 After approval to drop the remaining obsolete connections, scope

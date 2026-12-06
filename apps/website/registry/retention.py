@@ -7,6 +7,8 @@ import uuid
 from datetime import timedelta
 from pathlib import Path
 
+from config.file_checkpoint import file_writer, require_file_writer
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -125,6 +127,7 @@ def delete_overdue_registration(participant_id, now=None):
         return True
 
 
+@file_writer()
 def drain_file_deletions():
     """Keep failed jobs for retry; never remove a file from a rolled-back closure."""
     deleted = failed = 0
@@ -144,6 +147,7 @@ def drain_file_deletions():
                 path = (root / job.name).resolve()
                 if path == root or not path.is_relative_to(root):
                     raise ValueError("Invalid quarantine path")
+                require_file_writer()
                 path.unlink(missing_ok=True)
             else:
                 raise ValueError("Unknown file kind")

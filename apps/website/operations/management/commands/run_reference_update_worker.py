@@ -1,5 +1,7 @@
 import time
 from io import StringIO
+from config.file_checkpoint import FileCheckpointBusy, file_writer
+
 from django.conf import settings
 
 from django.core.management import call_command
@@ -129,56 +131,60 @@ class Command(BaseCommand):
         next_workshop_refresh = 0
         try:
             while not stop_requested():
-                if not once and getattr(settings, "STAGING_ENVIRONMENT", False) and time.monotonic() >= next_workshop_refresh:
-                    from registry.workshop_catalogue import refresh_workshop_metadata, refresh_workshop_usage
+                try:
+                    with file_writer():
+                        if not once and getattr(settings, "STAGING_ENVIRONMENT", False) and time.monotonic() >= next_workshop_refresh:
+                            from registry.workshop_catalogue import refresh_workshop_metadata, refresh_workshop_usage
 
-                    self.stdout.write(f"Workshop catalogue: refreshed {refresh_workshop_metadata()} items.")
-                    refresh_workshop_usage()
-                    next_workshop_refresh = time.monotonic() + 3600
-                if time.monotonic() >= next_picker_expiry:
-                    from registry.youtube_integration import expire_youtube_picker_cache, maintain_youtube_accounts
-                    expired = expire_youtube_picker_cache()
-                    self.stdout.write(f"YouTube picker cache: expired {expired} records.")
-                    self.stdout.write(f"YouTube lifecycle: {maintain_youtube_accounts()}")
-                    next_picker_expiry = time.monotonic() + 3600
-                job = claim_next_reference_update()
-                if job:
-                    self.stdout.write(f"Processing reference update #{job.pk}.")
-                    if job.operation == ReferenceUpdateJob.Operation.DECOMPILE:
-                        run_decompilation(job)
-                    elif job.operation == ReferenceUpdateJob.Operation.BRANCHES:
-                        from operations.steam_branches import refresh_branches
-                        refresh_branches(job)
-                    else:
-                        run_reference_update(job)
-                    job.refresh_from_db()
-                    self.stdout.write(
-                        f"Reference update #{job.pk}: {job.get_status_display()}."
-                    )
-                else:
-                    review = claim_next_catalogue_review()
-                    if review:
-                        self.stdout.write(f"Generating catalogue review #{review.pk}.")
-                        generate_catalogue_review(review)
-                        review.refresh_from_db()
-                        self.stdout.write(
-                            f"Catalogue review #{review.pk}: {review.get_status_display()}."
-                        )
-                    else:
-                        artwork_job = claim_next_wiki_icon_sync()
-                        if artwork_job:
+                            self.stdout.write(f"Workshop catalogue: refreshed {refresh_workshop_metadata()} items.")
+                            refresh_workshop_usage()
+                            next_workshop_refresh = time.monotonic() + 3600
+                        if time.monotonic() >= next_picker_expiry:
+                            from registry.youtube_integration import expire_youtube_picker_cache, maintain_youtube_accounts
+                            expired = expire_youtube_picker_cache()
+                            self.stdout.write(f"YouTube picker cache: expired {expired} records.")
+                            self.stdout.write(f"YouTube lifecycle: {maintain_youtube_accounts()}")
+                            next_picker_expiry = time.monotonic() + 3600
+                        job = claim_next_reference_update()
+                        if job:
+                            self.stdout.write(f"Processing reference update #{job.pk}.")
+                            if job.operation == ReferenceUpdateJob.Operation.DECOMPILE:
+                                run_decompilation(job)
+                            elif job.operation == ReferenceUpdateJob.Operation.BRANCHES:
+                                from operations.steam_branches import refresh_branches
+                                refresh_branches(job)
+                            else:
+                                run_reference_update(job)
+                            job.refresh_from_db()
                             self.stdout.write(
-                                f"Processing PZWiki artwork sync #{artwork_job.pk}."
+                                f"Reference update #{job.pk}: {job.get_status_display()}."
                             )
-                            run_wiki_icon_sync(artwork_job)
-                            artwork_job.refresh_from_db()
-                            self.stdout.write(
-                                f"PZWiki artwork sync #{artwork_job.pk}: "
-                                f"{artwork_job.get_status_display()}."
-                            )
-                if stop_requested():
-                    return
-                publish_daily_leaderboard()
+                        else:
+                            review = claim_next_catalogue_review()
+                            if review:
+                                self.stdout.write(f"Generating catalogue review #{review.pk}.")
+                                generate_catalogue_review(review)
+                                review.refresh_from_db()
+                                self.stdout.write(
+                                    f"Catalogue review #{review.pk}: {review.get_status_display()}."
+                                )
+                            else:
+                                artwork_job = claim_next_wiki_icon_sync()
+                                if artwork_job:
+                                    self.stdout.write(
+                                        f"Processing PZWiki artwork sync #{artwork_job.pk}."
+                                    )
+                                    run_wiki_icon_sync(artwork_job)
+                                    artwork_job.refresh_from_db()
+                                    self.stdout.write(
+                                        f"PZWiki artwork sync #{artwork_job.pk}: "
+                                        f"{artwork_job.get_status_display()}."
+                                    )
+                        if stop_requested():
+                            return
+                        publish_daily_leaderboard()
+                except FileCheckpointBusy:
+                    pass
                 if once:
                     return
                 time.sleep(interval)

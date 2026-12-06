@@ -7,6 +7,8 @@ from pathlib import Path
 from urllib import error, request
 
 from PIL import Image, ImageOps, UnidentifiedImageError
+from config.file_checkpoint import require_file_writer
+
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
@@ -70,6 +72,7 @@ def moderate_avatar(image_bytes):
 
 
 def submit_avatar(participant, upload):
+    require_file_writer()
     image_bytes = prepare_avatar(upload)
     outcome, note = moderate_avatar(image_bytes)
     if participant.avatar_review_path:
@@ -99,6 +102,7 @@ def submit_avatar(participant, upload):
 
 
 def approve_pending_avatar(participant):
+    require_file_writer()
     if not participant.avatar_review_path:
         return False
     path = Path(settings.AVATAR_QUARANTINE_ROOT) / participant.avatar_review_path
@@ -116,6 +120,7 @@ def approve_pending_avatar(participant):
 
 
 def reject_pending_avatar(participant):
+    require_file_writer()
     if participant.avatar_review_path:
         (Path(settings.AVATAR_QUARANTINE_ROOT) / participant.avatar_review_path).unlink(missing_ok=True)
     participant.avatar_status = Participant.AvatarStatus.REJECTED
@@ -125,6 +130,7 @@ def reject_pending_avatar(participant):
 
 
 def remove_avatar(participant):
+    require_file_writer()
     if participant.avatar:
         participant.avatar.delete(save=False)
     if participant.avatar_review_path:

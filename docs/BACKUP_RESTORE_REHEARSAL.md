@@ -1,5 +1,115 @@
 # Live backup and isolated restore rehearsal
 
+## Online backup candidate and isolated recovery, 6 December 2026
+
+The online capture takes a PostgreSQL session advisory lock before establishing
+a read-only repeatable-read transaction. It passes the exported snapshot to
+`pg_dump` and keeps the same session open through source and package inventory
+checks. The writer fence is shared by file-changing requests and jobs. Existing
+file writers can finish, and new file-changing web requests receive HTTP 503
+with a 30-second retry hint during capture. Signup and other participant
+database-only requests continue. The worker keeps its database heartbeat and
+skips work before claiming a job while the fence is held.
+
+### Writer audit
+
+| Path | Coordination |
+| --- | --- |
+| Participant and admin avatar upload, replacement, approval, rejection and removal | Request fence covers file writes and deletes, model updates and callbacks. Raw quarantine operations require the fence. |
+| Participant deletion signal and retention | The signal records file-deletion jobs in the DB transaction. Actual filesystem cleanup runs under the fence, including the admin `on_commit` callback and the retention management command. |
+| Branding image library, branding models and catalogue assets | File-changing admin routes acquire the fence. Default Django media storage enforces it at save, write-open and delete, including model-triggered storage operations. |
+| Catalogue imports and site presentation management commands | The management launcher holds the fence through command completion. Worker-invoked imports inherit the worker fence. An unguarded call to default media storage fails before changing the file. |
+| Reference updates, decompilation and leaderboard packages | The worker fences the cycle before claiming jobs and through subprocess completion and DB updates. The raw reference, decompile and package entry points require the fence. Candidate capture also rejects snapshots with active or unresolved external jobs. |
+| Health, generated static files and direct host tooling | Coordinated readiness checks avoid filesystem mutation. Generated static files are rebuilt from captured release assets. Host deploy, backup and recovery scripts must share the installation host mutex. Out-of-band copies, file editors, Steam maintenance, and independent scripts that write captured roots must share that mutex or the writer fence before a hosted rollout. Steam authentication cache, process logs, and transient subprocess output are outside the recovery roots. |
+
+The existing hosted tasks retain their Windows maintenance and staging backup
+mutexes. The candidate capture entry point accepts only its isolated high-port
+source and serializes capture with the isolated source operation lock. Neither
+the old maintenance guards nor their task schedules were changed. Protected
+artifacts use the existing restrictive ACL helper. A failed capture has no
+completed manifest or temporary password file. The manifest is published by
+rename after the source checks and exporter validation succeed.
+
+### Rehearsal evidence
+
+- The candidate's isolated source used real Django migrations, registration and
+  account routes, PostgreSQL, the artifact packager and restore tooling.
+  It captured the database, protected configuration, public media, avatar
+  quarantine, reference/decompile and leaderboard fixtures, and an exact copy
+  of the application release and its runtime version list. The restored release
+  served readiness, signup and rebuilt static assets, with its idle
+  worker healthy. Provider calls were blocked, mail stayed in memory, and
+  Turnstile and avatar screening were simulated for the fixture.
+- During a real `pg_dump` held at a test-only table lock, all 25 signup page
+  and 25 liveness checks passed. Signup committed while the fence was held,
+  then the restored database excluded that post-snapshot account. The capture
+  deferred avatar mutation and released the fence afterward. Writer and
+  isolated operation contention refused capture. An injected missing
+  `pg_dump` left an unmarked artifact without a password file and a later
+  capture succeeded.
+- The final candidate run for release inventory `aa54c013d474` took
+  4.94 seconds to capture 624 manifest entries, including the staged test
+  wait. Signup took 0.60 seconds during capture. Restore through startup
+  and application checks took 5.33 seconds. These are isolated synthetic
+  measurements.
+- A separate restore used the existing staging backup
+  `backup-20261206T162536Z-65a2865e` and the archived release `8b7e1613`.
+  Its 5,161 manifest entries matched, including the database dump, preserved
+  private tree and protected configuration. All 5,145 populated database
+  references to stored files resolved, with zero missing. The recovered
+  release had zero pending migrations and zero unvalidated constraints.
+  It served HTTP over loopback, rebuilt static assets and accepted sign-in
+  after verifying a synthetic recovery account. Its captured public signup
+  gate still returned HTTP 503. The existing package had no participant avatar
+  or quarantine references. Those populated relationships were exercised
+  separately in the candidate restore.
+- The existing package took 40.64 seconds to verify, copy, restore, and start
+  in isolation. It captures media and private data alongside the database and
+  configuration. The matching application release came from Git, while the
+  reference install, decompiled game and generated leaderboard packages were
+  outside that older package. Restored provider credentials, provider grants,
+  production role grants and reconstruction after host loss were outside
+  this rehearsal.
+- Production and public staging readiness passed at 22:43 UTC on releases
+  `73712a56` and `914a2db4`. At the production origin, 20 signup and 20
+  readiness requests passed between 22:46:05 and 22:46:27 UTC without a form
+  submission. The latest production backup had 5,183 entries, completed
+  6 December at 04:20:54 UTC and reaches the 30-hour cutoff on 7 December
+  at 10:20:54 UTC. Its next scheduled capture is 7 December at 04:20 UTC.
+  The staging schedule remains 04:00 UTC. Both integrity schedules were ready
+  with a last result of zero.
+
+Fifteen artifact and staging backup unit tests passed. A broader 150-test
+Django run had six non-passing cases. The same four failures and two errors
+reproduced against the unchanged parent commit in an isolated test directory.
+
+### Reproduce the checks
+
+Run the following using the staging virtual environment and a permitted scratch
+parent. Both modes create a protected temporary directory and a separate
+PostgreSQL instance on an unused loopback port. The existing-package mode
+copies and verifies the latest staging package and starts the release named
+in its manifest. It leaves the package configuration inert, blocks outbound
+Python connections and subprocesses before application startup, uses an
+in-memory email backend and leaves workers off.
+
+```powershell
+$python = 'G:\RatRace_Staging\venv\Scripts\python.exe'
+$scratch = 'G:\RatRace_Staging'
+$pgBin = 'G:\RatRace_Staging\postgres\runtime\pgsql\bin'
+& $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin
+& $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin --existing-backups 'G:\RatRace_Staging\backups'
+```
+
+Before enabling this on a hosted installation, verify that every serving and
+retiring web process, worker, and scheduled file writer uses the fence. Wire
+the hosted capture entry point to the same named Windows mutex as deployment
+and recovery. Rehearse the exact hosted configuration and measure capture at
+representative storage volume. File mutations pause for the entire online
+capture, so a separate file-write availability target is needed before trying
+that configuration on live. A Python advisory lock cannot coordinate a file
+operation made by an unrelated process that ignores it.
+
 ## Coordinated backup recovery verification
 
 A controlled backup test verified that the maintenance page remained

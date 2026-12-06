@@ -15,6 +15,7 @@ from operations.runtime_state import (
     uses_database_runtime_state,
 )
 from operations.reference_paths import resolved_reference_paths
+from .file_checkpoint import coordination_enabled
 from .release_controls import release_state
 
 
@@ -39,6 +40,8 @@ def _database_ready():
 
 def _directory_writable(value):
     directory = Path(value)
+    if coordination_enabled():
+        return directory.is_dir() and os.access(directory, os.W_OK)
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=directory, prefix=".health-", delete=True):
         return True
