@@ -87,13 +87,13 @@ The scheduled integrity check passed again at 21:55:49 GMT.
 
 ## Standard Windows deployment process
 
-Live Cloudflare ingress uses the persistent `RatRaceOriginProxy` task
-on loopback port 8010. The `RatRaceOriginProxyParallel` task on 8012
-remains available for rollback. Both serve the same maintenance fallback
-and share the selection of live web
-slot 8000 or 8011. Staging Cloudflare ingress uses its
-supervised proxy on 8005, with primary web on 8002 and an alternate slot
-on 8006. Keep the proxy running through application releases.
+Live Cloudflare ingress uses the persistent `RatRaceOriginProxyParallel`
+task on loopback port 8012. The prior `RatRaceOriginProxy` task on 8010
+remains running for existing connections and immediate rollback. Both
+serve the same maintenance fallback and share the selection of live web
+slot 8000 or 8011. Staging ingress uses the supervised parallel proxy on
+8007 with 8005 retained for rollback, and uses web slots 8002 and 8006.
+Keep the proxy running through application releases.
 Live handoff and coordinated backup tools resolve the active proxy from
 the connector's two live hostname routes and confirm its task and process.
 They stop before changing the web slot when the routes disagree.

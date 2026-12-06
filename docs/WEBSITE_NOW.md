@@ -1,5 +1,30 @@
 # Website: Current Focus
 
+## Request-drain proxy live (6 December 2026)
+
+Both live Cloudflare routes now use `a12b2d84` on 8012. The connector
+configuration and live socket samples confirmed the new listener.
+Staging stayed on 8007. The standby proxy matched the staging code hash
+and the original production maintenance asset. Its existing SYSTEM task
+remains enabled at startup. Both live proxies share the unchanged web
+selection on 8000, running `090a0bbb` with the retained worker.
+
+The monitored window from 18:57:12 to 19:00:19 UTC covered 650 public
+requests, including 210 after both routes applied. All 130 signup probes
+returned 200 and all 130 www probes preserved the canonical 301. Readiness,
+homepage and resend matched expectations, with no maintenance, 502s or
+unexpected results. A separate 16 signup probes passed while a socket
+sample verified Cloudflare peers on 8012. Installed deployment and backup
+helpers both resolved 8012. The scheduled integrity check passed against
+`backup-20261206T042023Z-dd2d8d5e`; no new backup was captured.
+
+At 19:00:59 UTC the old proxy on 8010 still had nine established downstream
+connections. Eight upstream connections still reached retired slot 8011.
+That task remained disabled with no listener and no exit receipt. The
+connections could not be classified at request level, so both processes
+were left running. Rollback remains available by routing both live
+hostnames back to 8010. No release control, live web or worker changed.
+
 ## Staging web-slot drain verified (6 December 2026)
 
 Staging switched from `d90f9e03` on 8006 to `39ec7cac` on 8002
