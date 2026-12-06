@@ -1,5 +1,35 @@
 # Website: Current Focus
 
+## Retired live notification streams diagnosed (6 December 2026)
+
+The connector's read-only goroutine profile showed nine HTTP handlers
+waiting for the next chunk of an origin response body. Socket tuples
+paired nine connector connections with the old proxy on 8010. The old
+proxy had eight upstream connections to retired web slot 8011 and one
+to the current web slot. The profile does not expose per-stream socket
+tuples or URLs.
+
+Read-only PostgreSQL sampling matched sessions to the retired web PID
+by client port. Eight sessions advanced notification queries across
+three consecutive four-second intervals. The exact retired release
+polls notifications every three seconds and sends a Server-Sent Events
+heartbeat after 18 seconds without a change. The stream has no maximum
+lifetime and does not observe the cooperative stop request. The combined
+evidence strongly implicates notification streams for the eight retired
+web connections. The heartbeats explain why the proxy's 120-second
+idle timer does not end them. The ninth response was not identified and
+individual response URLs were not recovered.
+
+No connection or production process was stopped. For the existing
+release, retain the retired processes while their streams remain open.
+A future staging fix should make the notification iterator observe
+retirement or enforce a bounded lifetime, and verify that the browser
+reconnects through the active proxy and refreshes notification state.
+Exercise a held notification stream alongside ordinary signup traffic
+and verify the old web task emits a clean shutdown receipt. Such a
+change would apply to future processes and would not close these
+existing streams retroactively.
+
 ## Request-drain proxy live (6 December 2026)
 
 Both live Cloudflare routes now use `a12b2d84` on 8012. The connector
