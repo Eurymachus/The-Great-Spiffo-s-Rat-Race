@@ -1,5 +1,37 @@
 # Website: Current Focus
 
+## Legacy connection and backup follow-up (6 December 2026)
+
+At 21:46 UTC, the 8010 → 8011 path had six established connections
+and 8012 → 8000 had three. PostgreSQL sessions scoped to the retired
+PIDs repeatedly ran notification queries for four distinct recipients
+on 8011 and three on 8000. No sampled legacy session showed active
+non-notification SQL. This identifies notification activity and the
+affected accounts, but does not prove the HTTP request type for each
+socket. No legacy process or socket was stopped.
+
+Affected clients can close or reload their old signed-in tabs when
+their work has finished. Recheck the proxy pairs and the old 8011
+exit receipt afterward. Once 8000 has no outstanding requests, retire
+it cooperatively while keeping its task and 8012 selector for rollback.
+Before routing back to 8012, prestart 8000 and verify readiness.
+
+The scheduled integrity check passed on `73712a56` against
+`backup-20261206T042023Z-dd2d8d5e`. Both backup tasks remain enabled.
+Capture is next scheduled for 7 December at 04:20 UTC. The capture
+guard sees four live writer trees and expects one web and one worker,
+so it refuses before maintenance while the older web trees remain.
+The last package reaches its 30-hour freshness cutoff at 10:20:54 UTC.
+
+The supported full capture stops writers and verifies that PostgreSQL
+has no other live client before capturing the database and media.
+A fresh coordinated package cannot be taken through this path while
+signups continue. Keep the current package and schedules intact. A
+zero-outage replacement needs a staging-tested cross-store snapshot or
+a file-mutation hold that preserves a consistent PostgreSQL and file
+checkpoint, plus a restore rehearsal before replacing the current
+capture. A standalone database dump cannot replace the full package.
+
 ## Notification retirement fix live on independent extension
 
 Both production hostnames now route to the supervised proxy on 8013.
