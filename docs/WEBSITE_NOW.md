@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Notification fix live handoff blocked by occupied standby slot
+
+The exact staging-tested release `67de82a6` is prepared on the live host.
+Its affected files match staging, the production migration plan is empty,
+and checkpoint `backup-20261206T042023Z-dd2d8d5e` verified. The installed
+web and worker passed their compatibility check.
+
+The live standby task, `RatRaceWebAlternate`, still owns the running
+retired `8b7e1613` process on slot 8011. At preflight it was disabled
+with no listener or exit receipt and had seven established connections.
+The old proxy on 8010 also had seven established inbound connections.
+The standard handoff cannot reuse that task while it is running. No
+candidate service was started and `090a0bbb` was not retired. Public
+readiness and signup stayed healthy on 8012 with the existing worker.
+Four signup probes returned 200 and the www route preserved its 301.
+
 ## Signed-in browser notification handoff on staging
 
 Through proxy 8007, staging switched from `f881fa9e` on port 8002 to
