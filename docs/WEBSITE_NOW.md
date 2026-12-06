@@ -1,5 +1,62 @@
 # Website: Current Focus
 
+## Staging IPv6 preview and signup (6 December 2026)
+
+Staging serves `d90f9e03` on port 8006 with CSP enforced and the existing
+worker `875fe76`. The verified checkpoint was
+`backup-20261206T162536Z-65a2865e`. Live stays on `8b7e1613` with signup open.
+
+The owner's confirmed home IPv6 /64 replaced its single redundant exact
+IPv6 entry on staging. The exact IPv4 entry and all other release settings
+were preserved. Eighteen focused tests passed. Read-only requests against
+the deployed staging code and settings confirmed the age gate and CSP for
+the exact IPv4 and two rotating IPv6 addresses. An adjacent prefix and
+missing or invalid ingress proof received the construction response.
+
+The signed-in admin and theme signup previews no longer call live field
+validation. Anonymous IP preview still requires age eligibility and runs
+interactive validation after the age gate. The owner reported successful
+browser signup and sign-in on staging on 6 December. Screenshots relayed
+by the owner showed a signed-in account at 16:56, successful Turnstile with
+the email retained at 16:58, and the dashboard after sign-in at 16:59 GMT.
+This was owner browser acceptance. Server-side logs were not independently
+inspected for these submissions.
+
+## Staging CSP trial (6 December 2026)
+
+Candidate `243202fe` adds a staging-only policy to Django HTML.
+Public pages allow same-origin scripts, a per-response nonce for the
+existing bootstrap, and Cloudflare Turnstile scripts and frames. Django
+admin receives the object and base restrictions while retaining its
+existing scripts and video embeds. Live settings have no CSP change.
+
+Sixteen targeted tests passed using the staging Python runtime and an
+isolated SQLite database. The wider run also reported three failures
+in admin dashboard, operator copy and YouTube media refresh tests. All
+three reproduced on the unchanged release. Turnstile provider responses
+were simulated. Browser verification with real Turnstile remains pending.
+
+Staging now serves `243202fe` on port 8002 with the existing compatible
+worker `875fe76`. Live remains on `8b7e1613` with registration open.
+Staging construction and registration gates and the existing IP preview
+settings carried forward. The unauthenticated staging signup and sign-in
+checks from a non-preview connection returned the construction response.
+The enforced CSP passed through the staging proxy and edge. Real browser
+acceptance needs an already-authorized staging preview connection.
+
+The 5 and 6 December staging captures stopped before the database dump
+because the installed `web-slots-543a572` bundle omitted
+`Protect-RatRaceArtifact.ps1`. The helper was restored from the pinned
+release and hash-verified. The standard scheduled capture and independent
+integrity check passed for `backup-20261206T162536Z-65a2865e`. No backup
+was deleted or restored.
+
+The sampled public and direct signup responses had no CSP. Cloudflare
+added its email decoder to the public browser-style response and returned
+403 for a generic client. The direct live response returned 200 without
+the decoder. These observations show differing responses at the edge.
+Apple has yet to provide the request details needed for correlation.
+
 ## Account diagnostics live (5 December 2026)
 
 - Promoted the staging-reviewed account diagnostics release `8b7e1613` after verifying the existing rollback checkpoint. No migrations. The standby web slot took traffic with the compatible singleton reference worker retained. The previous web task is disabled following a scoped drain and shutdown. Email correction stayed enabled, and registration and YouTube connect remained open.
@@ -646,6 +703,16 @@ branding is verified. Scope remains `openid` plus `youtube.readonly`. See
 `docs/YOUTUBE_VERIFICATION_DEMO.md` for the receipt. Await Google's response at
 `dev@sentineltech.co.uk`. Construction and all closed public release controls
 remain unchanged. This supersedes the unsubmitted status in older entries.
+
+## Live Steam and catalogue preflight (30 November 2026)
+
+Live source 1 has no configured Steam account, installed build or matching
+decompile. No update, decompile, catalogue-review or artwork jobs exist. The
+catalogue has 34 existing entries. SteamCMD, Java and Vineflower are present.
+The Steam Web API environment key fails the format check and has no encrypted
+record. The owner must connect Steam in live admin with administrator
+reconfirmation and Steam Guard if prompted. Update, decompile and catalogue
+review preparation can follow. The configured branch default is Stable.
 
 ## Clarified YouTube evidence policy (30 November 2026)
 

@@ -10,7 +10,8 @@ param(
     [switch]$WorkerDashboard,
     [switch]$AccountAudit,
     [switch]$StagingContentSecurityPolicy,
-    [switch]$StagingIPPreview
+    [switch]$StagingIPPreview,
+    [switch]$ContentSecurityPolicyAndIPPreview
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
@@ -49,6 +50,25 @@ function Wait-Web([int]$Port, [string]$Release) {
         Start-Sleep -Milliseconds 400
     } while ([DateTime]::UtcNow -lt $deadline)
     throw "Web slot $Port did not report full readiness for $Release."
+}
+
+function Assert-LiveContentSecurityPolicy([int]$Port) {
+    $signup = Invoke-WebRequest "http://127.0.0.1:$Port/signup/" -Headers $headers -TimeoutSec 8
+    $resend = Invoke-WebRequest "http://127.0.0.1:$Port/resend/" -Headers $headers -TimeoutSec 8
+    $policy = $signup.Headers['Content-Security-Policy'] -join ' '
+    $nonce = [regex]::Match($policy, "'nonce-([A-Za-z0-9_-]+)'").Groups[1].Value
+    $resendPolicy = $resend.Headers['Content-Security-Policy'] -join ' '
+    if ($signup.StatusCode -ne 200 -or $resend.StatusCode -ne 200 -or
+        $signup.Content -notmatch 'age_gate_submission' -or !$nonce -or
+        -not $signup.Content.Contains('nonce="' + $nonce + '"') -or
+        $policy -notmatch "object-src 'none'; base-uri 'none'" -or
+        $policy -notmatch "script-src 'self' 'nonce-[A-Za-z0-9_-]+' https://challenges\.cloudflare\.com" -or
+        $policy -notmatch 'frame-src https://challenges\.cloudflare\.com' -or
+        $resendPolicy -notmatch 'script-src [^;]+ https://challenges\.cloudflare\.com' -or
+        $resendPolicy -notmatch 'frame-src https://challenges\.cloudflare\.com' -or
+        $resend.Content -notmatch 'https://challenges\.cloudflare\.com/turnstile/v0/api\.js') {
+        throw 'Candidate did not serve expected signup CSP and Turnstile resources.'
+    }
 }
 
 function Stop-WebTask([object]$Task) {
@@ -112,6 +132,12 @@ function Assert-EligibleDiff([string]$Baseline) {
             !($WorkerDashboard -and $path -ceq 'apps/website/registry/admin_site.py') -and
             !($AccountAudit -and $path -cin $auditPaths) -and
             !($StagingIPPreview -and $path -ceq 'apps/website/config/ip_preview.py') -and
+            !($ContentSecurityPolicyAndIPPreview -and $path -cin @(
+                'apps/website/config/ip_preview.py',
+                'apps/website/config/middleware.py',
+                'apps/website/config/settings_windows_production.py',
+                'apps/website/config/settings_windows_staging.py'
+            )) -and
             !($StagingContentSecurityPolicy -and $path -cin @(
                 'apps/website/config/middleware.py',
                 'apps/website/config/settings_windows_staging.py'
@@ -185,6 +211,9 @@ try {
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
     if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
     if (-not ($plan -match '^\s*No planned migration operations\.$')) {
+        if ($ContentSecurityPolicyAndIPPreview) {
+            throw 'The CSP and IP preview handoff requires an empty migration plan.'
+        }
         $migration = $null
         switch -CaseSensitive ($plan.Trim() -join '|') {
             'Planned operations:|registry.0006_participant_verification_revision|Add field verification_revision to participant' {
@@ -245,6 +274,10 @@ try {
     }
     Start-ScheduledTask -InputObject $newTask
     Wait-Web $idlePort $CandidateRelease
+    if (!$staging -and $ContentSecurityPolicyAndIPPreview) {
+        Assert-LiveContentSecurityPolicy $idlePort
+        Write-Output 'Candidate signup, CSP nonce and Turnstile allowances passed before selection.'
+    }
     if (-not (Invoke-NodeSelection $idlePort $CandidateRelease)) { throw 'Candidate selection was refused.' }
     $selected = $true
     Write-Output "Selected $CandidateRelease on $idlePort with existing worker $workerRelease."
