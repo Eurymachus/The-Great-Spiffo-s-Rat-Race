@@ -16,6 +16,11 @@ backup paths. The next scheduled production capture is 7 December at 04:20 UTC.
 The opt-in hosted launcher now shares the existing deployment mutex. It
 requires coordinated web and worker processes on the same release before it
 can capture. The current mixed-release staging preflight refused it as expected.
+The representative online rehearsal restored a newly captured 178,234-entry
+package and verified 5,147 database-to-file relationships and build `26486631`.
+Capture and independent package verification took 7 minutes 45 seconds.
+Restore through account checks took 14 minutes 36 seconds. The live and staging
+backup schedules remain on their existing maintenance-based mode.
 
 ## Legacy production paths retired (6 December 2026)
 

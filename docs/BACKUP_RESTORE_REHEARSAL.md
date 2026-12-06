@@ -92,7 +92,48 @@ The launcher follow-up passed 20 artifact, staging and mutex tests. A targeted
 87-test Django run had two non-passing managed-page subcases, both reproduced
 on `175cd6ee`. The synthetic PostgreSQL rehearsal also passed with the
 deployment mutex, a live child process, and an `on_commit` callback checking
-the database fence.
+the database fence. A separate run of all 23 health and retention tests passed.
+
+At the production and staging origins, the two follow-up probe windows
+23:03:35–23:04:39 and 23:24:34–23:25:40 UTC each returned 20 successful
+production signup, production readiness and staging readiness responses with
+zero errors. The second window overlapped the representative online capture.
+
+### Representative-volume online capture and restore
+
+The rehearsal loaded the complete existing staging database and captured media
+from `backup-20261206T162536Z-65a2865e` into a disposable source. It separately
+copied and hash-verified the read-only staging reference tree of 156,157 files
+and approximately 15.4 GiB, including the installed game and decompile. It also
+copied the staging leaderboard root, which was empty, and seeded a small test
+leaderboard asset. The isolated release, protected configuration and
+dependency-version inventory were included. The original hosted staging
+registration gate and credentials stayed untouched. Signup was enabled only
+in the disposable database and delivery stayed in memory.
+
+The representative candidate on release inventory `1a5a1f7c99d3` published
+its coordinated manifest at 23:30:31 UTC. All 178,234 manifest entries were
+verified. Capture plus package verification took 465.20 seconds, including
+the deliberate test hold on a synthetic PostgreSQL table. The 25 signup and
+25 liveness checks passed while the capture fence was held. Signup committed
+in 0.59 seconds and the source had five accounts versus four in the restored
+snapshot. Avatar upload and delete returned HTTP 503 under the fence; the
+delete succeeded afterward.
+
+The isolated restore took 875.50 seconds from archive restore through file
+verification and application checks. All 5,147 populated database-to-file
+relationships resolved. The recovered reference and decompile build both
+matched `26486631`. The recovered release served signup, liveness and rebuilt
+static files on loopback, and its seeded account signed in. Outbound network,
+provider actions and background workers were suppressed for the restore of
+existing staging data. These timings apply to this isolated volume and exclude
+source preparation and cleanup. The disposable PostgreSQL instance exited,
+and its protected scratch directory was removed after verification.
+
+All hosted backup and integrity tasks remained enabled and returned zero on
+their last runs. The live and staging checks completed at 23:35 and 23:15 UTC,
+respectively. Next scheduled captures remain 7 December at 04:20 UTC live
+and 04:00 UTC staging.
 
 ### Reproduce the checks
 
@@ -110,6 +151,7 @@ $scratch = 'G:\RatRace_Staging'
 $pgBin = 'G:\RatRace_Staging\postgres\runtime\pgsql\bin'
 & $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin
 & $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin --existing-backups 'G:\RatRace_Staging\backups'
+& $python scripts/rehearse_online_backup.py --scratch-parent $scratch --pg-bin $pgBin --representative-backups 'G:\RatRace_Staging\backups' --reference-source 'G:\RatRace_Staging\reference' --leaderboard-source 'G:\RatRace_Staging\leaderboard'
 ```
 
 The hosted launcher refuses capture unless the serving web and worker have the

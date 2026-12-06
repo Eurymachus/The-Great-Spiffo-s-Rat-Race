@@ -122,7 +122,8 @@ def capture_hosted(profile):
             raise ValueError("The hosted recovery roots are unconfigured or out of scope.")
         source_size = sum(file.stat().st_size for source in source_paths
                           for file in io_path(source).rglob("*") if file.is_file())
-        if shutil.disk_usage(backups).free < source_size + 2 * 1024**3:
+        reserve = (2 if profile == "staging" else 12) * 1024**3
+        if shutil.disk_usage(backups).free < source_size + reserve:
             raise RuntimeError("Insufficient disk space to copy the hosted recovery roots.")
         return capture_coordinated(
             root, environment, backups, root / "postgres/runtime/pgsql/bin", values,

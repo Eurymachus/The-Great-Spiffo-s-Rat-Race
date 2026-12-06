@@ -1,9 +1,11 @@
 """Windows backup capture and manifest-scoped expiry. No Django startup imports.
 
-Capture does not stop writers and never claims atomic database/file consistency.
+Legacy capture verifies stable files without coordinating their writers.
+Coordinated callers supply an exported snapshot and a live fence validator.
 Expiry is preview-only unless --apply is explicitly supplied.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
@@ -57,23 +59,30 @@ def digest(path):
 def inventory(root):
     root = io_path(checked(root))
     result = {}
-
-    def fail(error):
-        raise error
-
-    for directory, folders, files in os.walk(root, onerror=fail):
-        folders.sort()
-        for name in folders + sorted(files):
-            path = Path(directory) / name
-            key = path.relative_to(root).as_posix()
-            information = ordinary(path.lstat())
-            if stat.S_ISDIR(information.st_mode):
-                result[key + '/'] = None
-            elif stat.S_ISREG(information.st_mode):
-                result[key] = digest(path)
-            else:
-                raise ValueError('Unsupported file type in artifact.')
-    return result
+    files = []
+    directories = [root]
+    while directories:
+        directory = directories.pop()
+        with os.scandir(directory) as entries:
+            for entry in entries:
+                path = Path(entry.path)
+                key = path.relative_to(root).as_posix()
+                information = ordinary(entry.stat(follow_symlinks=False))
+                if stat.S_ISDIR(information.st_mode):
+                    result[key + '/'] = None
+                    directories.append(path)
+                elif stat.S_ISREG(information.st_mode):
+                    files.append((key, path))
+                else:
+                    raise ValueError('Unsupported file type in artifact.')
+    files.sort()
+    # Bound outstanding opens on large decompiles while overlapping filesystem latency.
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for index in range(0, len(files), 256):
+            batch = files[index:index + 256]
+            hashes = pool.map(digest, (path for _, path in batch))
+            result.update((key, checksum) for (key, _), checksum in zip(batch, hashes))
+    return dict(sorted(result.items()))
 
 
 def copy_tree(source, target, *, dirs_exist_ok=False):
