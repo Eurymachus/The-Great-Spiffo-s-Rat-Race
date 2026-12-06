@@ -13,6 +13,7 @@ param(
     [switch]$StagingIPPreview,
     [switch]$ContentSecurityPolicyAndIPPreview,
     [switch]$PrepareStagingExtension,
+    [switch]$PrepareLiveExtension,
     [switch]$RetireStagingExtensionBaseline
 )
 $ErrorActionPreference = 'Stop'
@@ -21,6 +22,10 @@ $staging = $Environment -eq 'Staging'
 if ($PrepareStagingExtension -and (!$staging -or $Rehearse)) {
     throw 'Extension preparation requires staging and leaves public ingress unchanged.'
 }
+if ($PrepareLiveExtension -and ($staging -or $Rehearse)) {
+    throw 'Live extension preparation leaves public ingress unchanged.'
+}
+$prepareExtension = $PrepareStagingExtension -or $PrepareLiveExtension
 if ($RetireStagingExtensionBaseline -and (!$staging -or $Rehearse -or $PrepareStagingExtension)) {
     throw 'Extension baseline retirement requires the selected staging extension.'
 }
@@ -29,7 +34,6 @@ if (($StagingContentSecurityPolicy -or $StagingIPPreview) -and -not $staging) {
 }
 $root = if ($staging) {'G:\RatRace_Staging'} else {'G:\RatRace'}
 $hostName = if ($staging) {'dev.tgsrr.com'} else {'tgsrr.com'}
-$primary = if ($staging) {'RatRaceStagingWeb'} else {'RatRaceWeb'}
 $workerName = if ($staging) {'RatRaceStagingWorker'} else {'RatRaceWorker'}
 $mutexName = if ($staging) {'Global\RatRaceStagingBackup'} else {'Global\RatRaceLiveMaintenance'}
 $proxyPort = 8005
@@ -167,7 +171,7 @@ try {
             if ($layout.Port -eq 8009 -or (Get-RatRaceWebTaskPort $active) -ne 8006) {
                 throw 'Only the existing staging route with web 8006 selected can prepare the extension.'
             }
-            $layout = Test-RatRaceStagingProxy (Get-RatRaceStagingLayout $root 8009)
+            $layout = Test-RatRaceProxyLayout (Get-RatRaceStagingLayout $root 8009)
         }
         $proxyPort = $layout.Port
         $proxy = $layout.Script
@@ -175,11 +179,19 @@ try {
         $stateFile = $layout.State
         $slots = $layout.Slots
     } else {
-        $ingress = Get-RatRaceLiveIngressProxy $root
-        $proxyPort = $ingress.Port
-        $proxy = $ingress.Script
-        $node = $ingress.Node
-        $active = Get-RatRaceActiveWebTask $primary $root
+        $layout = Get-RatRaceLiveIngressProxy $root
+        $active = Get-RatRaceLayoutWebTask $layout
+        if ($PrepareLiveExtension) {
+            if ($layout.Port -ne 8012 -or (Get-RatRaceWebTaskPort $active) -ne 8000) {
+                throw 'Live extension preparation requires ingress 8012 with web 8000 selected.'
+            }
+            $layout = Test-RatRaceProxyLayout (Get-RatRaceLiveLayout $root 8013)
+        }
+        $proxyPort = $layout.Port
+        $proxy = $layout.Script
+        $node = $layout.Node
+        $stateFile = $layout.State
+        $slots = $layout.Slots
     }
     $worker = Get-ScheduledTask -TaskName $workerName
     if ($active.State -ne 'Running' -or $worker.State -ne 'Running') { throw 'Start from a healthy web and worker.' }
@@ -213,9 +225,7 @@ try {
     $idle = @($slots | Where-Object {$_ -ne $activePort})
     if ($idle.Count -ne 1 -or (Get-NetTCPConnection -State Listen -LocalPort $idle[0] -ErrorAction SilentlyContinue)) { throw 'No idle supported web slot.' }
     $idlePort = [int]$idle[0]
-    $name = if ($staging) { $layout.WebTasks[[Array]::IndexOf($slots, $idlePort)] }
-            elseif ($active.TaskName -eq $primary) { "$($primary)Alternate" }
-            else { $primary }
+    $name = $layout.WebTasks[[Array]::IndexOf($slots, $idlePort)]
     $existing = Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue
     if ($existing -and ($existing.State -eq 'Running' -or $existing.Settings.Enabled -or
         (Get-RatRaceWebTaskPort $existing) -ne $idlePort)) {
@@ -234,7 +244,7 @@ try {
     }
     Assert-EligibleDiff $priorRelease
     Assert-EligibleDiff $workerRelease
-    $preserveActiveCorrection = ($WorkerDashboard -or $AccountAudit -or $PrepareStagingExtension) -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
+    $preserveActiveCorrection = ($WorkerDashboard -or $AccountAudit -or $prepareExtension) -and !$Rehearse -and (Test-Path -LiteralPath $priorGate -PathType Leaf)
     if ($preserveActiveCorrection) {
         $verificationPaths = @('apps/website/registry/tokens.py','apps/website/registry/models.py')
         if (!$AccountAudit) { $verificationPaths += 'apps/website/registry/views.py' }
@@ -270,8 +280,8 @@ try {
     $plan = & $python (Join-Path $candidate 'apps\website\manage.py') migrate --plan
     if ($LASTEXITCODE) { throw 'Could not inspect the candidate migration plan.' }
     if (-not ($plan -match '^\s*No planned migration operations\.$')) {
-        if ($ContentSecurityPolicyAndIPPreview -or $PrepareStagingExtension) {
-            throw 'The CSP and IP preview handoff requires an empty migration plan.'
+        if ($ContentSecurityPolicyAndIPPreview -or $prepareExtension) {
+            throw 'This handoff requires an empty migration plan.'
         }
         $migration = $null
         switch -CaseSensitive ($plan.Trim() -join '|') {
@@ -333,6 +343,9 @@ try {
     if ($PrepareStagingExtension -and (Get-RatRaceStagingIngressLayout $root).Port -eq 8009) {
         throw 'Extension received public ingress before independent selection was ready.'
     }
+    if ($PrepareLiveExtension -and (Get-RatRaceLiveIngressProxy $root).Port -ne 8012) {
+        throw 'Live ingress changed before the extension was ready.'
+    }
     if (!$staging -and $ContentSecurityPolicyAndIPPreview) {
         Assert-LiveContentSecurityPolicy $idlePort
         Write-Output 'Candidate signup, CSP nonce and Turnstile allowances passed before selection.'
@@ -340,7 +353,7 @@ try {
     if (-not (Invoke-NodeSelection $idlePort $CandidateRelease)) { throw 'Candidate selection was refused.' }
     $selected = $true
     Write-Output "Selected $CandidateRelease on $idlePort with existing worker $workerRelease."
-    if ($PrepareStagingExtension) {
+    if ($prepareExtension) {
         Wait-Web $proxyPort $CandidateRelease
         Write-Output 'Extension is ready on its independent selector; the existing web task and public route remain in service.'
         return

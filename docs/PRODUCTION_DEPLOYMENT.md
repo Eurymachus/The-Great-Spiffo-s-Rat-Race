@@ -337,7 +337,7 @@ the selected task from that route's supported port pair.
 
 1. Start with staging ingress on 8007 and web 8006 ready. Install the
    protected startup task from the reviewed staging bundle with
-   `Install-RatRaceStagingExtensionProxy.ps1`.
+   `Install-RatRaceExtensionProxy.ps1 -Environment Staging`.
 2. Prepare the compatible web release with `Invoke-RatRaceWebHandoff.ps1
    -Environment Staging -PrepareStagingExtension` and the reviewed release,
    checkpoint and compatibility flags. It selects 8008 only for proxy

@@ -12,7 +12,6 @@ $paused = @()
 $failure = ''
 $detail = $null
 $maintenance = $false
-$selectionFile = Join-Path $root 'origin-proxy\slot.txt'
 $webHeaders = @{Host='tgsrr.com';'X-Forwarded-Proto'='https'}
 $phase = 'identify live tasks'
 function Find-Argument($arguments,$name) {
@@ -79,7 +78,9 @@ function Stop-LiveWriters {
 try {
     try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
     if (!$locked) { throw 'Maintenance already active.' }
-    $webTask = Get-RatRaceActiveWebTask 'RatRaceWeb' $root
+    $ingress = Get-RatRaceLiveIngressProxy $root
+    $selectionFile = $ingress.State
+    $webTask = Get-RatRaceLayoutWebTask $ingress
     $names = @($webTask.TaskName, 'RatRaceWorker')
     $tasks = @(Get-ScheduledTask -TaskName $names)
     if ($tasks.Count -ne 2) { throw 'Expected two live tasks.' }
@@ -104,7 +105,11 @@ try {
         if ((Get-Volume -DriveLetter G).SizeRemaining -lt 12GB) { throw 'Insufficient free space.' }
         & $python $backupTool preflight --environment $target.Environment --backups $backupRoot --logs "$logDir\routine"
         if ($LASTEXITCODE -ne 0) { throw 'Live backup preflight did not pass.' }
-        $ingress = Get-RatRaceLiveIngressProxy $root
+        $phase = 'exclusive live web and worker preflight'
+        $roots = @(Get-RatRaceDeploymentProcessRoots -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable $python)
+        if ($roots.Count -ne 2) { throw 'Capture requires one web and one worker before maintenance.' }
+        $currentIngress = Get-RatRaceLiveIngressProxy $root
+        if ($currentIngress.Port -ne $ingress.Port) { throw 'Live ingress changed during backup preflight.' }
         $node = $ingress.Node
         $proxyScript = $ingress.Script
         $proxyPort = $ingress.Port
@@ -113,7 +118,7 @@ try {
         $health = Invoke-RestMethod $readyUrl -Headers $webHeaders -TimeoutSec 4
         if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy did not report selected readiness.' }
         $phase = 'publish branded maintenance'
-        & $node $proxyScript select $selectionFile $proxyPort 8000 8011 maintenance
+        & $node $proxyScript select $selectionFile $proxyPort $ingress.Slots[0] $ingress.Slots[1] maintenance
         if ($LASTEXITCODE -ne 0) { throw 'Could not select branded maintenance.' }
         $maintenance = $true
         $response = @(curl.exe --noproxy '*' -sS --max-time 5 -D - -o NUL -H 'Host: tgsrr.com' $readyUrl)
@@ -151,7 +156,7 @@ try {
             }
             if (!$ready) { $failure += ' live readiness recovery failed' }
             else {
-                & $node $proxyScript select $selectionFile $proxyPort 8000 8011 $webPort tgsrr.com $release
+                & $node $proxyScript select $selectionFile $proxyPort $ingress.Slots[0] $ingress.Slots[1] $webPort tgsrr.com $release
                 if ($LASTEXITCODE -ne 0) { throw 'Could not restore the live origin selection.' }
                 $health = Invoke-RestMethod $readyUrl -Headers $webHeaders -TimeoutSec 4
                 if ($health.release -ne $release -or -not $health.checks.reference_worker) { throw 'Live proxy recovery did not validate.' }

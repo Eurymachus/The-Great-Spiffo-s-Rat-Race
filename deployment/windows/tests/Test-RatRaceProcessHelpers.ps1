@@ -97,6 +97,17 @@ try { Resolve-RatRaceLiveProxyPort $ingress } catch { $blocked = $true }
 Assert-Equal $true $blocked 'A split live route should block deployment and maintenance.'
 $ingress[1].service = 'http://127.0.0.1:8010'
 Assert-Equal 8010 (Resolve-RatRaceLiveProxyPort $ingress) 'The original live proxy should work after reversal.'
+$ingress[0].service = 'http://127.0.0.1:8013'
+$blocked = $false
+try { Resolve-RatRaceLiveProxyPort $ingress } catch { $blocked = $true }
+Assert-Equal $true $blocked 'A split extension route should block deployment and maintenance.'
+$ingress[1].service = 'http://127.0.0.1:8013'
+Assert-Equal 8013 (Resolve-RatRaceLiveProxyPort $ingress) 'The live extension should be selected after both routes move.'
+$prior = Get-RatRaceLiveLayout 'G:\RatRace' 8012
+$extension = Get-RatRaceLiveLayout 'G:\RatRace' 8013
+Assert-Equal $false ($prior.State -eq $extension.State) 'The live extension must use an independent selector.'
+Assert-Equal '8000,8014' ($extension.Slots -join ',') 'The extension must exclude the retired 8011 port.'
+Assert-Equal 'RatRaceWeb,RatRaceWebExtension' ($extension.WebTasks -join ',') 'The extension must exclude the occupied alternate task.'
 $ingress[0].service = 'http://127.0.0.1:8005'
 $blocked = $false
 try { Resolve-RatRaceLiveProxyPort $ingress } catch { $blocked = $true }
