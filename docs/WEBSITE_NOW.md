@@ -1,5 +1,28 @@
 # Website: Current Focus
 
+## Parallel staging proxy serving public traffic (6 December 2026)
+
+Cloudflare now routes only `dev.tgsrr.com` to the `a12b2d84` proxy on
+8007. The connector's configuration and its established peer on 8007
+confirmed the route. Both staging listeners remain running. Four
+post-switch socket samples showed no established upstream or downstream
+connections on the original staging listener on 8005. That listener is
+available for rollback.
+
+From 18:18:00 to 18:19:09 UTC, 224 public probes returned their expected
+statuses, including 136 after the connector applied the switch. There
+were zero unexpected results or proxy maintenance responses. Public
+signup remained gated and retained the Turnstile CSP. Staging readiness
+reported `d90f9e03` and a healthy worker. Candidate stderr stayed empty.
+The switch kept the same staging web slot selected, so this observation
+did not generate a web-slot drain event. The held-request and timeout
+checks were performed in the isolated proxy test. Browser CAPTCHA
+acceptance through the new public listener remains pending.
+
+Both production hostnames still point to 8010. Live `090a0bbb` returned
+ready and signup returned 200. No production process or connection was
+changed.
+
 ## Parallel staging proxy prepared (6 December 2026)
 
 The `a12b2d84` proxy is running under `RatRaceStagingOriginProxyParallel`
