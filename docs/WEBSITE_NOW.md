@@ -1,5 +1,27 @@
 # Website: Current Focus
 
+## CSP and IPv6 preview live (6 December 2026)
+
+Live selected `090a0bbb` on port 8000 with the retained worker `8271ae5`.
+Checkpoint `backup-20261206T042023Z-dd2d8d5e` passed integrity verification,
+and the migration plan was empty. Before selection, the candidate served
+signup and resend with the expected nonce and Turnstile policy. Cloudflare
+served the same enforced CSP on signup, login and resend after selection.
+Public signup remained open. Staging remains ready on `d90f9e03`.
+
+From 17:02:50 to 17:04:16 UTC, 217 public probes returned HTTP 200,
+including 73 signup probes. There were no maintenance responses, 502s or
+timeouts. The disabled prior slot stopped listening, but its cooperative
+shutdown receipt did not seal within the handoff deadline. The attempted
+rollback was refused because that listener had already closed. The new
+slot remained ready and selected. The old task was not forcibly terminated.
+
+The approved home IPv6 /64 replaced its one matching exact IPv6 entry
+on live. The exact IPv4, all other release fields, and the disabled live
+IP preview master switch were preserved. Missing or invalid ingress proof
+was rejected in the production-profile check. Real browser Turnstile
+acceptance on live remains pending.
+
 ## Staging IPv6 preview and signup (6 December 2026)
 
 Staging serves `d90f9e03` on port 8006 with CSP enforced and the existing
