@@ -17,7 +17,6 @@
             .map((notification) => notification.dataset.notificationId)
     );
     let notificationSummaryRequest = null;
-    let notificationRefreshQueued = false;
     let notificationToastTimer = null;
     let notificationState = null;
     let notificationPreviewFilter = "all";
@@ -176,11 +175,7 @@
     });
 
     const refreshNotificationSummary = (announce = false) => {
-        if (!notificationItem) return;
-        if (notificationSummaryRequest) {
-            notificationRefreshQueued ||= announce;
-            return notificationSummaryRequest;
-        }
+        if (!notificationItem || notificationSummaryRequest) return notificationSummaryRequest;
         notificationSummaryRequest = fetch(notificationItem.dataset.summaryUrl, {
             credentials: "same-origin",
             headers: {"Accept": "application/json"},
@@ -194,10 +189,6 @@
             .catch(() => {})
             .finally(() => {
                 notificationSummaryRequest = null;
-                if (notificationRefreshQueued) {
-                    notificationRefreshQueued = false;
-                    refreshNotificationSummary(true);
-                }
             });
         return notificationSummaryRequest;
     };
@@ -329,7 +320,6 @@
         refreshNotificationSummary(false);
         if ("EventSource" in window) {
             const stream = new EventSource(notificationItem.dataset.streamUrl);
-            stream.addEventListener("ready", () => refreshNotificationSummary(true));
             stream.addEventListener("notifications-changed", () => {
                 refreshNotificationSummary(true);
             });

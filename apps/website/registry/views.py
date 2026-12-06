@@ -2359,6 +2359,9 @@ class AsyncNotificationEventStream:
             return
         state = await _notification_stream_state(self.user_id)
         yield b"event: ready\ndata: {}\n\n"
+        # An EventSource reconnect has no server-side history. Ask the
+        # existing client to fetch the current summary and deduplicate by ID.
+        yield b"event: notifications-changed\ndata: {}\n\n"
         elapsed = 0
         try:
             while True:

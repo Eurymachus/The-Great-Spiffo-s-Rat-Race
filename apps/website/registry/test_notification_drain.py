@@ -16,6 +16,7 @@ class NotificationDrainTests(SimpleTestCase):
                 "RR_PROCESS_STOP_FILE": str(stop_file),
                 "RR_PROCESS_STOP_TOKEN": "expected-stop-token",
             }
+
             async def send_stop(_seconds):
                 stop_file.write_text("expected-stop-token", encoding="utf-8")
 
@@ -27,6 +28,7 @@ class NotificationDrainTests(SimpleTestCase):
             ):
                 stream = aiter(AsyncNotificationEventStream("staging-test"))
                 self.assertEqual(await anext(stream), b"event: ready\ndata: {}\n\n")
+                self.assertEqual(await anext(stream), b"event: notifications-changed\ndata: {}\n\n")
                 with self.assertRaises(StopAsyncIteration):
                     await anext(stream)
             state.assert_awaited_once_with("staging-test")
