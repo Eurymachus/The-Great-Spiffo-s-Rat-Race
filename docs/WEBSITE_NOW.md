@@ -1,5 +1,13 @@
 # Website: Current Focus
 
+## Integrity check contention reporting (7 December 2026)
+
+The installed staging and live integrity checks now report a qualifying
+capture overlap as a skipped invocation in event 4102. The previous
+integrity receipt stays intact. Stale, failed, prolonged and abandoned
+cases still alert. Capture actions and scheduled times were preserved.
+See [reporting semantics and rollback](BACKUP_RESTORE_REHEARSAL.md).
+
 ## Production coordinated online backup enabled (7 December 2026)
 
 Live web and worker run `c387c8ef` with coordination enabled. The proxy

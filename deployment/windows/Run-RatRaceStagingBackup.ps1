@@ -12,6 +12,7 @@ $statusPath = Join-Path $stateRoot 'capture-status.json'
 $checkPath = Join-Path $stateRoot 'check-status.json'
 $tool = Join-Path $PSScriptRoot '..\..\scripts\staging_backup.py'
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
+. (Join-Path $PSScriptRoot 'RatRaceBackupCheckContention.ps1')
 $names = @('RatRaceStagingWeb', 'RatRaceStagingWorker')
 $eventSource = 'RatRaceStagingBackup'
 $mutex = New-Object Threading.Mutex($false, 'Global\RatRaceStagingBackup')
@@ -45,14 +46,23 @@ function Confirm-SelectedReadiness([object]$task) {
     }
 }
 try {
-    $locked = $mutex.WaitOne(0)
+    try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] {
+        $locked = $true
+        $stage = 'abandoned staging backup mutex'
+        throw
+    }
+    if (!$locked -and $Mode -eq 'Check' -and
+        (Test-RatRaceBackupCheckContention 'RatRaceStagingBackup' $stateRoot (Join-Path $root 'backups'))) {
+        Write-EventLog -LogName Application -Source $eventSource -EntryType Information -EventId 4102 -Message 'Check skipped: staging mutex busy during a recent capture. No verification ran.'
+        return
+    }
     if (-not $locked) { throw 'Another backup operation is active.' }
     if (-not (Test-Path -LiteralPath $stateRoot -PathType Container)) { throw 'Protected state directory missing.' }
     $layout = Get-RatRaceStagingIngressLayout $root
     $webTask = Get-RatRaceStagingWebTask $layout
     $names = @($webTask.TaskName, 'RatRaceStagingWorker')
     if ($Mode -eq 'Check') {
-        Run-Check 'check'
+        $verifiedPackage = Run-Check 'check' | Select-Object -Last 1
         $status = Get-Content -LiteralPath $statusPath -Raw | ConvertFrom-Json
         if ($status.state -ne 'success' -or [DateTime]::Parse($status.checked_at).ToUniversalTime() -lt [DateTime]::UtcNow.AddHours(-30)) {
             throw 'Latest backup run failed, was interrupted, or is stale.'
@@ -65,7 +75,7 @@ try {
         }
         Assert-RatRaceWorkerCompatibility $webTask (Get-ScheduledTask -TaskName 'RatRaceStagingWorker') $root
         Confirm-SelectedReadiness $webTask
-        Save-State $checkPath 'success' 'Backup integrity, freshness and selected web readiness verified.'
+        Save-State $checkPath 'success' @{package=(Split-Path -Leaf $verifiedPackage);message='Backup integrity, freshness and selected web readiness verified.'}
     } else {
         Save-State $statusPath 'running' 'Capture starting.'
         $workerTask = Get-ScheduledTask -TaskName 'RatRaceStagingWorker'

@@ -1,5 +1,49 @@
 # Live backup and isolated restore rehearsal
 
+## Integrity check contention reporting, 7 December 2026
+
+Staging was installed and tested first, followed by live. Only
+`RatRaceStagingBackupCheck` and `RatRaceLiveBackupCheck` moved to the
+protected `check-reporting-c387c8ef` bundles. Task XML confirmed that
+triggers, principals and settings matched the saved definitions. Capture
+and retention actions kept their previous bundles and modes.
+
+Each check still makes one immediate mutex attempt. A contended check
+emits informational event 4102 and exits 0 when the scheduled capture is
+running for less than one hour, its receipt has no recorded failure, and
+the last successful verification points to a still-present package within
+the 30-hour freshness window. The package start timestamp is used as a
+conservative freshness bound. The check does no hashing, waiting or
+retrying. It leaves the existing verification and capture receipts alone.
+Event 4102 means the invocation skipped verification. The integrity receipt
+remains the source of truth for when verification last succeeded.
+
+Stale, missing or previously failed verification, a capture that is no
+longer running or has run for an hour, an abandoned mutex, and unexpected
+errors still take the failure path. The staging success receipt now includes
+the verified package name. Until the next normal staging check records it,
+staging contention with an older receipt fails conservatively.
+
+Tests used the exact installed runners with isolated task, receipt and
+mutex inputs. The measured simulated busy path was about 34–72 ms and
+performed zero receipt writes. The ordinary stale and unexpected failure
+paths still returned 1 and emitted event 4101. Staging also exercised an
+abandoned mutex. A read-only measurement of the two real scheduler
+lookups, two receipt reads and package-marker stat took 0.84 seconds on
+the live host. The existing native Windows mutex tests passed. No
+production or staging capture was launched to induce contention.
+
+The regular 09:35 UTC live check ran from the new bundle and returned 0.
+Its 09:40:28 UTC receipt verified the capture manifest for
+`backup-20261207T042019Z-4a514c65`. The next live and staging checks remained
+10:35 and 10:15 UTC. Both sites reported matching web and worker release
+`c387c8ef`, and public production signup returned HTTP 200.
+
+For rollback, use `check.rollback.xml` in the relevant protected reporting
+bundle. Under that environment's existing deployment/backup mutex, restore
+only the integrity task action. This leaves the capture and retention
+tasks, triggers, and hosted services in place.
+
 ## Production coordinated online capture adoption, 7 December 2026
 
 Live web and worker were promoted together to `c387c8ef`; the live proxy

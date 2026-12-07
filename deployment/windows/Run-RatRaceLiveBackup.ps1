@@ -36,6 +36,7 @@ if ($Mode -eq 'OnlineCapture') {
     return
 }
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
+. (Join-Path $PSScriptRoot 'RatRaceBackupCheckContention.ps1')
 $backupRoot = Join-Path $state 'packages'
 $names = @('RatRaceWeb','RatRaceWorker')
 $mutex = New-Object Threading.Mutex($false, 'Global\RatRaceLiveMaintenance')
@@ -108,7 +109,15 @@ function Stop-LiveWriters {
     Assert-RatRaceDeploymentStopped -Processes @(Get-CimInstance Win32_Process) -InstallationRoot $root -PythonExecutable $python
 }
 try {
-    try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] { $locked = $true }
+    try { $locked = $mutex.WaitOne(0) } catch [Threading.AbandonedMutexException] {
+        $locked = $true
+        if ($Mode -eq 'Check') { $phase = 'abandoned live maintenance mutex'; throw }
+    }
+    if (!$locked -and $Mode -eq 'Check' -and
+        (Test-RatRaceBackupCheckContention 'RatRaceLiveBackup' $state $backupRoot)) {
+        Write-EventLog -LogName Application -Source RatRaceLiveMaintenance -EntryType Information -EventId 4102 -Message 'Check skipped: maintenance mutex busy during a recent capture. No verification ran.'
+        return
+    }
     if (!$locked) { throw 'Maintenance already active.' }
     $ingress = Get-RatRaceLiveIngressProxy $root
     $selectionFile = $ingress.State
