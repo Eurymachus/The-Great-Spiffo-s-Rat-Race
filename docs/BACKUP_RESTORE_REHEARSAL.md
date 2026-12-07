@@ -1,5 +1,29 @@
 # Live backup and isolated restore rehearsal
 
+## Production coordinated online capture adoption, 7 December 2026
+
+Live web and worker were promoted together to `c387c8ef`; the live proxy
+remains on 8013, now selecting web port 8000. The paired handoff used
+verified rollback package `backup-20261206T042023Z-dd2d8d5e`. See the
+[deployment contract](PRODUCTION_DEPLOYMENT.md) for the paired task rollback.
+
+The protected `G:\RatRace\backup-operations\coordinated-c387c8ef`
+bundle contains the current long-path verifier. The capture action now
+runs `OnlineCapture`, while integrity and retention remain `Check` and
+`Preview` respectively. Task XML comparison verified identical triggers,
+principals and settings. The next scheduled times remain 04:20 UTC for
+capture, hourly at :35 for integrity, and 05:20 UTC for retention preview.
+Prior task definitions are in the protected bundle's `*.rollback.xml`
+files. Online capture uses the same live deployment mutex and preserves
+the capture result receipt and Application event reporting.
+
+The first production capture started from the installed task at 00:59:29
+UTC. A read-only PostgreSQL probe observed its exclusive file checkpoint
+lock. The first capture-window public probe series, from 00:59:45 to
+01:03:45 UTC, returned 178 successful main signup, 178 readiness and 178
+www signup responses. No production account or file mutation was made
+for the verification.
+
 ## Hosted coordinated staging validation, 7 December 2026
 
 The paired staging deployment used the verified rollback checkpoint

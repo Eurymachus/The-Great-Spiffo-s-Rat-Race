@@ -1,5 +1,32 @@
 # Production Deployment Contract
 
+## Live coordinated web and worker handoff (7 December 2026)
+
+The guarded paired handoff verified rollback package
+`backup-20261206T042023Z-dd2d8d5e` and an empty migration plan. Candidate
+`c387c8ef` used the active release-specific Python runtime and preserved
+the signup email correction flag and release controls. The candidate
+web started on idle port 8000 before the singleton worker changed. The
+live proxy stayed on 8013 for both hostnames and selected port 8000 only
+after candidate readiness passed. The previous web on 8014 exited
+cooperatively. Both selected writers reported coordination enabled.
+
+Public probes from 00:56:08 to 01:00:09 UTC recorded 180 successful
+signup responses on each hostname, with no signup failures. Readiness
+returned three HTTP 503s from 00:58:47 to 00:58:50 UTC during the 8.95-second
+worker transition and slot selection. It recovered on the new web.
+No maintenance route was selected.
+
+For a paired code rollback, use the task XML saved under
+`G:\RatRace\backup-operations\paired-deploy-c387c8ef-9e2e3258` while
+holding the live maintenance mutex. Restore the previous singleton
+worker, start and verify the old web on 8014, then select that slot before
+draining the candidate. The handoff made no schema changes. If the old
+writers are returned to service, scheduled capture must also return to
+maintenance `Capture` mode until coordinated writers are restored.
+The long-path-capable verifier remains necessary for existing online
+packages.
+
 ## First live no-maintenance web handoff (3 December 2026)
 
 At 23:29:53 GMT the public proxy began serving the staging-rehearsed
@@ -132,7 +159,8 @@ recover ingress but cannot undo an application migration.
 2. Establish a verified rollback checkpoint. For schema or data changes,
    rehearse upgrade and restore on isolated production-like data. Record
    the package ID, manifest verification and how subsequent writes would
-   be reconciled. The current coordinated backup requires stopped writers.
+   be reconciled. Maintenance capture requires stopped writers. Coordinated
+   online capture requires a matching fenced web and worker pair.
    A previous package is usable for a no-pause run only if its recovery
    point and coverage are acceptable for that release. Never describe
    an uncoordinated live copy as a consistent checkpoint.

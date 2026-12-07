@@ -4,7 +4,35 @@ $root = 'G:\RatRace'
 $state = Join-Path $root 'backup-operations'
 if (!$PSScriptRoot.StartsWith($state + '\', [StringComparison]::OrdinalIgnoreCase)) { throw 'Use the protected live bundle.' }
 if ($Mode -eq 'OnlineCapture') {
-    & (Join-Path $PSScriptRoot 'Run-RatRaceOnlineBackup.ps1') -Environment Live
+    $receipt = @{mode=$Mode;state='failed';detail=$null;failure='Online capture did not complete.'}
+    $receiptPath = Join-Path $state 'capture-status.json'
+    try {
+        $package = (& (Join-Path $PSScriptRoot 'Run-RatRaceOnlineBackup.ps1') -Environment Live | Select-Object -Last 1)
+        if ($package -notmatch '^backup-\d{8}T\d{6}Z-[a-f0-9]+$') { throw 'Online capture did not return a verified package.' }
+        $manifestPath = Join-Path $state "packages\$package\artifact.json"
+        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+        if ($manifest.consistency -ne 'coordinated-postgresql-snapshot-and-files-v1') { throw 'Unexpected capture consistency.' }
+        $receipt.release = $manifest.release
+        $receipt.detail = @{
+            package=$package;manifest_sha256=(Get-FileHash -LiteralPath $manifestPath -Algorithm SHA256).Hash.ToLowerInvariant()
+            entries=@($manifest.files.PSObject.Properties).Count
+        }
+        $receipt.state = 'success'
+        $receipt.failure = ''
+    } catch {
+        $receipt.failure = 'Online capture failed or was blocked. No maintenance fallback was attempted.'
+    } finally {
+        $receipt.checked_at = [datetime]::UtcNow.ToString('o')
+        $temporary = "$receiptPath.$([guid]::NewGuid().ToString('N')).tmp"
+        $receipt | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $temporary -Encoding UTF8
+        Move-Item -LiteralPath $temporary -Destination $receiptPath -Force
+    }
+    if ($receipt.state -ne 'success') {
+        Write-EventLog -LogName Application -Source RatRaceLiveMaintenance -EntryType Error -EventId 4101 -Message $receipt.failure
+        exit 1
+    }
+    Write-EventLog -LogName Application -Source RatRaceLiveMaintenance -EntryType Information -EventId 4100 -Message "OnlineCapture passed. $package"
+    $receipt.detail | ConvertTo-Json -Compress
     return
 }
 . (Join-Path $PSScriptRoot 'RatRaceProcessHelpers.ps1')
