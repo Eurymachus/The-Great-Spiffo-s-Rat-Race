@@ -24,6 +24,30 @@ lock. The first capture-window public probe series, from 00:59:45 to
 www signup responses. No production account or file mutation was made
 for the verification.
 
+The installed `OnlineCapture` task returned 0. Package
+`backup-20261207T005949Z-8f643764` published its manifest at 01:33:55 UTC
+and completed package verification with a success receipt at 01:39:08
+UTC. It has 179,537 manifest entries. Capture through verification took
+39 minutes 41 seconds. A read-only query confirmed that the PostgreSQL
+file-writer lock had released. The automatic 01:35 integrity run
+returned 1 while capture still held the live maintenance mutex.
+
+The installed integrity rerun returned 0. Its 01:44:59 UTC success
+receipt matched the online capture's package identity, manifest hash and
+179,537 entries. The rerun took 5 minutes 23 seconds. The package's
+30-hour cutoff is 8 December at 07:33:55 UTC. The next integrity check,
+online capture and retention preview remain 02:35, 04:20 and 05:20 UTC
+on 7 December. All three tasks were enabled with result 0.
+
+Across five capture and immediate verification probe windows through
+01:41:54 UTC, each of the two public signup URLs and the readiness URL
+returned 787 successful responses with zero errors. At final verification,
+production remained ready on `c387c8ef` with signup open and staging
+remained ready on `c387c8ef` with its signup gate closed. The 01:35
+collision is normal mutex exclusion when an hourly check starts before
+capture releases the lock. The installed rerun verified the completed
+package without changing the next scheduled check.
+
 ## Hosted coordinated staging validation, 7 December 2026
 
 The paired staging deployment used the verified rollback checkpoint

@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## Production coordinated online backup enabled (7 December 2026)
+
+Live web and worker run `c387c8ef` with coordination enabled. The proxy
+stayed on 8013 for both public hostnames and now selects port 8000.
+The previous web exited cleanly. Public signup probes passed across the
+handoff. Three readiness probes returned 503 during the worker switch.
+
+The installed live `OnlineCapture` and integrity-check rerun both
+returned 0 for `backup-20261207T005949Z-8f643764` (179,537 entries).
+The hourly check at 01:35 encountered the active capture mutex, and the
+installed rerun recorded success at 01:44:59 UTC. Scheduled capture
+remains at 04:20 UTC with hourly integrity at :35 and retention preview
+at 05:20 UTC. See [backup evidence](BACKUP_RESTORE_REHEARSAL.md) and
+[paired rollback](PRODUCTION_DEPLOYMENT.md).
+
 ## Hosted coordinated staging backup validated (7 December 2026)
 
 Staging web and worker are both on `c387c8ef` with coordination enabled.
