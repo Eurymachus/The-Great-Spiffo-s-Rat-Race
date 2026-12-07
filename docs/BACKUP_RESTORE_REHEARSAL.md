@@ -48,10 +48,26 @@ four decompile paths of up to 272 characters using ordinary Windows paths.
 All four resolve with the coordinated verifier's extended-path handling.
 The hosted capture and isolated restore independently verified the manifest.
 
-Automatic approval refused changing the staging task actions to a
-`coordinated-c387c8ef` bundle. The installed tasks and triggers therefore
-still use their original bundle. The stage-only action update script
-preserves both task definitions and is pending separate approval.
+Automatic approval initially declined the staging runner change. After
+the owner explicitly approved the two-action update, both staging backup
+tasks were repointed to the protected `coordinated-c387c8ef` bundle.
+The installed runner and both Python verifier files matched the staged
+release by SHA-256. Comparison with the exported task XML confirmed the
+triggers, principals and settings were identical. The scheduled modes remain
+`Capture` at 04:00 UTC and `Check` hourly at :15 UTC.
+
+The installed `RatRaceStagingBackupCheck` task returned 0 on its 00:38 UTC
+rerun. Its 00:43:47 UTC success receipt verified the manifest, freshness
+and staging readiness for `backup-20261207T000701Z-c1d4f807`. The package's
+30-hour cutoff is 8 December at 06:16:46 UTC. The next check and capture
+remain 01:15 and 04:00 UTC on 7 December. Staging stayed ready on
+`c387c8ef` and production stayed ready on `73712a56` with signup open.
+
+The previous task XML is retained in
+`G:\RatRace_Staging\backup-operations\coordinated-c387c8ef`. To roll back
+the bundle, restore only the actions from those two staging exports under
+the staging deployment mutex. The old verifier cannot check the current
+hosted package's four extended paths.
 
 ## Online backup candidate and isolated recovery, 6 December 2026
 

@@ -10,10 +10,12 @@ fence and was excluded from the full restored checkpoint. Account sign-in,
 all 5,146 populated file references and build `26486631` were verified.
 The production release, routes and backup schedules were left unchanged.
 
-The installed staging integrity verifier predates long-path support and
-failed on the hosted package. The coordinated verifier and full restore
-both passed. See [the hosted rehearsal](BACKUP_RESTORE_REHEARSAL.md) for
-the staged backup runner action update awaiting approval.
+Both installed staging backup actions now use the long-path-capable
+`coordinated-c387c8ef` bundle. The installed integrity check returned 0
+and recorded success at 00:43:47 UTC for the hosted package. Existing
+triggers, task settings and capture mode were preserved. See
+[the hosted rehearsal](BACKUP_RESTORE_REHEARSAL.md) for validation and
+action rollback.
 
 ## Online backup candidate and recovery (6 December 2026)
 
