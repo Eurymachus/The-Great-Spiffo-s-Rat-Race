@@ -35,8 +35,10 @@ RESTORED = "rr_online_restore"
 ACCOUNT_PASSWORD = "Isolated-rehearsal-password-482!"
 
 
-def django_settings(root, database, port, password, secret, release, *, coordinated=True):
-    sys.path.insert(0, str(root / "release"))
+def django_settings(root, database, port, password, secret, release, *, coordinated=True, static_root=None):
+    release_root = root / "release"
+    shipped_app = release_root / "apps" / "website"
+    sys.path.insert(0, str(shipped_app if shipped_app.is_dir() else release_root))
     from config import settings_test
     from django.conf import settings
 
@@ -55,7 +57,7 @@ def django_settings(root, database, port, password, secret, release, *, coordina
         EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
         RUNTIME_STATE_BACKEND="database",
         CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}},
-        STATIC_ROOT=root / "static-generated",
+        STATIC_ROOT=static_root or root / "static-generated",
         MIDDLEWARE=[
             *(["config.file_checkpoint.FileCheckpointMiddleware"] if coordinated else []),
             "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -75,7 +77,7 @@ def django_settings(root, database, port, password, secret, release, *, coordina
     setup()
 
 
-def signup(client, suffix):
+def signup(client, suffix, password=ACCOUNT_PASSWORD):
     from django.urls import reverse
     start = time.monotonic()
     path = reverse("registry:register")
@@ -87,7 +89,7 @@ def signup(client, suffix):
     with patch("registry.views.validate_turnstile", return_value=True):
         response = client.post(path, {
             "nickname": "Fixture " + suffix, "email": suffix + "@example.invalid",
-            "password": ACCOUNT_PASSWORD, "password_confirmation": ACCOUNT_PASSWORD,
+            "password": password, "password_confirmation": password,
             "acknowledge_privacy": True, "registration_submission": "1",
         })
     assert response.status_code == 302, response.status_code
@@ -461,6 +463,114 @@ def file_references(root, names):
     return result
 
 
+def verify_hosted_application(root, state):
+    block_outbound_actions()
+    static_root = root / "release" / "collected-static"
+    if not static_root.is_dir():
+        raise ValueError("The hosted package lacks its collected static release.")
+    django_settings(root, RESTORED, state["port"], state["password"], state["secret"],
+                    state["release"], static_root=static_root)
+    from django.apps import apps
+    from django.conf import settings
+    from django.db import connection, models
+    from django.db.migrations.executor import MigrationExecutor
+    from django.test import Client
+    from django.urls import reverse
+    from operations.models import ReferenceSource
+    from operations.reference_paths import resolved_reference_paths
+    from operations.reference_update import installed_build_id
+    from registry.models import Participant
+
+    executor = MigrationExecutor(connection)
+    assert not executor.migration_plan(executor.loader.graph.leaf_nodes())
+    assert not Participant.objects.filter(email=state["during"]).exists()
+    participant = Participant.objects.get(email=state["before"], status=Participant.Status.VERIFIED)
+    assert participant.avatar and participant.avatar.storage.exists(participant.avatar.name)
+    paths = resolved_reference_paths()
+    actual_build = installed_build_id(paths.install_root)
+    expected_builds = set(ReferenceSource.objects.exclude(installed_build_id="").values_list("installed_build_id", flat=True))
+    expected_decompiles = set(ReferenceSource.objects.exclude(decompiled_build_id="").values_list("decompiled_build_id", flat=True))
+    assert not expected_builds or expected_builds == {actual_build}
+    for build in expected_decompiles:
+        path = paths.decompiled_root(build)
+        assert path and (path / ".tgsrr-build-id").read_text().strip() == build
+
+    references = []
+    for model in apps.get_models():
+        for field in model._meta.concrete_fields:
+            if isinstance(field, models.FileField):
+                names = model._default_manager.exclude(**{field.name: ""}).values_list(field.name, flat=True)
+                references.append(file_references(settings.MEDIA_ROOT, names))
+    references.append(file_references(settings.AVATAR_QUARANTINE_ROOT, Participant.objects.exclude(
+        avatar_review_path="",
+    ).values_list("avatar_review_path", flat=True)))
+    assert all(result["missing"] == 0 for result in references)
+
+    client = Client(HTTP_HOST="127.0.0.1")
+    assert client.post(reverse("registry:login"), {
+        "username": participant.email, "password": state["account_password"],
+    }).status_code == 302
+    assert client.get(reverse("registry:account")).status_code == 200
+    with running_recovery_app() as base:
+        for path in ("/health/live/", "/static/registry/site.css"):
+            with urlopen(base + path, timeout=5) as response:
+                assert response.status == 200
+        try:
+            with urlopen(Request(base + "/signup/", headers={"Host": "testserver"}), timeout=5):
+                raise AssertionError("The captured public staging signup gate unexpectedly opened.")
+        except HTTPError as response:
+            assert response.code in (403, 503)
+    print(json.dumps({
+        "restored_file_relationships": sum(result["checked"] for result in references),
+        "installed_build": actual_build, "decompiled_builds": sorted(expected_decompiles),
+        "account_login_verified": True, "public_signup_gate_preserved": True,
+        "post_snapshot_signup_excluded": True,
+    }), flush=True)
+
+
+def restore_hosted(root, receipt, pg, port, password, secret, clean_env):
+    stage = Path(r"G:\RatRace_Staging")
+    receipt = receipt.resolve(strict=True)
+    if not receipt.is_relative_to(stage / "backup-operations") or not receipt.name.startswith("hosted-online-rehearsal-"):
+        raise ValueError("An exact protected hosted staging receipt is required.")
+    evidence = json.loads(receipt.read_text(encoding="utf-8"))
+    if evidence.get("state") != "captured" or not evidence.get("cleanup"):
+        raise ValueError("The hosted capture and synthetic cleanup must be complete.")
+    start = time.monotonic()
+    package = verify_latest(stage / "backups")
+    if package.name != evidence["package"]:
+        raise ValueError("The target package is no longer the newest verified staging capture.")
+    manifest = json.loads((package / "artifact.json").read_text(encoding="utf-8"))
+    if manifest["consistency"] != "coordinated-postgresql-snapshot-and-files-v1" or manifest["release"] != evidence["release"]:
+        raise ValueError("The package lacks the expected hosted coordination evidence.")
+    print("Verified hosted package " + package.name, flush=True)
+    restore = root / "restored"
+    directories = ("media", "quarantine", "reference", "leaderboard", "release")
+    for index, directory in enumerate(directories):
+        key = f"files-{index}"
+        assert manifest["sources"][key] == SOURCE_NAMES[index]
+        print("Restoring hosted package root " + directory, flush=True)
+        copy_tree(package / key, restore / directory)
+        expected = {name[len(key) + 1:]: digest for name, digest in manifest["files"].items()
+                    if name.startswith(key + "/") and name != key + "/"}
+        assert inventory(restore / directory) == expected
+    for name in ("protected.env", "protected-worker.env"):
+        shutil.copyfile(package / name, root / name)
+        assert digest(root / name) == manifest["files"][name]
+    pg("pg_restore", "--exit-on-error", "--single-transaction", "--no-owner",
+       "--no-privileges", "--dbname", RESTORED, str(package / "database.dump"), authenticate=True)
+    state = root / "recovery-state.json"
+    state.write_text(json.dumps({
+        "port": port, "password": password, "secret": secret, "release": evidence["release"],
+        "before": evidence["before"], "during": evidence["during"],
+        "account_password": evidence.get("account_password", ACCOUNT_PASSWORD),
+    }), encoding="utf-8")
+    subprocess.run([sys.executable, __file__, "--verify-hosted", str(state)], env=clean_env,
+                   check=True, timeout=120)
+    print(json.dumps({"hosted_package": package.name, "entries": len(manifest["files"]),
+                      "restore_seconds": round(time.monotonic() - start, 2)}), flush=True)
+
+
 def restore_existing(root, backup_root, pg, port, password, secret, clean_env):
     start = time.monotonic()
     package = verify_latest(backup_root)
@@ -545,7 +655,7 @@ def rehearsal_scratch(parent):
 
 
 def rehearse(scratch_parent, pg_bin, existing_backups=None, representative_backups=None,
-             reference_source=None, leaderboard_source=None):
+             reference_source=None, leaderboard_source=None, hosted_receipt=None):
     with rehearsal_scratch(scratch_parent) as root:
         protect(root)
         (root / ".isolated-source").touch()
@@ -588,6 +698,9 @@ def rehearse(scratch_parent, pg_bin, existing_backups=None, representative_backu
                                  password=password, dbname="postgres", autocommit=True) as db:
                 db.execute("CREATE DATABASE rr_online_source")
                 db.execute("CREATE DATABASE rr_online_restore")
+            if hosted_receipt:
+                restore_hosted(root, hosted_receipt, pg, port, password, secret, clean_env)
+                return
             if existing_backups:
                 restore_existing(root, existing_backups, pg, port, password, secret, clean_env)
                 return
@@ -679,21 +792,25 @@ if __name__ == "__main__":
     parser.add_argument("--verify-restored", type=Path)
     parser.add_argument("--existing-backups", type=Path)
     parser.add_argument("--verify-existing", type=Path)
+    parser.add_argument("--verify-hosted", type=Path)
+    parser.add_argument("--hosted-receipt", type=Path)
     parser.add_argument("--representative-backups", type=Path)
     parser.add_argument("--reference-source", type=Path)
     parser.add_argument("--leaderboard-source", type=Path)
     opts = parser.parse_args()
-    if opts.verify_restored or opts.verify_existing:
-        state_path = (opts.verify_restored or opts.verify_existing).resolve(strict=True)
+    if opts.verify_restored or opts.verify_existing or opts.verify_hosted:
+        state_path = (opts.verify_restored or opts.verify_existing or opts.verify_hosted).resolve(strict=True)
         if state_path.name != "recovery-state.json" or not (state_path.parent / ".isolated-source").is_file():
             parser.error("Verification requires an isolated recovery state.")
-        verify = verify_existing_application if opts.verify_existing else verify_application
+        verify = (verify_hosted_application if opts.verify_hosted else
+                  verify_existing_application if opts.verify_existing else verify_application)
         verify(state_path.parent / "restored", json.loads(state_path.read_text(encoding="utf-8")))
     elif opts.scratch_parent and opts.pg_bin:
         rehearse(opts.scratch_parent.resolve(strict=True), opts.pg_bin.resolve(strict=True),
                  opts.existing_backups.resolve(strict=True) if opts.existing_backups else None,
                  opts.representative_backups.resolve(strict=True) if opts.representative_backups else None,
                  opts.reference_source.resolve(strict=True) if opts.reference_source else None,
-                 opts.leaderboard_source.resolve(strict=True) if opts.leaderboard_source else None)
+                 opts.leaderboard_source.resolve(strict=True) if opts.leaderboard_source else None,
+                 opts.hosted_receipt.resolve(strict=True) if opts.hosted_receipt else None)
     else:
         parser.error("The scratch parent and PostgreSQL binaries are required.")

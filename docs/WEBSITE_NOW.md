@@ -1,5 +1,20 @@
 # Website: Current Focus
 
+## Hosted coordinated staging backup validated (7 December 2026)
+
+Staging web and worker are both on `c387c8ef` with coordination enabled.
+Staging proxy 8009, web port 8008, public release controls and backup task
+triggers were retained. The real hosted capture produced
+`backup-20261207T000701Z-c1d4f807`. A synthetic signup committed during the
+fence and was excluded from the full restored checkpoint. Account sign-in,
+all 5,146 populated file references and build `26486631` were verified.
+The production release, routes and backup schedules were left unchanged.
+
+The installed staging integrity verifier predates long-path support and
+failed on the hosted package. The coordinated verifier and full restore
+both passed. See [the hosted rehearsal](BACKUP_RESTORE_REHEARSAL.md) for
+the staged backup runner action update awaiting approval.
+
 ## Online backup candidate and recovery (6 December 2026)
 
 The opt-in file-writer fence and isolated capture passed a complete application

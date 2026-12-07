@@ -1,5 +1,58 @@
 # Live backup and isolated restore rehearsal
 
+## Hosted coordinated staging validation, 7 December 2026
+
+The paired staging deployment used the verified rollback checkpoint
+`backup-20261206T162536Z-65a2865e`. It took the staging deployment mutex,
+saved both existing task definitions, verified the pinned release archive,
+required an empty migration plan, and built static assets before stopping
+both writers cooperatively. The web and worker now run `c387c8ef` and share
+the same protected coordination configuration. Proxy 8009 and its selected
+web port 8008 were preserved, as were the staging release controls and
+existing backup task timing. Previous task definitions and configurations
+are retained under the protected staging backup-operations directory.
+
+The hosted check used the existing staging backup launcher's explicit
+`OnlineCapture` mode. Synthetic request handling used the deployed Django
+code and staging PostgreSQL, with a process-local registration and
+construction gate override, an in-memory mail backend, and simulated
+Turnstile and avatar moderation. The public signup gate stayed closed.
+During the actual snapshot fence, all 25 signup-handler probes passed.
+One signup committed in 0.72 seconds, and both avatar upload and delete
+returned HTTP 503 while the file fence was held. Between 00:08:13 and
+00:09:18 UTC, 20 production signup, 20 production readiness and 20 staging
+readiness probes passed.
+
+The hosted package `backup-20261207T000701Z-c1d4f807` contains 179,699
+manifest entries and both protected writer configurations. The launcher
+completed capture and package verification in 639.54 seconds. After it
+released the fence, avatar removal succeeded and both synthetic staging
+accounts were removed.
+
+Full isolated restore of that exact package took 371.67 seconds, including
+source verification, copying and hashing all five recovery roots, the
+PostgreSQL restore and recovered application checks. All 5,146 populated
+DB-to-file relationships resolved. Installed and decompiled build
+`26486631` matched the recovered records. The seeded account signed in, the
+concurrent signup was absent, and the captured public registration gate
+remained closed. The recovered app served its packaged static assets on
+loopback. The restore used an isolated credential and suppressed email,
+outbound connections, and workers before startup.
+
+A second probe window from 00:19:19 to 00:20:24 UTC passed all 20 production
+signup, 20 production readiness and 20 coordinated staging readiness checks.
+The 00:15 UTC installed staging integrity check overlapped the mutex and
+returned 1. Its rerun after the fence cleared also returned 1 during
+`python-check`. The installed `extension-914a2db4` verifier cannot stat
+four decompile paths of up to 272 characters using ordinary Windows paths.
+All four resolve with the coordinated verifier's extended-path handling.
+The hosted capture and isolated restore independently verified the manifest.
+
+Automatic approval refused changing the staging task actions to a
+`coordinated-c387c8ef` bundle. The installed tasks and triggers therefore
+still use their original bundle. The stage-only action update script
+preserves both task definitions and is pending separate approval.
+
 ## Online backup candidate and isolated recovery, 6 December 2026
 
 The online capture takes a PostgreSQL session advisory lock before establishing
