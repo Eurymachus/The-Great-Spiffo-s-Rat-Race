@@ -2,7 +2,13 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `1b250df5` through proxy 8009. Rankings opt
+Staging web and worker run `358720c6` through proxy 8009. Inactive
+ranking tabs use a stronger olive-toned fill, inset outline and readable
+text. Popover subheadings use the same eyebrow class as the edition label.
+Staged markup, served CSS and readiness passed. The prior `1b250df5`
+task XML is under `G:\RatRace_Staging\backup-operations\paired-deploy-358720c6`.
+
+Release `1b250df5` made Rankings opt
 out of the shared tab crossfade and its temporary height adjustment.
 The tab URL fragments still select boards without targeting a panel
 element. The Show buttons stay on the right and sorting uses the column
