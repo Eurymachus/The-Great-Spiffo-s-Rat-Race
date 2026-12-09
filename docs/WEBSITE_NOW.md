@@ -2,7 +2,16 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `ec4e9590` through proxy 8009. Rank and Build
+Staging web and worker run `0707ef16` through proxy 8009. The separate
+Build column was removed from the mode boards. Eligible runs show the
+build button before the sortable survivor name. Hosted normal, sample
+and empty markup and served assets passed. The hosted boards had no
+eligible build buttons. The test fixture and script checks covered the
+build dialog, sign-in prompt and focus restoration. Previous
+`ec4e9590` task XML is under
+`G:\RatRace_Staging\backup-operations\paired-deploy-0707ef16`.
+
+Release `ec4e9590` centered Rank and Build
 headers and values are centered. Build's text label uses the same bold
 weight as the sortable headers. Hosted sample markup, served CSS and
 readiness passed. The previous `2a3e0159` task XML is under
