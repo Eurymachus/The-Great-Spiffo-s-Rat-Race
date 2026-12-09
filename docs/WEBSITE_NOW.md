@@ -2,7 +2,13 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `2a3e0159` through proxy 8009. Headers are
+Staging web and worker run `ec4e9590` through proxy 8009. Rank and Build
+headers and values are centered. Build's text label uses the same bold
+weight as the sortable headers. Hosted sample markup, served CSS and
+readiness passed. The previous `2a3e0159` task XML is under
+`G:\RatRace_Staging\backup-operations\paired-deploy-ec4e9590`.
+
+Release `2a3e0159` made headers
 left-aligned with a fixed-width sort caret. Available metric columns use
 the order Outposts, Kills, Skills, Days and Updated. The Rat Race 1.0
 Hall of Fame omits Updated as configured. Hosted column markup, sort
