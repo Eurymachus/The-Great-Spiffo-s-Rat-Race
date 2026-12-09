@@ -2,7 +2,25 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `67b1adc6` through proxy 8009. All four mode
+Staging web and worker run `1b250df5` through proxy 8009. Rankings opt
+out of the shared tab crossfade and its temporary height adjustment.
+The tab URL fragments still select boards without targeting a panel
+element. The Show buttons stay on the right and sorting uses the column
+headings. Descriptions below the tabs were removed and the scoring
+popover uses styled subheadings. The shared Mods and Rankings popover
+stays hidden during measurement and receives focus after positioning.
+
+The guarded release verified checkpoint `backup-20261209T040014Z-37374c30`
+and retained the `67b1adc6` rollback task XML under
+`G:\RatRace_Staging\backup-operations\paired-deploy-1b250df5`. All four
+hosted sample and empty views and their updated assets passed. Focused
+script checks verified popover reveal order and single-panel tab
+switching without animation or height adjustments. The RR1 boards have
+different configured columns, which were preserved. Signed-in visual
+behavior was not browser-verified. Live was ready on `c387c8ef`, with
+signup returning HTTP 200.
+
+The previous staging release `67b1adc6` introduced the current layout. All four mode
 pages use the Mods page shell, mode-only headings, content-width tabs,
 and a heading information popover with the selected board's scoring
 explanation. The table toolbar places sort buttons on the left and page
