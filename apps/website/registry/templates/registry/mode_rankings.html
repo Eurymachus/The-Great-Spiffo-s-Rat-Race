@@ -3,7 +3,7 @@
 {% block title_suffix %} | {{ edition_name }} {{ heading }}{% endblock %}
 {% block content %}
 <section class="card card-wide account-dashboard mods-page rankings-page" data-mode-rankings>
-    {% include "registry/includes/stock_page_header.html" with kicker=edition_name breadcrumb_title=heading %}
+    {% include "registry/includes/rankings_header.html" with kicker=edition_name breadcrumb_title=heading %}
     <div class="account-dashboard-grid mods-page-body rankings-body">
         {% if sample %}
             <p class="rankings-sample" role="status">
@@ -16,21 +16,11 @@
             <div class="managed-tab-list" role="tablist" aria-label="Ranking boards">
                 {% for tab in ranking_tabs %}
                     <button type="button" id="ranking-tab-{{ tab.id }}" role="tab"
-                            class="managed-tab{% if forloop.first %} is-active{% endif %}"
+                            class="ranking-tab{% if forloop.first %} is-active{% endif %}"
                             data-tab-slug="{{ tab.id }}" aria-controls="{{ tab.id }}"
                             aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
                             tabindex="{% if forloop.first %}0{% else %}-1{% endif %}">{{ tab.label }}</button>
                 {% endfor %}
-            </div>
-            <div class="rankings-toolbar" data-ranking-toolbar hidden>
-                <label>Show <select data-ranking-page-size>
-                    <option value="10">10</option>
-                    <option value="20" selected>20</option>
-                    <option value="50">50</option>
-                    <option value="100">100</option>
-                    <option value="all">All</option>
-                </select> entries</label>
-                <label>Search racers <input type="search" data-ranking-search></label>
             </div>
             <div class="managed-tab-panels">
                 {% for tab in ranking_tabs %}

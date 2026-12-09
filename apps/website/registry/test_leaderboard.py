@@ -41,14 +41,15 @@ class LeaderboardTests(TestCase):
             run.challenge_mode = ChallengeMode.objects.get(key=key)
             run.save(update_fields=["challenge_mode"])
         for edition, mode, title, survivor in (
-            ("rr2", "standard", "Rat Race 2.0 Standard Rankings", "41"),
-            ("rr2", "cdda", "Rat Race 2.0 CDDA Rankings", "42"),
-            ("rr2", "sprinters", "Rat Race 2.0 Sprinters Rankings", "43"),
-            ("rr1", "standard", "Rat Race 1.0 Standard Rankings", None),
+            ("rr2", "standard", "Rat Race 2.0 Standard", "41"),
+            ("rr2", "cdda", "Rat Race 2.0 CDDA", "42"),
+            ("rr2", "sprinters", "Rat Race 2.0 Sprinters", "43"),
+            ("rr1", "standard", "Rat Race 1.0 Standard", None),
         ):
             with self.subTest(edition=edition, mode=mode):
                 response = self.client.get(f"/rankings/{edition}/{mode}/")
                 self.assertContains(response, title)
+                self.assertContains(response, f"<h2>{title.split()[-1]}</h2>")
                 for tab in ("leaderboard", "hall-of-fame"):
                     self.assertContains(response, f'data-tab-slug="{tab}"')
                 for suffix in ("41", "42", "43"):
@@ -79,9 +80,15 @@ class LeaderboardTests(TestCase):
         )
         self.client.force_login(owner)
         sample = self.client.get(path, {"preview": "sample"})
-        self.assertContains(sample, 'data-ranking-names="Sample Racer', count=73)
+        self.assertContains(sample, 'title="Sample Racer', count=73)
         self.assertContains(sample, 'data-sort-value="46"><strong>46</strong>')
-        self.assertContains(sample, '<option value="20" selected>20</option>')
+        self.assertContains(sample, 'data-ranking-page-size="20" aria-pressed="true"', count=2)
+        self.assertContains(sample, 'data-ranking-sort="progress"', count=2)
+        self.assertContains(sample, 'aria-label="Previous page"', count=2)
+        self.assertContains(sample, 'aria-label="Next page"', count=2)
+        self.assertContains(sample, 'popover="auto"')
+        self.assertContains(sample, 'data-ranking-explanation="hall-of-fame"')
+        self.assertNotContains(sample, "Search racers")
         self.assertContains(sample, "How rankings work", count=2)
         empty = self.client.get(path, {"preview": "empty"})
         self.assertContains(empty, "<thead>", count=2)

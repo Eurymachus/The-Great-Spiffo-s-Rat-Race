@@ -1005,7 +1005,7 @@ def mode_rankings(request, edition, mode):
         tabs.append({"page": page, "block": block, "label": label, "id": tab_id, "description": description})
     return render(request, "registry/mode_rankings.html", {
         "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
-        "heading": f"{mode_name} Rankings",
+        "heading": mode_name,
         "ranking_tabs": tabs, "sample": sample,
         "offshoot": edition == "rr2" and mode != "standard",
     })

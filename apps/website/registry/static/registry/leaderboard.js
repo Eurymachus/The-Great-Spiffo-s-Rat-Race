@@ -94,13 +94,12 @@ window.RatRacePages.register((pageSignal) => {
     });
 
     document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
-        const toolbar = board.querySelector("[data-ranking-toolbar]");
-        const search = board.querySelector("[data-ranking-search]");
-        const pageSize = board.querySelector("[data-ranking-page-size]");
+        let pageSize = "20";
         const storageKey = "rat-race-ranking-page-size";
         try {
             const saved = localStorage.getItem(storageKey);
-            if ([...pageSize.options].some((option) => option.value === saved)) pageSize.value = saved;
+            const sizes = [...board.querySelectorAll("[data-ranking-page-size]")];
+            if (sizes.some((button) => button.dataset.rankingPageSize === saved)) pageSize = saved;
         } catch {
             // The table remains usable when storage is blocked.
         }
@@ -109,66 +108,48 @@ window.RatRacePages.register((pageSignal) => {
             const table = panel.querySelector("[data-sortable-ranking]");
             return {
                 table, ...tables.get(table), pageNumber: 1,
-                message: panel.querySelector("[data-ranking-message]"),
+                toolbar: panel.querySelector("[data-ranking-toolbar]"),
+                sizes: [...panel.querySelectorAll("[data-ranking-page-size]")],
+                sorts: [...panel.querySelectorAll("[data-ranking-sort]")],
                 footer: panel.querySelector("[data-ranking-footer]"),
                 summary: panel.querySelector("[data-ranking-summary]"),
                 pagination: panel.querySelector("[data-ranking-pagination]"),
+                page: panel.querySelector("[data-ranking-page]"),
+                previous: panel.querySelector("[data-ranking-previous]"),
+                next: panel.querySelector("[data-ranking-next]"),
             };
         });
 
-        const renderPage = (panel, restoreFocus = null) => {
-            const query = search.value.trim().toLocaleLowerCase();
-            const matches = panel.rows.filter((row) =>
-                row.dataset.rankingNames.toLocaleLowerCase().includes(query));
-            const size = Number(pageSize.value) || Math.max(matches.length, 1);
-            const pageCount = Math.max(1, Math.ceil(matches.length / size));
-            panel.pageNumber = Math.min(panel.pageNumber, pageCount);
+        const renderPage = (panel) => {
+            const {rows, previous, next} = panel;
+            const size = Number(pageSize) || Math.max(rows.length, 1);
+            const pageCount = Math.max(1, Math.ceil(rows.length / size));
             const start = (panel.pageNumber - 1) * size;
-            const visible = new Set(matches.slice(start, start + size));
-            panel.rows.forEach((row) => { row.hidden = !visible.has(row); });
-            panel.message.hidden = !!matches.length;
-            panel.message.rows[0].cells[0].textContent = panel.rows.length
-                ? "No racers match your search." : "No eligible records yet.";
-            panel.summary.textContent = matches.length
-                ? `Showing ${start + 1}–${start + visible.size} of ${matches.length}`
+            const end = Math.min(start + size, rows.length);
+            rows.forEach((row, index) => { row.hidden = index < start || index >= end; });
+            panel.summary.textContent = rows.length
+                ? `Showing ${start + 1} to ${end} of ${rows.length}`
                 : "Showing 0 of 0";
-            panel.pagination.replaceChildren();
-            if (pageCount < 2) return;
-
-            const addButton = (label, target, disabled = false) => {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.textContent = label;
-                button.disabled = disabled;
-                if (typeof label === "number") {
-                    button.setAttribute("aria-label", `Page ${label}`);
-                    if (label === panel.pageNumber) button.setAttribute("aria-current", "page");
-                }
-                button.addEventListener("click", () => {
-                    panel.pageNumber = target;
-                    renderPage(panel, label);
-                });
-                panel.pagination.append(button);
-                if (label === restoreFocus && !disabled) button.focus();
-            };
-
-            addButton("Previous", panel.pageNumber - 1, panel.pageNumber === 1);
-            let lastPage = 0;
-            for (let number = 1; number <= pageCount; number++) {
-                if (number !== 1 && number !== pageCount && Math.abs(number - panel.pageNumber) > 1) continue;
-                if (number - lastPage > 1) {
-                    const ellipsis = document.createElement("span");
-                    ellipsis.textContent = "…";
-                    ellipsis.setAttribute("aria-hidden", "true");
-                    panel.pagination.append(ellipsis);
-                }
-                addButton(number, number);
-                lastPage = number;
-            }
-            addButton("Next", panel.pageNumber + 1, panel.pageNumber === pageCount);
-            if (restoreFocus !== null && !panel.pagination.contains(document.activeElement)) {
-                panel.pagination.querySelector('[aria-current="page"]')?.focus();
-            }
+            panel.pagination.hidden = pageCount < 2;
+            panel.page.textContent = `Page ${panel.pageNumber} of ${pageCount}`;
+            panel.sizes.forEach((button) => {
+                button.setAttribute("aria-pressed", String(button.dataset.rankingPageSize === pageSize));
+            });
+            panel.sorts.forEach((button) => {
+                const header = panel.headers.find((column) => column.dataset.sortKey === button.dataset.rankingSort);
+                const direction = header.getAttribute("aria-sort");
+                const active = direction === "ascending" || direction === "descending";
+                button.setAttribute("aria-pressed", String(active));
+                if (active) button.setAttribute("aria-description", `Sorted ${direction}`);
+                else button.removeAttribute("aria-description");
+                button.querySelector(".ranking-sort-direction").textContent =
+                    active ? (direction === "ascending" ? " ▲" : " ▼") : "";
+            });
+            const focused = document.activeElement;
+            previous.disabled = panel.pageNumber === 1;
+            next.disabled = panel.pageNumber === pageCount;
+            if (focused === previous && previous.disabled && !next.disabled) next.focus();
+            if (focused === next && next.disabled && !previous.disabled) previous.focus();
         };
 
         const resetPages = () => panels.forEach((panel) => {
@@ -176,16 +157,35 @@ window.RatRacePages.register((pageSignal) => {
             renderPage(panel);
         });
 
-        toolbar.hidden = false;
-        panels.forEach((panel) => { panel.footer.hidden = false; });
-        search.addEventListener("input", resetPages);
-        pageSize.addEventListener("change", () => {
-            try {
-                localStorage.setItem(storageKey, pageSize.value);
-            } catch {
-                // Apply the choice for this page even if it cannot be remembered.
-            }
-            resetPages();
+        panels.forEach((panel) => {
+            panel.toolbar.hidden = false;
+            if (!panel.sorts.length) panel.toolbar.querySelector('[aria-label="Sort by"]').hidden = true;
+            panel.sorts.forEach((button) => {
+                button.addEventListener("click", () => {
+                    const header = panel.headers.find((column) => column.dataset.sortKey === button.dataset.rankingSort);
+                    header.querySelector(".managed-ranking-sort").click();
+                });
+            });
+            panel.sizes.forEach((button) => {
+                button.addEventListener("click", () => {
+                    pageSize = button.dataset.rankingPageSize;
+                    try {
+                        localStorage.setItem(storageKey, pageSize);
+                    } catch {
+                        // Apply the choice for this page even if it cannot be remembered.
+                    }
+                    resetPages();
+                });
+            });
+            panel.footer.hidden = false;
+            panel.previous.addEventListener("click", () => {
+                panel.pageNumber--;
+                renderPage(panel);
+            });
+            panel.next.addEventListener("click", () => {
+                panel.pageNumber++;
+                renderPage(panel);
+            });
         });
         board.addEventListener("ranking:sorted", ({target, detail: {key, direction}}) => {
             panels.forEach((panel) => {

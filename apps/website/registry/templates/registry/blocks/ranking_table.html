@@ -14,6 +14,24 @@
   {% endif %}
   {% endif %}{% endif %}
   {% if entries or combined %}
+  {% if combined %}
+  <div class="rankings-toolbar" data-ranking-toolbar hidden>
+    <div class="ranking-control-group" role="group" aria-label="Sort by">
+      <span aria-hidden="true">Sort by</span>
+      {% for column in config.columns %}
+        {% if column == "progress" or column == "kills" or column == "outposts" or column == "skills" %}
+          <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-sort="{{ column }}" aria-pressed="false">{% if column == "progress" %}Progress{% elif column == "kills" %}Zombie kills{% elif column == "outposts" %}Outposts{% else %}Maxed skills{% endif %}<span class="ranking-sort-direction" aria-hidden="true"></span></button>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="ranking-control-group ranking-size-group" role="group" aria-label="Entries per page">
+      <span aria-hidden="true">Show</span>
+      {% for size in page_sizes %}
+        <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-page-size="{{ size|lower }}" aria-pressed="{% if size == '20' %}true{% else %}false{% endif %}">{{ size }}</button>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
   <div class="managed-ranking-panel" tabindex="0">
     <table data-sortable-ranking data-initial-sort="{{ config.ordering }}">
       <thead><tr><th scope="col" class="managed-ranking-rank" data-sort-key="rank" data-sort-type="number"><button type="button" class="managed-ranking-sort" aria-label="Sort by rank">⚑<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
@@ -30,7 +48,7 @@
         {% endfor %}
         {% if show_legacy_claims %}<th scope="col" class="managed-ranking-claim">Claim</th>{% endif %}
       </tr></thead>
-      <tbody>{% for entry in entries %}<tr{% if entry.rank == 1 %} class="is-leading"{% endif %}{% if combined %} data-ranking-names="{{ entry.racer }} {{ entry.survivor }}"{% endif %}>
+      <tbody>{% for entry in entries %}<tr{% if entry.rank == 1 %} class="is-leading"{% endif %}>
         <td class="managed-ranking-rank" data-sort-value="{{ entry.rank }}"><strong>{{ entry.rank }}</strong></td>
         {% for column in config.columns %}
           {% if column == "participant" %}<td class="managed-ranking-column-participant" data-sort-value="{{ entry.racer }}"><span class="managed-ranking-participant"><span class="leaderboard-provider-slot">{% if entry.source_url and entry.stream_provider %}<a href="{{ entry.source_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ entry.racer }}'s {{ entry.stream_provider|title }} channel">{% include "registry/includes/streaming_provider_icon.html" with provider=entry.stream_provider compact=True %}</a>{% endif %}</span>{% if request.user.is_authenticated and entry.participant %}<strong title="{{ entry.racer }}"><a href="{% url 'registry:participant_profile' entry.participant.pk %}">{{ entry.racer }}</a></strong>{% else %}<strong title="{{ entry.racer }}">{{ entry.racer }}</strong>{% endif %}{% if entry.participant.nationality %}<img class="participant-country-flag" src="{{ entry.participant.nationality.flag }}" alt="{{ entry.participant.nationality.name }}" title="{{ entry.participant.nationality.name }}" width="24" height="16">{% endif %}</span></td>
@@ -53,18 +71,12 @@
   {% if combined %}
     <footer class="rankings-footer" data-ranking-footer hidden>
       <span data-ranking-summary role="status"></span>
-      <nav aria-label="Ranking pages" data-ranking-pagination></nav>
+      <nav aria-label="Ranking pages" data-ranking-pagination hidden>
+        <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-previous aria-label="Previous page"><span aria-hidden="true">←</span> Previous</button>
+        <span data-ranking-page></span>
+        <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-next aria-label="Next page">Next <span aria-hidden="true">→</span></button>
+      </nav>
     </footer>
-    <details class="rankings-explanation">
-      <summary>How rankings work</summary>
-      {% if config.introduction %}<p>{{ config.introduction }}</p>{% endif %}
-      <p>This board is ranked by {{ order_label }}.</p>
-      {% if config.source == "verified_runs" %}
-        <p>Only approved official runs are eligible. Weighted progress gives zombie kills 50%, outposts 25% and skills 25% when all three categories are available. If a category is unavailable, the weights are applied proportionally to the remaining categories.</p>
-      {% endif %}
-      <p>Searching or sorting the table leaves each run’s standing unchanged.</p>
-      {% if show_legacy_update_invitation and not sample %}<p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>{% endif %}
-    </details>
   {% endif %}
 
   {% if not sample and request.user.is_authenticated and config.show_build and config.source == "verified_runs" %}{% for entry in entries %}

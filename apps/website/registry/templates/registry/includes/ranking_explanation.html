@@ -1,0 +1,11 @@
+<div class="mod-ruling-popover-copy" data-ranking-explanation="{{ tab.id }}">
+  <p><strong>{{ tab.label }}</strong></p>
+  {% if config.introduction %}<p>{{ config.introduction }}</p>{% endif %}
+  <p>This board is ranked by {{ order_label }}.</p>
+  {% if config.source == "verified_runs" %}
+    <p>Only approved official runs are eligible. Weighted progress gives zombie kills 50%, outposts 25% and skills 25% when all three categories are available. If a category is unavailable, the weights are applied proportionally to the remaining categories.</p>
+  {% elif not sample and legacy_updates %}
+    <p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>
+  {% endif %}
+  <p>Sorting and changing pages preserve each run’s standing.</p>
+</div>

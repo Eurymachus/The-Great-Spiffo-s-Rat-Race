@@ -18,6 +18,19 @@ ORDER_LABELS = {
 }
 
 
+@register.inclusion_tag("registry/includes/ranking_explanation.html", takes_context=True)
+def ranking_explanation(context, tab):
+    config = validate_ranking_config(tab["block"].ranking_config)
+    return {
+        "tab": tab,
+        "config": config,
+        "order_label": ORDER_LABELS[config["ordering"]],
+        "sample": context.get("sample"),
+        "legacy_updates": config["source"] != "verified_runs"
+        and enabled("rr1_submissions", context["request"].user),
+    }
+
+
 @register.inclusion_tag("registry/blocks/ranking_table.html", takes_context=True)
 def managed_ranking_table(context, block, combined=False):
     config = validate_ranking_config(block.ranking_config)
@@ -94,9 +107,9 @@ def managed_ranking_table(context, block, combined=False):
         "config": config,
         "entries": entries,
         "combined": combined,
+        "page_sizes": ("10", "20", "50", "100", "All"),
         "sample": sample,
         "column_count": 1 + len(config["columns"]) + int(show_legacy_claims),
-        "order_label": ORDER_LABELS[config["ordering"]],
         "use_stock_header": not combined and page is not None and (page.slug, config["source"]) in {
             ("current-leaderboard", "verified_runs"),
             ("hall-of-fame", "verified_runs"),

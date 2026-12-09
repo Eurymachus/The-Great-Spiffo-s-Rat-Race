@@ -1,0 +1,15 @@
+{% extends "registry/includes/stock_page_header.html" %}
+{% load ranking_table %}
+{% block heading %}
+  <div class="rankings-heading">
+    <h2>{{ heading }}</h2>
+    <button type="button" class="mod-ruling-info" popovertarget="rankings-info" aria-label="How rankings work">{% include "registry/includes/info_icon.html" %}</button>
+    <div id="rankings-info" class="mod-ruling-popover" popover="auto" role="region" aria-labelledby="rankings-info-title">
+      <header>
+        <h5 id="rankings-info-title">How rankings work</h5>
+        <button type="button" class="dashboard-header-action mod-ruling-close" popovertarget="rankings-info" popovertargetaction="hide" autofocus>Close</button>
+      </header>
+      {% for tab in ranking_tabs %}{% ranking_explanation tab %}{% endfor %}
+    </div>
+  </div>
+{% endblock %}
