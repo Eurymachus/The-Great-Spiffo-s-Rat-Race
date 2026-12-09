@@ -2,7 +2,14 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `622cf17a` through proxy 8009. The Show
+Staging web and worker run `841a3a8f` through proxy 8009. The sorted
+column highlights its full header cell. The white Progress info button
+opens edition-specific weighting help separately from sorting. Hosted
+markup for all four boards, served assets and readiness passed. The
+previous `622cf17a` task XML is under
+`G:\RatRace_Staging\backup-operations\paired-deploy-841a3a8f`.
+
+Release `622cf17a` gave the Show
 controls have a compact right-aligned row between the flat tabs and the
 table. The table and footer share the frame. Hosted markup for all four
 boards, the served stylesheet and readiness passed. The previous
