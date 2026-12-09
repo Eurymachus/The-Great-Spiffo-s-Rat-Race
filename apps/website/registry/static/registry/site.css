@@ -4425,6 +4425,18 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     inline-size: 1em;
     color: var(--theme-accent-hover);
 }
+.rankings-page .managed-ranking-panel :is(.managed-ranking-rank, .managed-ranking-build) {
+    text-align: center;
+}
+.rankings-page .managed-ranking-rank .managed-ranking-sort { justify-content: center; }
+.rankings-page .managed-ranking-rank .managed-ranking-sort-indicator {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-end: .25rem;
+    transform: translateY(-50%);
+}
+.rankings-page .managed-ranking-panel th.managed-ranking-build { font-weight: 700; }
+.rankings-page .managed-ranking-build .leaderboard-build-action { margin-inline: auto; }
 .ranking-progress-heading { display: flex; align-items: center; gap: .2rem; }
 .ranking-progress-heading .managed-ranking-sort { width: auto; }
 .ranking-progress-heading .ranking-progress-info {
