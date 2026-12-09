@@ -965,6 +965,13 @@ def mode_rankings(request, edition, mode):
     if variant is None:
         raise Http404
     mode_name, mode_key = variant
+    sample = request.GET.get("preview")
+    if not (
+        getattr(settings, "STAGING_ENVIRONMENT", False)
+        and request.user.is_active and request.user.is_superuser
+        and sample in {"sample", "empty"}
+    ):
+        sample = None
     mode_record = get_object_or_404(ChallengeMode, key=mode_key) if mode_key else None
     sources = (
         ("current-leaderboard", "hall-of-fame") if edition == "rr2"
@@ -991,10 +998,16 @@ def mode_rankings(request, edition, mode):
             block.ranking_config.update(source="verified_runs", challenge_modes=[mode_record.pk])
         else:
             block.ranking_config.update(source=slug.replace("-", "_"))
-        tabs.append({"page": page, "block": block, "label": label, "id": tab_id})
+        description = (
+            "Standings for eligible runs in this mode."
+            if tab_id == "leaderboard" else "Hall of Fame records for this mode."
+        )
+        tabs.append({"page": page, "block": block, "label": label, "id": tab_id, "description": description})
     return render(request, "registry/mode_rankings.html", {
         "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
-        "ranking_tabs": tabs, "offshoot": edition == "rr2" and mode != "standard",
+        "heading": f"{mode_name} Rankings",
+        "ranking_tabs": tabs, "sample": sample,
+        "offshoot": edition == "rr2" and mode != "standard",
     })
 
 

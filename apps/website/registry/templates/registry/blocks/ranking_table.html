@@ -1,6 +1,6 @@
 {% if ranking_available %}
 <section class="managed-ranking-table" data-leaderboard-page>
-  {% if config.show_heading or config.introduction or config.show_weighting or show_legacy_update_invitation %}
+  {% if not combined %}{% if config.show_heading or config.introduction or config.show_weighting or show_legacy_update_invitation %}
   {% if use_stock_header %}
   {% include "registry/includes/stock_ranking_header.html" with kicker=config.eyebrow heading=stock_header_heading breadcrumb_title=stock_header_breadcrumb %}
   {% else %}
@@ -12,8 +12,8 @@
     {% if config.show_weighting %}<p class="leaderboard-weighting"><strong>Score weighting:</strong> zombie kills 50%, outposts 25%, skills 25%.</p>{% endif %}
   </header>
   {% endif %}
-  {% endif %}
-  {% if entries %}
+  {% endif %}{% endif %}
+  {% if entries or combined %}
   <div class="managed-ranking-panel" tabindex="0">
     <table data-sortable-ranking data-initial-sort="{{ config.ordering }}">
       <thead><tr><th scope="col" class="managed-ranking-rank" data-sort-key="rank" data-sort-type="number"><button type="button" class="managed-ranking-sort" aria-label="Sort by rank">⚑<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
@@ -30,7 +30,7 @@
         {% endfor %}
         {% if show_legacy_claims %}<th scope="col" class="managed-ranking-claim">Claim</th>{% endif %}
       </tr></thead>
-      <tbody>{% for entry in entries %}<tr{% if entry.rank == 1 %} class="is-leading"{% endif %}>
+      <tbody>{% for entry in entries %}<tr{% if entry.rank == 1 %} class="is-leading"{% endif %}{% if combined %} data-ranking-names="{{ entry.racer }} {{ entry.survivor }}"{% endif %}>
         <td class="managed-ranking-rank" data-sort-value="{{ entry.rank }}"><strong>{{ entry.rank }}</strong></td>
         {% for column in config.columns %}
           {% if column == "participant" %}<td class="managed-ranking-column-participant" data-sort-value="{{ entry.racer }}"><span class="managed-ranking-participant"><span class="leaderboard-provider-slot">{% if entry.source_url and entry.stream_provider %}<a href="{{ entry.source_url }}" target="_blank" rel="noopener noreferrer" aria-label="Open {{ entry.racer }}'s {{ entry.stream_provider|title }} channel">{% include "registry/includes/streaming_provider_icon.html" with provider=entry.stream_provider compact=True %}</a>{% endif %}</span>{% if request.user.is_authenticated and entry.participant %}<strong title="{{ entry.racer }}"><a href="{% url 'registry:participant_profile' entry.participant.pk %}">{{ entry.racer }}</a></strong>{% else %}<strong title="{{ entry.racer }}">{{ entry.racer }}</strong>{% endif %}{% if entry.participant.nationality %}<img class="participant-country-flag" src="{{ entry.participant.nationality.flag }}" alt="{{ entry.participant.nationality.name }}" title="{{ entry.participant.nationality.name }}" width="24" height="16">{% endif %}</span></td>
@@ -45,11 +45,29 @@
         {% endfor %}
         {% if show_legacy_claims %}<td class="managed-ranking-claim">{% if entry.claim_state == "available" %}<button type="button" class="dashboard-header-action" data-legacy-claim-open="legacy-claim-{{ block.pk }}-{{ entry.legacy_run.pk }}">Claim</button>{% elif entry.claim_state == "pending" %}<span>Pending</span>{% elif entry.claim_state == "claimed" %}<span>Claimed</span>{% elif entry.claim_state == "declined" %}<span>Declined</span>{% else %}<span>Unavailable</span>{% endif %}</td>{% endif %}
       </tr>{% endfor %}</tbody>
+      {% if combined %}<tbody data-ranking-message{% if entries %} hidden{% endif %}><tr><td colspan="{{ column_count }}">No eligible records yet.</td></tr></tbody>{% endif %}
     </table>
   </div>
   {% else %}<div class="leaderboard-empty"><h3>No eligible records yet</h3><p>Verified runs matching this table's filters will appear here.</p></div>{% endif %}
 
-  {% if request.user.is_authenticated and config.show_build and config.source == "verified_runs" %}{% for entry in entries %}
+  {% if combined %}
+    <footer class="rankings-footer" data-ranking-footer hidden>
+      <span data-ranking-summary role="status"></span>
+      <nav aria-label="Ranking pages" data-ranking-pagination></nav>
+    </footer>
+    <details class="rankings-explanation">
+      <summary>How rankings work</summary>
+      {% if config.introduction %}<p>{{ config.introduction }}</p>{% endif %}
+      <p>This board is ranked by {{ order_label }}.</p>
+      {% if config.source == "verified_runs" %}
+        <p>Only approved official runs are eligible. Weighted progress gives zombie kills 50%, outposts 25% and skills 25% when all three categories are available. If a category is unavailable, the weights are applied proportionally to the remaining categories.</p>
+      {% endif %}
+      <p>Searching or sorting the table leaves each run’s standing unchanged.</p>
+      {% if show_legacy_update_invitation and not sample %}<p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>{% endif %}
+    </details>
+  {% endif %}
+
+  {% if not sample and request.user.is_authenticated and config.show_build and config.source == "verified_runs" %}{% for entry in entries %}
   {% if config.show_details %}{% url 'registry:public_run_detail' entry.run.pk as record_url %}{% endif %}
   {% with block_id=block.pk|stringformat:"s" run_id=entry.run.pk|stringformat:"s" %}{% with dialog_prefix="managed-build-"|add:block_id|add:"-" %}{% with dialog_id=dialog_prefix|add:run_id %}
   {% include "registry/includes/character_build_dialog.html" with dialog_id=dialog_id survivor=entry.survivor profession=entry.profession profession_icon_url=entry.profession_icon_url profession_point_value=entry.profession_point_value profession_point_is_negative=entry.profession_point_is_negative negative_traits=entry.negative_traits positive_traits=entry.positive_traits record_url=record_url %}

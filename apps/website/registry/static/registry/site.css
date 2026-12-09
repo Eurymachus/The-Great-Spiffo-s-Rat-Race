@@ -1961,14 +1961,6 @@ body {
     margin-top: .25rem;
     border-top: 2px solid color-mix(in srgb, var(--theme-accent) 48%, var(--theme-border));
 }
-.ranking-search:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .6rem;
-    margin: 1rem 0;
-}
-.ranking-search input { max-width: 100%; }
 .site-nav-submenu a, .site-nav-submenu .site-nav-label { display: flex; width: 100%; min-height: 2.65rem; align-items: center; padding: .7rem .9rem; white-space: nowrap; }
 .site-nav-list > .site-nav-item > .site-nav-submenu {
     top: 100%;
@@ -4348,6 +4340,57 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     overflow: hidden;
 }
 .mods-page > .stock-page-header { border-start-start-radius: inherit; border-start-end-radius: inherit; overflow: hidden; }
+.rankings-body { grid-template-columns: minmax(0, 1fr); }
+.ranking-tabs .managed-tab-list { display: flex; gap: .35rem; padding: 0; margin: 0 0 .75rem; }
+.ranking-tabs .managed-tab {
+    min-height: 2.5rem;
+    padding: .45rem .9rem;
+    border: 1px solid var(--theme-border);
+    border-radius: var(--theme-radius);
+    text-align: center;
+}
+.ranking-tabs .managed-tab::before { content: none; }
+.ranking-tabs .managed-tab.is-active {
+    border-color: var(--theme-accent);
+    background: color-mix(in srgb, var(--theme-accent) 14%, var(--theme-surface));
+    color: var(--theme-accent-hover);
+}
+.rankings-toolbar:not([hidden]), .rankings-footer:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .6rem;
+}
+.rankings-toolbar label { display: flex; align-items: center; gap: .45rem; margin: 0; }
+.rankings-toolbar input, .rankings-toolbar select { min-width: 0; width: auto; }
+.rankings-description { color: var(--theme-muted); margin: .55rem 0 .75rem; }
+.rankings-footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
+.rankings-footer button {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+    padding: .25rem .45rem;
+    border: 1px solid var(--theme-border);
+    border-radius: var(--theme-radius);
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    font: inherit;
+    cursor: pointer;
+}
+.rankings-footer button:is(:hover, [aria-current="page"]):not(:disabled) {
+    border-color: var(--theme-accent);
+    color: var(--theme-accent-hover);
+}
+.rankings-footer button:disabled { opacity: .55; cursor: default; }
+.rankings-explanation summary { width: fit-content; cursor: pointer; }
+.rankings-explanation p { margin-block: .45rem; }
+.rankings-sample { color: var(--theme-accent-hover); }
+.rankings-sample a { margin-inline-start: .5rem; }
+@media (max-width: 42rem) {
+    .ranking-tabs .managed-tab { flex: 1 1 0; width: auto; }
+    .rankings-toolbar:not([hidden]) { align-items: stretch; flex-direction: column; }
+    .rankings-toolbar input { flex: 1; }
+}
 .stock-rules-page > .stock-page-header { margin-bottom: 1rem; }
 .stock-rules-page > .managed-tabs { max-width: none; }
 .stock-page-header > .journey-navigation {

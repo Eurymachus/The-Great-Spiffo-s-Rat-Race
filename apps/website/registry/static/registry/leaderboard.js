@@ -28,40 +28,18 @@ window.RatRacePages.register((pageSignal) => {
         sensitivity: "base",
     });
 
-    document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
-        const search = board.querySelector("[data-ranking-search]");
-        if (!search || !board.querySelector("tbody tr")) return;
-        search.closest("label").hidden = false;
-        search.addEventListener("input", () => {
-            const query = search.value.trim().toLocaleLowerCase();
-            board.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
-                const rows = [...panel.querySelectorAll("tbody tr")];
-                rows.forEach((row) => {
-                    const names = row.querySelectorAll(
-                        ".managed-ranking-column-participant, .managed-ranking-column-survivor",
-                    );
-                    row.hidden = ![...names].some((name) =>
-                        name.textContent.toLocaleLowerCase().includes(query),
-                    ) && Boolean(query);
-                });
-                panel.querySelector("[data-ranking-no-matches]").hidden =
-                    !rows.length || rows.some((row) => !row.hidden);
-            });
-        });
-    });
-
+    const tables = new Map();
     document.querySelectorAll("[data-sortable-ranking]").forEach((table) => {
         const tbody = table.tBodies[0];
         const headers = [...table.querySelectorAll("thead th[data-sort-key]")];
         if (!tbody || !headers.length) return;
 
         const rows = [...tbody.rows];
-        rows.forEach((row, index) => {
-            row.dataset.originalIndex = String(index);
-        });
+        const originalOrder = new Map(rows.map((row, index) => [row, index]));
 
-        let activeKey = initialSortKeys[table.dataset.initialSort] || "rank";
-        let activeDirection = table.dataset.initialSort === "source_rank" ? "ascending" : "descending";
+        const initialKey = initialSortKeys[table.dataset.initialSort];
+        let activeKey = headers.some((header) => header.dataset.sortKey === initialKey) ? initialKey : "rank";
+        let activeDirection = activeKey === "rank" ? "ascending" : "descending";
 
         const updateHeaderState = () => {
             headers.forEach((header) => {
@@ -77,16 +55,10 @@ window.RatRacePages.register((pageSignal) => {
             });
         };
 
-        const sortRows = (header) => {
-            const key = header.dataset.sortKey;
+        const sortRows = (header, directionName) => {
+            activeKey = header.dataset.sortKey;
+            activeDirection = directionName;
             const type = header.dataset.sortType;
-            if (activeKey === key) {
-                activeDirection = activeDirection === "ascending" ? "descending" : "ascending";
-            } else {
-                activeKey = key;
-                activeDirection = type === "text" ? "ascending" : "descending";
-            }
-
             const columnIndex = header.cellIndex;
             const direction = activeDirection === "ascending" ? 1 : -1;
             rows.sort((leftRow, rightRow) => {
@@ -96,7 +68,7 @@ window.RatRacePages.register((pageSignal) => {
                     ? (Number(leftValue) || 0) - (Number(rightValue) || 0)
                     : textCollator.compare(leftValue, rightValue);
                 if (comparison !== 0) return comparison * direction;
-                return Number(leftRow.dataset.originalIndex) - Number(rightRow.dataset.originalIndex);
+                return originalOrder.get(leftRow) - originalOrder.get(rightRow);
             });
 
             rows.forEach((row) => {
@@ -105,10 +77,124 @@ window.RatRacePages.register((pageSignal) => {
             updateHeaderState();
         };
 
+        tables.set(table, {headers, rows, sortRows});
         headers.forEach((header) => {
-            header.querySelector(".managed-ranking-sort")?.addEventListener("click", () => sortRows(header));
+            header.querySelector(".managed-ranking-sort")?.addEventListener("click", () => {
+                const key = header.dataset.sortKey;
+                const direction = activeKey === key
+                    ? (activeDirection === "ascending" ? "descending" : "ascending")
+                    : (header.dataset.sortType === "text" ? "ascending" : "descending");
+                sortRows(header, direction);
+                table.dispatchEvent(new CustomEvent("ranking:sorted", {
+                    bubbles: true, detail: {key, direction},
+                }));
+            });
         });
         updateHeaderState();
+    });
+
+    document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
+        const toolbar = board.querySelector("[data-ranking-toolbar]");
+        const search = board.querySelector("[data-ranking-search]");
+        const pageSize = board.querySelector("[data-ranking-page-size]");
+        const storageKey = "rat-race-ranking-page-size";
+        try {
+            const saved = localStorage.getItem(storageKey);
+            if ([...pageSize.options].some((option) => option.value === saved)) pageSize.value = saved;
+        } catch {
+            // The table remains usable when storage is blocked.
+        }
+
+        const panels = [...board.querySelectorAll('[role="tabpanel"]')].map((panel) => {
+            const table = panel.querySelector("[data-sortable-ranking]");
+            return {
+                table, ...tables.get(table), pageNumber: 1,
+                message: panel.querySelector("[data-ranking-message]"),
+                footer: panel.querySelector("[data-ranking-footer]"),
+                summary: panel.querySelector("[data-ranking-summary]"),
+                pagination: panel.querySelector("[data-ranking-pagination]"),
+            };
+        });
+
+        const renderPage = (panel, restoreFocus = null) => {
+            const query = search.value.trim().toLocaleLowerCase();
+            const matches = panel.rows.filter((row) =>
+                row.dataset.rankingNames.toLocaleLowerCase().includes(query));
+            const size = Number(pageSize.value) || Math.max(matches.length, 1);
+            const pageCount = Math.max(1, Math.ceil(matches.length / size));
+            panel.pageNumber = Math.min(panel.pageNumber, pageCount);
+            const start = (panel.pageNumber - 1) * size;
+            const visible = new Set(matches.slice(start, start + size));
+            panel.rows.forEach((row) => { row.hidden = !visible.has(row); });
+            panel.message.hidden = !!matches.length;
+            panel.message.rows[0].cells[0].textContent = panel.rows.length
+                ? "No racers match your search." : "No eligible records yet.";
+            panel.summary.textContent = matches.length
+                ? `Showing ${start + 1}–${start + visible.size} of ${matches.length}`
+                : "Showing 0 of 0";
+            panel.pagination.replaceChildren();
+            if (pageCount < 2) return;
+
+            const addButton = (label, target, disabled = false) => {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.textContent = label;
+                button.disabled = disabled;
+                if (typeof label === "number") {
+                    button.setAttribute("aria-label", `Page ${label}`);
+                    if (label === panel.pageNumber) button.setAttribute("aria-current", "page");
+                }
+                button.addEventListener("click", () => {
+                    panel.pageNumber = target;
+                    renderPage(panel, label);
+                });
+                panel.pagination.append(button);
+                if (label === restoreFocus && !disabled) button.focus();
+            };
+
+            addButton("Previous", panel.pageNumber - 1, panel.pageNumber === 1);
+            let lastPage = 0;
+            for (let number = 1; number <= pageCount; number++) {
+                if (number !== 1 && number !== pageCount && Math.abs(number - panel.pageNumber) > 1) continue;
+                if (number - lastPage > 1) {
+                    const ellipsis = document.createElement("span");
+                    ellipsis.textContent = "…";
+                    ellipsis.setAttribute("aria-hidden", "true");
+                    panel.pagination.append(ellipsis);
+                }
+                addButton(number, number);
+                lastPage = number;
+            }
+            addButton("Next", panel.pageNumber + 1, panel.pageNumber === pageCount);
+            if (restoreFocus !== null && !panel.pagination.contains(document.activeElement)) {
+                panel.pagination.querySelector('[aria-current="page"]')?.focus();
+            }
+        };
+
+        const resetPages = () => panels.forEach((panel) => {
+            panel.pageNumber = 1;
+            renderPage(panel);
+        });
+
+        toolbar.hidden = false;
+        panels.forEach((panel) => { panel.footer.hidden = false; });
+        search.addEventListener("input", resetPages);
+        pageSize.addEventListener("change", () => {
+            try {
+                localStorage.setItem(storageKey, pageSize.value);
+            } catch {
+                // Apply the choice for this page even if it cannot be remembered.
+            }
+            resetPages();
+        });
+        board.addEventListener("ranking:sorted", ({target, detail: {key, direction}}) => {
+            panels.forEach((panel) => {
+                const header = panel.headers.find((column) => column.dataset.sortKey === key);
+                if (header && panel.table !== target) panel.sortRows(header, direction);
+            });
+            resetPages();
+        });
+        resetPages();
     });
 
     document.querySelectorAll("[data-build-open]").forEach((button) => {

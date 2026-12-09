@@ -19,9 +19,7 @@ from .models import (
 
 
 class LeaderboardTests(TestCase):
-    @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
-    def test_mode_rankings_isolate_modes_and_show_both_tabs(self):
-        NavigationItem.objects.get_or_create(label="Rankings", parent=None)
+    def publish_ranking_tables(self):
         for slug, path in (
             ("current-leaderboard", "leaderboard"),
             ("hall-of-fame", "hall-of-fame"),
@@ -33,6 +31,11 @@ class LeaderboardTests(TestCase):
             if not PageBlock.objects.filter(section__page=page, block_type="ranking_table").exists():
                 section = PageSection.objects.create(page=page)
                 PageBlock.objects.create(section=section, block_type="ranking_table")
+
+    @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
+    def test_mode_rankings_isolate_modes_and_show_both_tabs(self):
+        NavigationItem.objects.get_or_create(label="Rankings", parent=None)
+        self.publish_ranking_tables()
         for key, suffix in (("TGSRR", "41"), ("TGSRR_CDDA", "42"), ("TGSRR_Sprinters", "43")):
             run = self.create_run(suffix, {"skills": .1, "outposts": .1, "kills": .1})
             run.challenge_mode = ChallengeMode.objects.get(key=key)
@@ -64,6 +67,29 @@ class LeaderboardTests(TestCase):
             [(section["label"], [link["label"] for link in section["links"]]) for section in sections],
             [("Rat Race 2.0", ["Standard", "CDDA", "Sprinters"]), ("Rat Race 1.0", ["Standard"])],
         )
+
+    @override_settings(RR2_ENABLED=True, STAGING_ENVIRONMENT=True)
+    def test_rankings_examples_are_staging_superuser_only_and_keep_rank_values(self):
+        self.publish_ranking_tables()
+        path = "/rankings/rr2/standard/"
+        self.client.force_login(self.racer)
+        self.assertNotContains(self.client.get(path, {"preview": "sample"}), "Sample Racer")
+        owner = Participant.objects.create_superuser(
+            "rankings-preview@example.invalid", "Rankings preview", "test-password",
+        )
+        self.client.force_login(owner)
+        sample = self.client.get(path, {"preview": "sample"})
+        self.assertContains(sample, 'data-ranking-names="Sample Racer', count=73)
+        self.assertContains(sample, 'data-sort-value="46"><strong>46</strong>')
+        self.assertContains(sample, '<option value="20" selected>20</option>')
+        self.assertContains(sample, "How rankings work", count=2)
+        empty = self.client.get(path, {"preview": "empty"})
+        self.assertContains(empty, "<thead>", count=2)
+        self.assertContains(empty, "No eligible records yet.", count=2)
+        self.assertNotContains(empty, "Sample Racer")
+        self.assertFalse(ChallengeRun.objects.exists())
+        with self.settings(STAGING_ENVIRONMENT=False):
+            self.assertNotContains(self.client.get(path, {"preview": "sample"}), "Sample Racer")
 
     def setUp(self):
         self.racer = Participant.objects.create_user(

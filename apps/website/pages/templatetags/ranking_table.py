@@ -8,12 +8,36 @@ from config.release_controls import enabled
 
 register = template.Library()
 
+ORDER_LABELS = {
+    "weighted_completion": "weighted progress",
+    "kills": "zombie kills",
+    "outposts": "completed outposts",
+    "skills": "maxed skills",
+    "verified_at": "most recent approval or verification",
+    "source_rank": "imported rank",
+}
+
 
 @register.inclusion_tag("registry/blocks/ranking_table.html", takes_context=True)
 def managed_ranking_table(context, block, combined=False):
     config = validate_ranking_config(block.ranking_config)
     request = context["request"]
-    entries = build_ranking_table(config, user=request.user)
+    sample = context.get("sample") if combined else None
+    if sample == "sample":
+        count = 46 if context["tab"]["id"] == "leaderboard" else 27
+        entries = [
+            {
+                "rank": rank, "racer": f"Sample Racer {rank:02}", "survivor": f"Sample Survivor {rank:02}",
+                "completion": 100 - rank, "kills": (100 - rank) * 1000,
+                "outposts_completed": 0, "outposts_total": 13,
+                "maxed_skills": 0, "skills_total": 35, "in_game_day": 101 - rank,
+            }
+            for rank in range(1, count + 1)
+        ]
+    elif sample == "empty":
+        entries = []
+    else:
+        entries = build_ranking_table(config, user=request.user)
     is_legacy_source = config["source"] in {
         "legacy_leaderboard",
         "legacy_hall_of_fame",
@@ -33,6 +57,7 @@ def managed_ranking_table(context, block, combined=False):
         request.user.is_authenticated
         and rr1_intake_open
         and not claim_journey_complete
+        and not sample
     )
     if show_legacy_claims:
         claims = {
@@ -68,6 +93,10 @@ def managed_ranking_table(context, block, combined=False):
         "block": block,
         "config": config,
         "entries": entries,
+        "combined": combined,
+        "sample": sample,
+        "column_count": 1 + len(config["columns"]) + int(show_legacy_claims),
+        "order_label": ORDER_LABELS[config["ordering"]],
         "use_stock_header": not combined and page is not None and (page.slug, config["source"]) in {
             ("current-leaderboard", "verified_runs"),
             ("hall-of-fame", "verified_runs"),
