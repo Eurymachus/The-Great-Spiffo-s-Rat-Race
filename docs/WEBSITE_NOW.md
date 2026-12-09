@@ -2,7 +2,13 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `48bbe29c` through proxy 8009. The flat Rankings
+Staging web and worker run `090336be` through proxy 8009. This follow-up
+adds gold edition headings on compact dark bands and a stronger divider
+before Rat Race 1.0. Hosted markup and the served stylesheet were verified.
+The previous `48bbe29c` task XML for this follow-up is saved under
+`G:\RatRace_Staging\backup-operations\paired-deploy-090336be`.
+
+The flat Rankings
 menu links to `/rankings/rr2/standard/`, `/rankings/rr2/cdda/`,
 `/rankings/rr2/sprinters/` and `/rankings/rr1/standard/`. Each route
 has Leaderboard and Hall of Fame tabs. The Hall of Fame link can be shared
