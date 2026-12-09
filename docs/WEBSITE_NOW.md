@@ -1,5 +1,30 @@
 # Website: Current Focus
 
+## Edition and mode rankings on staging (9 December 2026)
+
+Staging web and worker run `48bbe29c` through proxy 8009. The flat Rankings
+menu links to `/rankings/rr2/standard/`, `/rankings/rr2/cdda/`,
+`/rankings/rr2/sprinters/` and `/rankings/rr1/standard/`. Each route
+has Leaderboard and Hall of Fame tabs. The Hall of Fame link can be shared
+with the `#hall-of-fame` fragment. The previous ranking URLs still respond.
+
+Sign in at `https://dev.tgsrr.com/admin/login/` with an active staging
+superuser, then open the preview URLs in the same browser session. The
+existing construction and edition preview switches already allow this.
+Anonymous browser access still shows the staging construction page.
+All four authenticated views rendered against hosted data in a read-only
+server-side check with both tab controls and the grouped menu. Signed-in
+desktop and mobile browser interaction remains for owner review.
+
+The guarded paired deployment verified checkpoint
+`backup-20261209T040014Z-37374c30`, confirmed an empty migration plan, and
+drained the former staging web and worker. The previous `c387c8ef` task XML
+is saved under `G:\RatRace_Staging\backup-operations\paired-deploy-48bbe29c`
+for rollback through the paired staging procedure. Live still reported
+`c387c8ef`, ready, with signup returning HTTP 200. Release controls were
+preserved. The staging bundle also contains the prepared Exploits guidance
+from `7a93adda`.
+
 ## Rat Race 2.0 Rules and Exploits preparation
 
 The Exploits route renders the existing managed **Exploit rulings authority**
