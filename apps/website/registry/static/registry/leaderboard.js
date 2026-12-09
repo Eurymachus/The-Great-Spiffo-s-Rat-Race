@@ -110,7 +110,6 @@ window.RatRacePages.register((pageSignal) => {
                 table, ...tables.get(table), pageNumber: 1,
                 toolbar: panel.querySelector("[data-ranking-toolbar]"),
                 sizes: [...panel.querySelectorAll("[data-ranking-page-size]")],
-                sorts: [...panel.querySelectorAll("[data-ranking-sort]")],
                 footer: panel.querySelector("[data-ranking-footer]"),
                 summary: panel.querySelector("[data-ranking-summary]"),
                 pagination: panel.querySelector("[data-ranking-pagination]"),
@@ -135,16 +134,6 @@ window.RatRacePages.register((pageSignal) => {
             panel.sizes.forEach((button) => {
                 button.setAttribute("aria-pressed", String(button.dataset.rankingPageSize === pageSize));
             });
-            panel.sorts.forEach((button) => {
-                const header = panel.headers.find((column) => column.dataset.sortKey === button.dataset.rankingSort);
-                const direction = header.getAttribute("aria-sort");
-                const active = direction === "ascending" || direction === "descending";
-                button.setAttribute("aria-pressed", String(active));
-                if (active) button.setAttribute("aria-description", `Sorted ${direction}`);
-                else button.removeAttribute("aria-description");
-                button.querySelector(".ranking-sort-direction").textContent =
-                    active ? (direction === "ascending" ? " ▲" : " ▼") : "";
-            });
             const focused = document.activeElement;
             previous.disabled = panel.pageNumber === 1;
             next.disabled = panel.pageNumber === pageCount;
@@ -159,13 +148,6 @@ window.RatRacePages.register((pageSignal) => {
 
         panels.forEach((panel) => {
             panel.toolbar.hidden = false;
-            if (!panel.sorts.length) panel.toolbar.querySelector('[aria-label="Sort by"]').hidden = true;
-            panel.sorts.forEach((button) => {
-                button.addEventListener("click", () => {
-                    const header = panel.headers.find((column) => column.dataset.sortKey === button.dataset.rankingSort);
-                    header.querySelector(".managed-ranking-sort").click();
-                });
-            });
             panel.sizes.forEach((button) => {
                 button.addEventListener("click", () => {
                     pageSize = button.dataset.rankingPageSize;

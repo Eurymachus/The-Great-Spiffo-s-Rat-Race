@@ -16,14 +16,6 @@
   {% if entries or combined %}
   {% if combined %}
   <div class="rankings-toolbar" data-ranking-toolbar hidden>
-    <div class="ranking-control-group" role="group" aria-label="Sort by">
-      <span aria-hidden="true">Sort by</span>
-      {% for column in config.columns %}
-        {% if column == "progress" or column == "kills" or column == "outposts" or column == "skills" %}
-          <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-sort="{{ column }}" aria-pressed="false">{% if column == "progress" %}Progress{% elif column == "kills" %}Zombie kills{% elif column == "outposts" %}Outposts{% else %}Maxed skills{% endif %}<span class="ranking-sort-direction" aria-hidden="true"></span></button>
-        {% endif %}
-      {% endfor %}
-    </div>
     <div class="ranking-control-group ranking-size-group" role="group" aria-label="Entries per page">
       <span aria-hidden="true">Show</span>
       {% for size in page_sizes %}

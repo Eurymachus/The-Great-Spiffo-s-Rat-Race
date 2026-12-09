@@ -73,9 +73,9 @@
             }
         })();
     </script>
-  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261209-rankings-controls">
+  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261209-popover-position">
     <script src="{% static 'registry/page_lifecycle.js' %}?v=20260926-1" defer></script>
-    <script src="{% static 'registry/leaderboard.js' %}?v=20261209-rankings-controls" defer></script>
+    <script src="{% static 'registry/leaderboard.js' %}?v=20261209-rankings-columns" defer></script>
     <script src="{% static 'registry/build_dialog.js' %}?v=20261015-position-1" defer></script>
     <script src="{% static 'registry/privacy_modal.js' %}?v=20261130-url-1" defer></script>
     <script src="{% static 'registry/about_modal.js' %}?v=20261130-1" defer></script>
@@ -86,7 +86,7 @@
     <script src="{% static 'registry/connection_modal.js' %}?v=20260926-1" defer></script>
     <script src="{% static 'registry/gallery.js' %}?v=20260926-2" defer></script>
     <script src="{% static 'registry/community_stats.js' %}?v=20260926-2" defer></script>
-    <script src="{% static 'registry/managed_tabs.js' %}?v=20260926-2" defer></script>
+    <script src="{% static 'registry/managed_tabs.js' %}?v=20261209-instant-rankings" defer></script>
     {% if site_theme %}
     <style>
         :root {
@@ -140,7 +140,7 @@
     <script src="{% static 'registry/weight_chart.js' %}?v=20261015-kill-delta-1" defer></script>
     <script src="{% static 'registry/temperature_chart.js' %}?v=20261014-tooltip-2" defer></script>
     <script src="{% static 'registry/page_navigation.js' %}?v=20260926-4" defer></script>
-    <script src="{% static 'registry/mods.js' %}?v=20261203-mods-search-focus" defer></script>
+    <script src="{% static 'registry/mods.js' %}?v=20261209-popover-position" defer></script>
     <script src="{% static 'registry/submit_run.js' %}?v=20261130-notifications-1" defer></script>
     <script src="{% static 'registry/legacy_submission.js' %}?v=20260926-2" defer></script>
     {% block extra_head %}{% endblock %}

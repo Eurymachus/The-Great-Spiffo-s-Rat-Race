@@ -1,14 +1,14 @@
 window.RatRacePages.register((pageSignal) => {
     let openRuling;
     const positionRuling = () => {
-        if (!openRuling?.panel.matches(":popover-open")) return;
+        if (!openRuling?.panel.matches(":popover-open")) return false;
         const {button, panel} = openRuling;
         const anchor = button.getBoundingClientRect();
         const viewportWidth = document.documentElement.clientWidth;
         const viewportHeight = document.documentElement.clientHeight;
         if (anchor.bottom <= 0 || anchor.top >= viewportHeight) {
             panel.hidePopover();
-            return;
+            return false;
         }
         const gap = 8;
         const below = Math.max(0, viewportHeight - anchor.bottom - 2 * gap);
@@ -19,14 +19,23 @@ window.RatRacePages.register((pageSignal) => {
         const left = Math.min(viewportWidth - size.width - gap, Math.max(gap, anchor.left));
         panel.style.left = `${left}px`;
         panel.style.top = `${flip ? anchor.top - gap - size.height : anchor.bottom + gap}px`;
+        return true;
     };
+    document.addEventListener("beforetoggle", (event) => {
+        const panel = event.target;
+        if (event.newState !== "open" || !panel.matches?.(".mod-ruling-popover")) return;
+        panel.classList.add("is-positioning");
+    }, {capture: true, signal: pageSignal});
     document.addEventListener("toggle", (event) => {
         const panel = event.target;
         if (!panel.matches?.(".mod-ruling-popover")) return;
         if (event.newState === "open") {
             const button = panel.parentElement.querySelector(".mod-ruling-info");
             openRuling = {button, panel};
-            positionRuling();
+            if (positionRuling()) {
+                panel.classList.remove("is-positioning");
+                panel.querySelector(".mod-ruling-close")?.focus({preventScroll: true});
+            }
         } else if (openRuling?.panel === panel) {
             openRuling = null;
         }

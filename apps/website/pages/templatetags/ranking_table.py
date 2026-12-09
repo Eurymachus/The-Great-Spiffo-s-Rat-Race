@@ -26,6 +26,7 @@ def ranking_explanation(context, tab):
         "config": config,
         "order_label": ORDER_LABELS[config["ordering"]],
         "sample": context.get("sample"),
+        "offshoot": context.get("offshoot"),
         "legacy_updates": config["source"] != "verified_runs"
         and enabled("rr1_submissions", context["request"].user),
     }

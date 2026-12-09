@@ -12,21 +12,20 @@
                 <a href="{{ request.path }}">Return to actual standings</a>
             </p>
         {% endif %}
-        <div class="managed-tabs ranking-tabs" data-managed-tabs>
+        <div class="managed-tabs ranking-tabs" data-managed-tabs data-tabs-instant>
             <div class="managed-tab-list" role="tablist" aria-label="Ranking boards">
                 {% for tab in ranking_tabs %}
                     <button type="button" id="ranking-tab-{{ tab.id }}" role="tab"
                             class="ranking-tab{% if forloop.first %} is-active{% endif %}"
-                            data-tab-slug="{{ tab.id }}" aria-controls="{{ tab.id }}"
+                            data-tab-slug="{{ tab.id }}" aria-controls="ranking-panel-{{ tab.id }}"
                             aria-selected="{% if forloop.first %}true{% else %}false{% endif %}"
                             tabindex="{% if forloop.first %}0{% else %}-1{% endif %}">{{ tab.label }}</button>
                 {% endfor %}
             </div>
             <div class="managed-tab-panels">
                 {% for tab in ranking_tabs %}
-                    <section id="{{ tab.id }}" class="managed-tab-panel{% if forloop.first %} is-active{% endif %}"
+                    <section id="ranking-panel-{{ tab.id }}" class="managed-tab-panel{% if forloop.first %} is-active{% endif %}"
                              role="tabpanel" aria-labelledby="ranking-tab-{{ tab.id }}" tabindex="0">
-                        <p class="rankings-description">{{ tab.description }}{% if offshoot %} This is a for-fun Rat Race 2.0 offshoot.{% endif %}</p>
                         {% with managed_page=tab.page %}
                             {% managed_ranking_table tab.block combined=True %}
                         {% endwith %}

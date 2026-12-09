@@ -998,11 +998,7 @@ def mode_rankings(request, edition, mode):
             block.ranking_config.update(source="verified_runs", challenge_modes=[mode_record.pk])
         else:
             block.ranking_config.update(source=slug.replace("-", "_"))
-        description = (
-            "Standings for eligible runs in this mode."
-            if tab_id == "leaderboard" else "Hall of Fame records for this mode."
-        )
-        tabs.append({"page": page, "block": block, "label": label, "id": tab_id, "description": description})
+        tabs.append({"page": page, "block": block, "label": label, "id": tab_id})
     return render(request, "registry/mode_rankings.html", {
         "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
         "heading": mode_name,

@@ -2,6 +2,7 @@ window.RatRacePages.register((pageSignal) => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     document.querySelectorAll("[data-managed-tabs]").forEach((group) => {
+        const instant = group.hasAttribute("data-tabs-instant");
         const tabs = [...group.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')];
         const panels = [...group.querySelectorAll(":scope > .managed-tab-panels > [role=\"tabpanel\"]")];
         if (!tabs.length || tabs.length !== panels.length) return;
@@ -39,13 +40,13 @@ window.RatRacePages.register((pageSignal) => {
                 tab.tabIndex = selected ? 0 : -1;
             });
             activeTab = nextTab;
-            if (focus) nextTab.focus();
+            if (focus) nextTab.focus({preventScroll: instant});
             if (tabList.scrollWidth > tabList.clientWidth + 1) {
                 const maximumLeft = tabList.scrollWidth - tabList.clientWidth;
                 const centredLeft = nextTab.offsetLeft - (tabList.clientWidth - nextTab.offsetWidth) / 2;
                 tabList.scrollTo({
                     left: Math.max(0, Math.min(maximumLeft, centredLeft)),
-                    behavior: reducedMotion ? "auto" : "smooth",
+                    behavior: reducedMotion || instant ? "instant" : "smooth",
                 });
             }
             if (updateHash) {
@@ -54,7 +55,7 @@ window.RatRacePages.register((pageSignal) => {
                 history.replaceState(history.state, "", url);
             }
 
-            if (!animate || reducedMotion || !previousPanel || previousPanel === nextPanel) {
+            if (!animate || instant || reducedMotion || !previousPanel || previousPanel === nextPanel) {
                 finishTransition();
                 return;
             }

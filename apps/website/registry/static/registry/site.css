@@ -1444,6 +1444,7 @@
 .mod-ruling-info { display: inline-grid; place-items: center; width: 1.75rem; height: 1.75rem; min-width: 0; min-height: 0; margin: 0; margin-inline-start: .2rem; padding: 0; vertical-align: middle; border: 0; background: transparent; color: var(--theme-muted); cursor: pointer; }
 .mod-ruling-info:hover, .mod-ruling-info:focus-visible { background: transparent; color: var(--theme-accent-hover); }
 .mod-ruling-popover { position: fixed; inset: auto; margin: 0; width: min(24rem, calc(100vw - 2rem)); max-height: min(70vh, 24rem); overflow: auto; box-sizing: border-box; padding: 0; border: 1px solid var(--theme-border); border-radius: var(--theme-radius); background: var(--theme-surface); color: var(--theme-text); box-shadow: var(--theme-shadow); }
+.mod-ruling-popover.is-positioning { visibility: hidden; }
 .mod-ruling-popover > header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: .65rem .85rem; border-bottom: 1px solid var(--theme-border); background: var(--theme-surface-alt); }
 .mod-ruling-popover h5 { margin: 0; font-family: var(--theme-heading-font); font-size: 1.15rem; font-weight: var(--theme-heading-weight); line-height: 1.2; }
 .mod-ruling-popover .mod-ruling-close { flex: 0 0 auto; width: auto; min-height: 0; margin: 0; padding: .3rem .6rem; font-size: .8rem; }
@@ -3251,10 +3252,11 @@ button:hover { background: var(--theme-accent-hover); }
 .managed-tab-panels { position: relative; }
 .managed-tab-panel { min-width: 0; }
 .managed-tab-panel > .managed-block + .managed-block { margin-top: 1.25rem; }
-.managed-tabs.is-enhanced .managed-tab-panel {
+.managed-tabs.is-enhanced:not([data-tabs-instant]) .managed-tab-panel {
     opacity: 0;
     transition: opacity 190ms ease;
 }
+.ranking-tabs > .managed-tab-panels { overflow-anchor: none; }
 .managed-tabs.is-enhanced .managed-tab-panel.is-active,
 .managed-tabs.is-enhanced .managed-tab-panel.is-entering,
 .managed-tabs.is-enhanced .managed-tab-panel.is-leaving { display: block; }
@@ -4343,6 +4345,14 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .rankings-heading { display: flex; align-items: center; gap: .4rem; }
 .rankings-heading .mod-ruling-info { color: var(--theme-accent-hover); }
 .rankings-heading .mod-ruling-info:focus-visible { outline: 2px solid var(--theme-accent); }
+.rankings-page .ranking-explanation-heading {
+    margin: 0;
+    color: var(--theme-accent-hover);
+    font-family: var(--theme-heading-font);
+    font-size: 1rem;
+    font-weight: var(--theme-heading-weight);
+    line-height: 1.25;
+}
 .rankings-page [data-ranking-explanation="hall-of-fame"],
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="leaderboard"] { display: none; }
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="hall-of-fame"] { display: grid; }
@@ -4386,6 +4396,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 }
 .rankings-page .managed-ranking-table { gap: .65rem; }
 .rankings-toolbar:not([hidden]) {
+    justify-content: flex-end;
     padding: .5rem .65rem;
     border: 1px solid var(--theme-border);
     background: var(--theme-surface-alt);
@@ -4418,7 +4429,6 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .rankings-footer { color: var(--theme-muted); font-size: .875rem; }
 .rankings-footer button:disabled { opacity: .5; cursor: default; }
 .rankings-footer [data-ranking-page] { padding-inline: .35rem; color: var(--theme-text); font-weight: 700; }
-.rankings-description { color: var(--theme-muted); margin: .5rem 0; }
 .rankings-sample { color: var(--theme-accent-hover); }
 .rankings-sample a { margin-inline-start: .5rem; }
 
