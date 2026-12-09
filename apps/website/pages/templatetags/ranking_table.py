@@ -16,6 +16,7 @@ ORDER_LABELS = {
     "verified_at": "most recent approval or verification",
     "source_rank": "imported rank",
 }
+MODE_METRIC_COLUMNS = ("outposts", "kills", "skills", "day", "verified")
 
 
 def progress_help(source):
@@ -53,6 +54,13 @@ def ranking_explanation(context, tab):
 @register.inclusion_tag("registry/blocks/ranking_table.html", takes_context=True)
 def managed_ranking_table(context, block, combined=False):
     config = validate_ranking_config(block.ranking_config)
+    if combined:
+        columns = config["columns"]
+        config["columns"] = [
+            column for column in columns if column not in MODE_METRIC_COLUMNS
+        ] + [
+            column for column in MODE_METRIC_COLUMNS if column in columns
+        ]
     request = context["request"]
     sample = context.get("sample") if combined else None
     if sample == "sample":

@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timezone
 
 from django.test import TestCase, override_settings
@@ -85,6 +86,16 @@ class LeaderboardTests(TestCase):
         self.assertContains(sample, 'data-ranking-page-size="20" aria-pressed="true"', count=2)
         self.assertNotContains(sample, "data-ranking-sort")
         self.assertContains(sample, 'data-sort-key="progress"', count=2)
+        metric_keys = ["outposts", "kills", "skills", "day", "verified"]
+        tables = re.findall(r"<thead>(.*?)</thead>\s*<tbody>(.*?)</tbody>", sample.content.decode(), re.S)
+        self.assertEqual(len(tables), 2)
+        for header, rows in tables:
+            self.assertEqual(re.findall(r'data-sort-key="([^"]+)"', header)[-5:], metric_keys)
+            first_row = rows.split("</tr>", 1)[0]
+            metrics = re.findall(r'class="managed-ranking-column-(outposts|kills|skills|day|verified)" data-sort-value="([^"]*)"', first_row)
+            self.assertEqual(metrics, list(zip(metric_keys, ["0", "99000", "0", "100", "0"])))
+        for label in ("Outposts", "Kills", "Skills", "Days", "Updated"):
+            self.assertContains(sample, f'>{label}<span class="managed-ranking-sort-indicator"', count=2)
         self.assertContains(sample, 'data-ranking-progress-info', count=2)
         self.assertContains(sample, 'role="tooltip" hidden>Weighted progress combines zombie kills (50%), outposts (25%), and skills (25%).', count=2)
         self.assertNotContains(sample, '<small>(weighted)</small>')
