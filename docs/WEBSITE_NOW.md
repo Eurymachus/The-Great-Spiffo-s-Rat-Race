@@ -2,7 +2,30 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `090336be` through proxy 8009. This follow-up
+Staging web and worker run `9b40a8da` through proxy 8009. All four mode
+pages use the Mods page shell and a compact tab row. The table controls
+filter and paginate the full board supplied by its existing ranking
+configuration. Changing the presentation preserves each recorded rank.
+The entry count defaults to 20 and is saved in the visitor's browser.
+
+Staging superusers can open any mode page with `?preview=sample` for 46
+fictional Leaderboard rows and 27 fictional Hall of Fame rows, or with
+`?preview=empty` to check the table headings without results. Remove
+the query parameter to return to actual standings. The examples are
+generated in memory. To remove the fixture code, remove the preview
+parameter handling in `mode_rankings`, the corresponding table-tag
+branch and the staging banner. No database cleanup is needed.
+
+The guarded deploy verified checkpoint `backup-20261209T040014Z-37374c30`
+and retained the previous `090336be` task XML under
+`G:\RatRace_Staging\backup-operations\paired-deploy-9b40a8da`. Hosted
+normal, sample and empty views and served assets passed. The Django
+suite passed 28 tests and an isolated JavaScript check exercised search,
+pagination, stable ranks, cross-tab sort and page sizing. Signed-in
+desktop and mobile layout were not reviewed in-browser. Production stayed
+on `c387c8ef`, ready, with signup returning HTTP 200.
+
+Staging release `090336be`
 adds gold edition headings on compact dark bands and a stronger divider
 before Rat Race 1.0. Hosted markup and the served stylesheet were verified.
 The previous `48bbe29c` task XML for this follow-up is saved under
