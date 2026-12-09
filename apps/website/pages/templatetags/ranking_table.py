@@ -10,7 +10,7 @@ register = template.Library()
 
 
 @register.inclusion_tag("registry/blocks/ranking_table.html", takes_context=True)
-def managed_ranking_table(context, block):
+def managed_ranking_table(context, block, combined=False):
     config = validate_ranking_config(block.ranking_config)
     request = context["request"]
     entries = build_ranking_table(config, user=request.user)
@@ -68,7 +68,7 @@ def managed_ranking_table(context, block):
         "block": block,
         "config": config,
         "entries": entries,
-        "use_stock_header": page is not None and (page.slug, config["source"]) in {
+        "use_stock_header": not combined and page is not None and (page.slug, config["source"]) in {
             ("current-leaderboard", "verified_runs"),
             ("hall-of-fame", "verified_runs"),
             ("legacy-leaderboard", "legacy_leaderboard"),

@@ -955,6 +955,49 @@ def leaderboard(request):
     return page_detail(request, "leaderboard")
 
 
+@require_http_methods(["GET"])
+def mode_rankings(request, edition, mode):
+    from copy import copy
+    from .models import ChallengeMode
+    from .ranking_pages import RANKING_EDITIONS, RANKING_MODES
+
+    variant = RANKING_MODES.get(edition, {}).get(mode)
+    if variant is None:
+        raise Http404
+    mode_name, mode_key = variant
+    mode_record = get_object_or_404(ChallengeMode, key=mode_key) if mode_key else None
+    sources = (
+        ("current-leaderboard", "hall-of-fame") if edition == "rr2"
+        else ("legacy-leaderboard", "legacy-hall-of-fame")
+    )
+    tabs = []
+    for slug, label, tab_id in zip(sources, ("Leaderboard", "Hall of Fame"), ("leaderboard", "hall-of-fame")):
+        page = get_object_or_404(managed_page_queryset(), slug=slug, is_published=True)
+        if not page.is_visible_to(request.user):
+            raise Http404
+        block = next((
+            block for section in page.sections.all() if section.is_visible
+            for block in section.blocks.all()
+            if block.block_type == PageBlock.BlockType.RANKING_TABLE and block.is_visible
+            and (block.audience == PageBlock.Audience.EVERYONE or
+                 block.audience == (PageBlock.Audience.SIGNED_IN if request.user.is_authenticated
+                                    else PageBlock.Audience.VISITORS))
+        ), None)
+        if block is None:
+            raise Http404
+        block = copy(block)
+        block.ranking_config = {**block.ranking_config, "show_heading": False}
+        if mode_record:
+            block.ranking_config.update(source="verified_runs", challenge_modes=[mode_record.pk])
+        else:
+            block.ranking_config.update(source=slug.replace("-", "_"))
+        tabs.append({"page": page, "block": block, "label": label, "id": tab_id})
+    return render(request, "registry/mode_rankings.html", {
+        "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
+        "ranking_tabs": tabs, "offshoot": edition == "rr2" and mode != "standard",
+    })
+
+
 @require_http_methods(["GET", "POST"])
 def mods_catalogue(request):
     form = ModReviewRequestForm(request.POST or None)

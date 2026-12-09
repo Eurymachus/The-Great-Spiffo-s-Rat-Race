@@ -102,6 +102,8 @@ def model_available(label, user=None):
 
 
 def route_control(match, method="GET"):
+    if match.view_name == "registry:mode_rankings":
+        return {"rr1": "rr1_submissions", "rr2": "rr2"}.get(match.kwargs.get("edition"))
     if match.view_name == "registry:page":
         page_path = match.kwargs.get("page_path", "").strip("/")
         if page_path == "rules":

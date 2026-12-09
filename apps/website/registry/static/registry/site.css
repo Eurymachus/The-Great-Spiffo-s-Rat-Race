@@ -1947,6 +1947,20 @@ body {
 }
 .site-nav-submenu .site-nav-item + .site-nav-item { border-top: 1px solid color-mix(in srgb, var(--theme-border) 55%, transparent); }
 .site-nav-submenu .site-nav-entry { justify-content: space-between; }
+.site-nav-submenu .ranking-menu-heading {
+    font-size: .8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+}
+.ranking-search:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem;
+    margin: 1rem 0;
+}
+.ranking-search input { max-width: 100%; }
 .site-nav-submenu a, .site-nav-submenu .site-nav-label { display: flex; width: 100%; min-height: 2.65rem; align-items: center; padding: .7rem .9rem; white-space: nowrap; }
 .site-nav-list > .site-nav-item > .site-nav-submenu {
     top: 100%;

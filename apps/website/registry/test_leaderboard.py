@@ -2,11 +2,13 @@ from datetime import datetime, timezone
 
 from django.test import TestCase
 from django.urls import reverse
+from pages.models import Page, PageBlock, PageSection
 from zomboid_catalogue.models import CatalogueEntry, TraitDetails
 
 from .leaderboard import build_current_leaderboard, build_ranking_table, weighted_completion
 from .models import (
     ChallengeRun,
+    ChallengeMode,
     LegacyRun,
     LegacyRunSubmission,
     Participant,
@@ -17,6 +19,27 @@ from .models import (
 
 
 class LeaderboardTests(TestCase):
+    def test_mode_rankings_isolate_modes_and_show_both_tabs(self):
+        for slug, path in (("current-leaderboard", "leaderboard"), ("hall-of-fame", "hall-of-fame")):
+            page, _ = Page.objects.get_or_create(public_path=path, defaults={"title": slug})
+            Page.objects.filter(pk=page.pk).update(slug=slug, is_published=True)
+            if not PageBlock.objects.filter(section__page=page, block_type="ranking_table").exists():
+                section = PageSection.objects.create(page=page)
+                PageBlock.objects.create(section=section, block_type="ranking_table")
+        for key, suffix in (("TGSRR", "41"), ("TGSRR_CDDA", "42")):
+            run = self.create_run(suffix, {"skills": .1, "outposts": .1, "kills": .1})
+            run.challenge_mode = ChallengeMode.objects.get(key=key)
+            run.save(update_fields=["challenge_mode"])
+        response = self.client.get("/rankings/rr2/standard/")
+        self.assertContains(response, "Rat Race 2.0 Standard Rankings")
+        self.assertContains(response, 'data-tab-slug="hall-of-fame"')
+        self.assertContains(response, "Survivor 41")
+        self.assertNotContains(response, "Survivor 42")
+        response = self.client.get("/rankings/rr2/cdda/")
+        self.assertContains(response, "Survivor 42")
+        self.assertNotContains(response, "Survivor 41")
+        self.assertEqual(self.client.get("/rankings/rr1/cdda/").status_code, 404)
+
     def setUp(self):
         self.racer = Participant.objects.create_user(
             email="leader@example.com",

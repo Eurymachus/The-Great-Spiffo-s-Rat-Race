@@ -2,6 +2,7 @@ from django.conf import settings
 from branding.models import SiteBranding, WebsiteTheme
 from pages.models import CodeManagedPage, NavigationItem
 from registry.forms import AvatarUploadForm, SignInForm
+from registry.ranking_pages import ranking_menu
 from .release_controls import destination_available, release_state, admin_preview, CONTROLS
 
 
@@ -38,6 +39,10 @@ def navigation_tree(request):
             nodes[parent_id]["children"].append(node)
         elif parent_id is None:
             roots.append(node)
+    for node in roots:
+        if node["item"].label == "Rankings" and not node["url"]:
+            node["ranking_sections"] = ranking_menu(request.user, request.path)
+            node["children"] = []
 
     # Destinationless groups with no public descendants have no useful public
     # interaction. Keep their records in the editor, but prune empty branches
@@ -46,7 +51,7 @@ def navigation_tree(request):
         visible = []
         for node in branches:
             node["children"] = prune_empty_groups(node["children"])
-            if node["url"] or node["children"]:
+            if node["url"] or node["children"] or node.get("ranking_sections"):
                 visible.append(node)
         return visible
 

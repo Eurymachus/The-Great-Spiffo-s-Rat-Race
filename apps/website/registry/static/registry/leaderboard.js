@@ -28,6 +28,28 @@ window.RatRacePages.register((pageSignal) => {
         sensitivity: "base",
     });
 
+    document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
+        const search = board.querySelector("[data-ranking-search]");
+        if (!search || !board.querySelector("tbody tr")) return;
+        search.closest("label").hidden = false;
+        search.addEventListener("input", () => {
+            const query = search.value.trim().toLocaleLowerCase();
+            board.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+                const rows = [...panel.querySelectorAll("tbody tr")];
+                rows.forEach((row) => {
+                    const names = row.querySelectorAll(
+                        ".managed-ranking-column-participant, .managed-ranking-column-survivor",
+                    );
+                    row.hidden = ![...names].some((name) =>
+                        name.textContent.toLocaleLowerCase().includes(query),
+                    ) && Boolean(query);
+                });
+                panel.querySelector("[data-ranking-no-matches]").hidden =
+                    !rows.length || rows.some((row) => !row.hidden);
+            });
+        });
+    });
+
     document.querySelectorAll("[data-sortable-ranking]").forEach((table) => {
         const tbody = table.tBodies[0];
         const headers = [...table.querySelectorAll("thead th[data-sort-key]")];

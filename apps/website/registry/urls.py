@@ -53,6 +53,7 @@ urlpatterns = [
         name="participant_profile",
     ),
     path("leaderboard/", views.leaderboard, name="leaderboard"),
+    path("rankings/<slug:edition>/<slug:mode>/", views.mode_rankings, name="mode_rankings"),
     path("mods/", views.mods_catalogue, name="mods"),
     path("exploits/", views.exploits_catalogue, name="exploits"),
     path("mods/workshop-lookup/", views.workshop_mod_lookup, name="workshop_mod_lookup"),
