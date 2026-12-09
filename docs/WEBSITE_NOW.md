@@ -2,7 +2,13 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `358720c6` through proxy 8009. Inactive
+Staging web and worker run `717f5eb8` through proxy 8009. Ranking tabs,
+Show controls, table and footer share one outer border with flush inner
+edges. Hosted sample and empty markup, the served stylesheet, and
+readiness passed. The previous `358720c6` task XML is under
+`G:\RatRace_Staging\backup-operations\paired-deploy-717f5eb8`.
+
+Release `358720c6` strengthened inactive
 ranking tabs use a stronger olive-toned fill, inset outline and readable
 text. Popover subheadings use the same eyebrow class as the edition label.
 Staged markup, served CSS and readiness passed. The prior `1b250df5`
