@@ -28,6 +28,53 @@ window.RatRacePages.register((pageSignal) => {
         sensitivity: "base",
     });
 
+    document.querySelectorAll("[data-ranking-progress-info]").forEach((anchor) => {
+        const element = document.getElementById(anchor.getAttribute("aria-describedby"));
+        if (!element || !window.RatRaceHint) return;
+        const hint = window.RatRaceHint.create({anchor, element, placement: "bottom", signal: pageSignal});
+        let pinned = false;
+        let hideTimer;
+        const show = () => {
+            window.clearTimeout(hideTimer);
+            hint.show();
+        };
+        const hide = () => {
+            window.clearTimeout(hideTimer);
+            pinned = false;
+            hint.hide();
+        };
+        const hideIfAway = () => {
+            window.clearTimeout(hideTimer);
+            hideTimer = window.setTimeout(() => {
+                if (!pinned && document.activeElement !== anchor &&
+                    !anchor.matches(":hover") && !element.matches(":hover")) hide();
+            }, 160);
+        };
+        anchor.addEventListener("pointerenter", show);
+        anchor.addEventListener("pointerleave", hideIfAway);
+        anchor.addEventListener("focus", show);
+        anchor.addEventListener("blur", hideIfAway);
+        anchor.addEventListener("click", () => {
+            if (pinned) hide();
+            else {
+                pinned = true;
+                show();
+            }
+        });
+        element.addEventListener("pointerenter", show);
+        element.addEventListener("pointerleave", hideIfAway);
+        document.addEventListener("pointerdown", (event) => {
+            if (!anchor.contains(event.target) && !element.contains(event.target)) hide();
+        }, {signal: pageSignal});
+        document.addEventListener("focusin", (event) => {
+            if (event.target !== anchor) hide();
+        }, {signal: pageSignal});
+        document.addEventListener("keydown", (event) => {
+            if (event.key === "Escape" && !element.hidden) hide();
+        }, {signal: pageSignal});
+        pageSignal.addEventListener("abort", () => window.clearTimeout(hideTimer), {once: true});
+    });
+
     const tables = new Map();
     document.querySelectorAll("[data-sortable-ranking]").forEach((table) => {
         const tbody = table.tBodies[0];

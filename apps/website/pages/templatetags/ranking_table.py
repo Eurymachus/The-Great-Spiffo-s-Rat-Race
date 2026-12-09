@@ -1,7 +1,7 @@
 from django import template
 
 from pages.ranking_config import validate_ranking_config
-from registry.leaderboard import build_ranking_table
+from registry.leaderboard import LEADERBOARD_CATEGORY_WEIGHTS, build_ranking_table
 from registry.models import LegacyRun, LegacyRunClaim
 from config.release_controls import enabled
 
@@ -16,6 +16,24 @@ ORDER_LABELS = {
     "verified_at": "most recent approval or verification",
     "source_rank": "imported rank",
 }
+
+
+def progress_help(source):
+    if source != "verified_runs":
+        return (
+            "Website-calculated updates weight zombie kills at 50%, completed outposts at 25%, "
+            "and maxed skills at 25%. Imported records keep their recorded progress."
+        )
+    total = sum(LEADERBOARD_CATEGORY_WEIGHTS.values())
+    weights = {
+        category: f"{weight / total:.0%}"
+        for category, weight in LEADERBOARD_CATEGORY_WEIGHTS.items()
+    }
+    return (
+        f"Weighted progress combines zombie kills ({weights['kills']}), outposts ({weights['outposts']}), "
+        f"and skills ({weights['skills']}). If a category is unavailable, the remaining weights "
+        "are adjusted proportionally."
+    )
 
 
 @register.inclusion_tag("registry/includes/ranking_explanation.html", takes_context=True)
@@ -108,6 +126,7 @@ def managed_ranking_table(context, block, combined=False):
         "config": config,
         "entries": entries,
         "combined": combined,
+        "progress_help": progress_help(config["source"]) if combined else "",
         "page_sizes": ("10", "20", "50", "100", "All"),
         "sample": sample,
         "column_count": 1 + len(config["columns"]) + int(show_legacy_claims),

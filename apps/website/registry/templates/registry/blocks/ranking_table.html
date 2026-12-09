@@ -32,7 +32,18 @@
           {% if column == "participant" %}<th scope="col" class="managed-ranking-column-participant" data-sort-key="participant" data-sort-type="text"><button type="button" class="managed-ranking-sort">Participant<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
           {% elif column == "survivor" %}<th scope="col" class="managed-ranking-column-survivor" data-sort-key="survivor" data-sort-type="text"><button type="button" class="managed-ranking-sort">Survivor<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
           {% elif column == "build" %}<th scope="col" class="managed-ranking-build"><span class="visually-hidden">Build</span>{% if entries.0.build_header_icon_url %}<img src="{{ entries.0.build_header_icon_url }}" alt="">{% else %}Build{% endif %}</th>
-          {% elif column == "progress" %}<th scope="col" class="managed-ranking-column-progress" data-sort-key="progress" data-sort-type="number"><button type="button" class="managed-ranking-sort"><span>Progress <small>(weighted)</small></span><span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
+          {% elif column == "progress" %}
+            <th scope="col" class="managed-ranking-column-progress" data-sort-key="progress" data-sort-type="number">
+              {% if combined %}
+                <div class="ranking-progress-heading">
+                  <button type="button" class="managed-ranking-sort">Progress<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button>
+                  <button type="button" class="ranking-progress-info" data-ranking-progress-info aria-label="About weighted progress" aria-describedby="ranking-progress-{{ block.pk }}">{% include "registry/includes/info_icon.html" %}</button>
+                  <span id="ranking-progress-{{ block.pk }}" class="ranking-progress-hint" role="tooltip" hidden>{{ progress_help }}</span>
+                </div>
+              {% else %}
+                <button type="button" class="managed-ranking-sort"><span>Progress <small>(weighted)</small></span><span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button>
+              {% endif %}
+            </th>
           {% elif column == "kills" %}<th scope="col" class="managed-ranking-column-kills" data-sort-key="kills" data-sort-type="number"><button type="button" class="managed-ranking-sort">Zombie kills<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
           {% elif column == "outposts" %}<th scope="col" class="managed-ranking-column-outposts" data-sort-key="outposts" data-sort-type="number"><button type="button" class="managed-ranking-sort">Outposts<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
           {% elif column == "skills" %}<th scope="col" class="managed-ranking-column-skills" data-sort-key="skills" data-sort-type="number"><button type="button" class="managed-ranking-sort">Maxed skills<span class="managed-ranking-sort-indicator" aria-hidden="true"></span></button></th>
