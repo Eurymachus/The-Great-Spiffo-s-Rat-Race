@@ -4425,7 +4425,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     inline-size: 1em;
     color: var(--theme-accent-hover);
 }
-.rankings-page .managed-ranking-panel :is(.managed-ranking-rank, .managed-ranking-build) {
+.rankings-page .managed-ranking-panel .managed-ranking-rank {
     text-align: center;
 }
 .rankings-page .managed-ranking-rank .managed-ranking-sort { justify-content: center; }
@@ -4435,8 +4435,19 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     inset-inline-end: .25rem;
     transform: translateY(-50%);
 }
-.rankings-page .managed-ranking-panel th.managed-ranking-build { font-weight: 700; }
-.rankings-page .managed-ranking-build .leaderboard-build-action { margin-inline: auto; }
+.ranking-survivor-name { display: inline-flex; align-items: center; gap: .35rem; }
+.ranking-survivor-name .leaderboard-build-action {
+    flex: 0 0 auto;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    padding: .15rem;
+    border: 0;
+}
+.ranking-survivor-name .leaderboard-build-action img { width: 1.4rem; height: 1.4rem; }
+.ranking-survivor-name .leaderboard-build-action:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: -2px;
+}
 .ranking-progress-heading { display: flex; align-items: center; gap: .2rem; }
 .ranking-progress-heading .managed-ranking-sort { width: auto; }
 .ranking-progress-heading .ranking-progress-info {

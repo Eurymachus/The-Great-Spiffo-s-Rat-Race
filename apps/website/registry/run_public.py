@@ -952,6 +952,7 @@ def build_public_run_context(run):
             else _name(profession_id)
         ),
         "profession_icon_url": profession_icon_url,
+        "has_starting_build": bool(profession_id or profession_entry or presented_selected_traits),
         "profession_point_value": (
             f"{profession_point_cost:+d}"
             if profession_point_cost is not None

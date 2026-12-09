@@ -1,0 +1,10 @@
+<button type="button" class="leaderboard-build-action" data-build-open="managed-build-{{ block.pk }}-{{ entry.run.pk }}"
+        aria-label="Show {{ entry.survivor }} build" aria-haspopup="dialog" title="Show Build: {{ entry.profession }}"{% if not request.user.is_authenticated %}
+        data-access-title="Sign in to view survivor builds"
+        data-access-message="Create a Rat Race account or sign in to view this survivor's starting profession and selected traits."
+        data-access-destination="{% url 'registry:public_run_detail' entry.run.pk %}"{% endif %}>
+  {% if entry.profession_icon_url %}<img src="{{ entry.profession_icon_url }}" alt="">
+  {% elif combined and entry.build_header_icon_url %}<img src="{{ entry.build_header_icon_url }}" alt="">
+  {% elif combined %}<span aria-hidden="true">⚒</span>
+  {% else %}Build{% endif %}
+</button>

@@ -54,10 +54,12 @@ def ranking_explanation(context, tab):
 @register.inclusion_tag("registry/blocks/ranking_table.html", takes_context=True)
 def managed_ranking_table(context, block, combined=False):
     config = validate_ranking_config(block.ranking_config)
+    show_inline_build = False
     if combined:
         columns = config["columns"]
+        show_inline_build = config["show_build"] and "build" in columns and "survivor" in columns
         config["columns"] = [
-            column for column in columns if column not in MODE_METRIC_COLUMNS
+            column for column in columns if column != "build" and column not in MODE_METRIC_COLUMNS
         ] + [
             column for column in MODE_METRIC_COLUMNS if column in columns
         ]
@@ -134,6 +136,8 @@ def managed_ranking_table(context, block, combined=False):
         "config": config,
         "entries": entries,
         "combined": combined,
+        "show_inline_build": show_inline_build,
+        "show_build_dialogs": config["show_build"] and (not combined or show_inline_build),
         "progress_help": progress_help(config["source"]) if combined else "",
         "page_sizes": ("10", "20", "50", "100", "All"),
         "sample": sample,

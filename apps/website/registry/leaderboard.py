@@ -139,6 +139,7 @@ def build_ranking_table(raw_config=None, *, user=None):
             "stream_provider": stream_provider,
             "profession": presented["profession"],
             "profession_icon_url": presented["profession_icon_url"],
+            "has_starting_build": presented["has_starting_build"],
             "profession_point_value": presented["profession_point_value"],
             "profession_point_is_negative": presented[
                 "profession_point_is_negative"

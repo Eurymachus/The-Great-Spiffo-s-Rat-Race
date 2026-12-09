@@ -41,6 +41,12 @@ class LeaderboardTests(TestCase):
             run = self.create_run(suffix, {"skills": .1, "outposts": .1, "kills": .1})
             run.challenge_mode = ChallengeMode.objects.get(key=key)
             run.save(update_fields=["challenge_mode"])
+            if suffix == "42":
+                submission = run.approved_submission
+                submission.projection.pop("character")
+                submission.save(update_fields=["projection"])
+            if suffix == "41":
+                standard = run
         for edition, mode, title, survivor in (
             ("rr2", "standard", "Rat Race 2.0 Standard", "41"),
             ("rr2", "cdda", "Rat Race 2.0 CDDA", "42"),
@@ -51,6 +57,7 @@ class LeaderboardTests(TestCase):
                 response = self.client.get(f"/rankings/{edition}/{mode}/")
                 self.assertContains(response, title)
                 self.assertContains(response, f"<h2>{title.split()[-1]}</h2>")
+                self.assertNotContains(response, 'class="managed-ranking-build"')
                 for tab in ("leaderboard", "hall-of-fame"):
                     self.assertContains(response, f'data-tab-slug="{tab}"')
                 for suffix in ("41", "42", "43"):
@@ -58,6 +65,20 @@ class LeaderboardTests(TestCase):
                         self.assertContains(response, f"Survivor {suffix}")
                     else:
                         self.assertNotContains(response, f"Survivor {suffix}")
+                if survivor == "42":
+                    self.assertNotContains(response, "data-build-open")
+        path = "/rankings/rr2/standard/"
+        guest = self.client.get(path)
+        self.assertContains(guest, 'aria-label="Show Survivor 41 build" aria-haspopup="dialog"')
+        self.assertContains(guest, 'data-access-title="Sign in to view survivor builds"')
+        self.client.force_login(self.racer)
+        signed_in = self.client.get(path).content.decode()
+        cell = re.search(r'<td class="managed-ranking-column-survivor" data-sort-value="Survivor 41">(.*?)</td>', signed_in, re.S)
+        self.assertIsNotNone(cell)
+        dialog_id = re.search(r'data-build-open="([^"]+)"', cell[1])[1]
+        self.assertTrue(dialog_id.endswith(str(standard.pk)))
+        self.assertIn(f'id="{dialog_id}" aria-labelledby="{dialog_id}-title"', signed_in)
+        self.assertLess(cell[1].index("data-build-open"), cell[1].index(">Survivor 41</a>"))
         self.assertEqual(self.client.get("/rankings/rr1/cdda/").status_code, 404)
         for path in ("leaderboard", "hall-of-fame", "legacyleaderboard", "legacyhalloffame"):
             self.assertEqual(self.client.get(f"/{path}/").status_code, 200)
@@ -82,6 +103,8 @@ class LeaderboardTests(TestCase):
         self.client.force_login(owner)
         sample = self.client.get(path, {"preview": "sample"})
         self.assertContains(sample, 'title="Sample Racer', count=73)
+        self.assertNotContains(sample, "data-build-open")
+        self.assertNotContains(sample, 'class="managed-ranking-build"')
         self.assertContains(sample, 'data-sort-value="46"><strong>46</strong>')
         self.assertContains(sample, 'data-ranking-page-size="20" aria-pressed="true"', count=2)
         self.assertNotContains(sample, "data-ranking-sort")
@@ -110,6 +133,7 @@ class LeaderboardTests(TestCase):
         self.assertContains(sample, "How rankings work", count=2)
         empty = self.client.get(path, {"preview": "empty"})
         self.assertContains(empty, "<thead>", count=2)
+        self.assertContains(empty, 'colspan="9"', count=2)
         self.assertContains(empty, "No eligible records yet.", count=2)
         self.assertNotContains(empty, "Sample Racer")
         self.assertFalse(ChallengeRun.objects.exists())

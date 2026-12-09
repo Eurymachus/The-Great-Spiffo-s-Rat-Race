@@ -231,9 +231,6 @@ window.RatRacePages.register((pageSignal) => {
         if (dialog) {
             button.addEventListener("click", () => openDialog(dialog, button));
             prepareDialog(dialog, "[data-build-close]");
-        } else {
-            const accessDialog = document.querySelector("[data-access-prompt]");
-            button.addEventListener("click", () => openDialog(accessDialog, button));
         }
     });
 
@@ -244,14 +241,13 @@ window.RatRacePages.register((pageSignal) => {
         prepareDialog(dialog, "[data-legacy-claim-close]");
     });
 
-    const accessDialog = document.querySelector("[data-access-prompt]");
-    if (accessDialog) {
-        const accessTitle = accessDialog.querySelector("#leaderboard-access-title");
+    document.querySelectorAll("[data-access-prompt]").forEach((accessDialog) => {
+        const accessTitle = document.getElementById(accessDialog.getAttribute("aria-labelledby"));
         const accessMessage = accessDialog.querySelector("[data-access-message]");
         const signInLink = accessDialog.querySelector("[data-access-sign-in]");
         const prepareAccessDialog = (button) => {
-            if (button.dataset.accessTitle) accessTitle.textContent = button.dataset.accessTitle;
-            if (button.dataset.accessMessage) accessMessage.textContent = button.dataset.accessMessage;
+            if (button.dataset.accessTitle && accessTitle) accessTitle.textContent = button.dataset.accessTitle;
+            if (button.dataset.accessMessage && accessMessage) accessMessage.textContent = button.dataset.accessMessage;
             if (button.dataset.accessDestination && signInLink) {
                 const url = new URL(signInLink.href);
                 url.searchParams.set("next", button.dataset.accessDestination);
@@ -259,16 +255,13 @@ window.RatRacePages.register((pageSignal) => {
             }
         };
         prepareDialog(accessDialog, "[data-access-prompt-close]");
-        document.querySelectorAll("[data-access-prompt-open]").forEach((button) => {
+        const board = accessDialog.closest("[data-leaderboard-page]") || document;
+        board.querySelectorAll("[data-access-prompt-open], [data-build-open]").forEach((button) => {
+            if (button.dataset.buildOpen && document.getElementById(button.dataset.buildOpen)) return;
             button.addEventListener("click", () => {
                 prepareAccessDialog(button);
                 openDialog(accessDialog, button);
             });
         });
-
-        document.querySelectorAll("[data-build-open]").forEach((button) => {
-            if (document.getElementById(button.dataset.buildOpen)) return;
-            button.addEventListener("click", () => prepareAccessDialog(button));
-        });
-    }
+    });
 });
