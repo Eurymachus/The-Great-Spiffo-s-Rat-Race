@@ -2,11 +2,12 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `aceb82eb` through proxy 8009. Ranking tabs
-sit on a flat strip above the frame. The Show controls, table and footer
-share the frame with flush inner edges. Hosted markup, the served
-stylesheet and readiness passed. The previous `717f5eb8` task XML is under
-`G:\RatRace_Staging\backup-operations\paired-deploy-aceb82eb`.
+Staging web and worker run `622cf17a` through proxy 8009. The Show
+controls have a compact right-aligned row between the flat tabs and the
+table. The table and footer share the frame. Hosted markup for all four
+boards, the served stylesheet and readiness passed. The previous
+`aceb82eb` task XML is under
+`G:\RatRace_Staging\backup-operations\paired-deploy-622cf17a`.
 
 Release `358720c6` strengthened inactive
 ranking tabs use a stronger olive-toned fill, inset outline and readable
