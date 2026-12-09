@@ -1065,13 +1065,26 @@ def mods_catalogue(request):
 
 @require_http_methods(["GET"])
 def exploits_catalogue(request):
+    page = get_object_or_404(
+        managed_page_queryset(), slug="exploits", public_path="exploits", is_published=True,
+    )
+    if not page.is_visible_to(request.user):
+        raise Http404
+    prepare_managed_page(page)
+    guidance_sections = [
+        section for section in page.sections.all()
+        if section.name == "Exploit rulings authority"
+        and section.is_visible
+        and section.section_type == PageSection.SectionType.CONTENT
+        and any(section.render_columns)
+    ]
     rulings = ExploitRuling.objects.filter(is_published=True).prefetch_related(
         "example_images__image"
     )
     return render(
         request,
         "registry/exploits.html",
-        {"exploit_rulings": rulings},
+        {"exploit_rulings": rulings, "guidance_sections": guidance_sections},
     )
 
 

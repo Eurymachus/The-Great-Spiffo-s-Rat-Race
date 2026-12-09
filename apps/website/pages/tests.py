@@ -230,7 +230,9 @@ class ManagedPageTests(TestCase):
         self.assertContains(response, "managed-tabs-vertical")
         self.assertContains(response, 'aria-orientation="vertical"')
         self.assertContains(response, 'class="stock-page-header"', count=1)
-        self.assertNotContains(response, "When in doubt, ask before acting.")
+        self.assertContains(response, "When in doubt, ask before acting.", count=1)
+        self.assertContains(response, "These published rulings apply to Rat Race 2.0 runs.")
+        self.assertContains(response, "preserve evidence, and disclose it with your submission.")
         published_slugs = list(
             ExploitRuling.objects.filter(is_published=True).values_list("slug", flat=True)
         )
@@ -255,6 +257,34 @@ class ManagedPageTests(TestCase):
             is_visible=True,
         )
         self.assertLess(mods_item.position, exploits_item.position)
+
+    def test_exploits_respects_managed_visibility_and_ruling_publication(self):
+        page = Page.objects.get(public_path="exploits")
+        section = page.sections.get(name="Exploit rulings authority")
+        PageBlock.objects.create(section=section, content="Hidden policy draft", is_visible=False)
+        PageBlock.objects.create(
+            section=section, content="Participant-only policy", audience=PageBlock.Audience.SIGNED_IN,
+        )
+        ExploitRuling.objects.filter(slug="running-skill-abuse").update(is_published=False)
+        response = self.client.get("/exploits/")
+        self.assertContains(response, "When in doubt, ask before acting.")
+        for hidden in ("Hidden policy draft", "Participant-only policy", "Running skill abuse"):
+            self.assertNotContains(response, hidden)
+
+        section.is_visible = False
+        section.save(update_fields=["is_visible"])
+        response = self.client.get("/exploits/")
+        self.assertNotContains(response, "When in doubt, ask before acting.")
+        self.assertContains(response, "Trapped-animal Nimble farming")
+
+        page.audience = Page.Audience.SIGNED_IN
+        page.save(update_fields=["audience"])
+        self.assertEqual(self.client.get("/exploits/").status_code, 404)
+
+        page.audience = Page.Audience.EVERYONE
+        page.is_published = False
+        page.save(update_fields=["audience", "is_published"])
+        self.assertEqual(self.client.get("/exploits/").status_code, 404)
 
     def test_exploit_ruling_displays_managed_example_images(self):
         image = ManagedImage.objects.bulk_create([ManagedImage(

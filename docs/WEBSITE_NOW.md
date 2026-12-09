@@ -1,5 +1,21 @@
 # Website: Current Focus
 
+## Rat Race 2.0 Rules and Exploits preparation
+
+The Exploits route renders the existing managed **Exploit rulings authority**
+section ahead of the structured published rulings. That section is the
+editorial source for edition scope, accidental discovery and asking before
+relying on uncertain behaviour. Keep its existing section name when editing
+its blocks. The older managed ruling blocks remain available for reference.
+Use the structured Exploit ruling records for the individual public entries.
+
+Rules copy for review uses **Standard is the primary official Rat Race 2.0
+challenge. CDDA and Sprinters are offshoots for fun.** Active mode records
+allow those modes to exist, and ranking blocks can filter by mode. Any
+official ranking or bounty eligibility decision needs its own explicit
+configuration and verification. The draft win condition needs to reflect
+the accepted Expeditions direction once its detailed requirements are settled.
+
 ## Integrity check contention reporting (7 December 2026)
 
 The installed staging and live integrity checks now report a qualifying

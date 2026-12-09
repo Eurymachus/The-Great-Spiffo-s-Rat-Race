@@ -27,6 +27,9 @@ class RulesReleaseTests(TestCase):
         self.controls.save()
         for route in self.routes:
             self.assertEqual(self.client.get(route, HTTP_HOST="localhost").status_code, 403)
+        response = self.client.get("/exploits/", HTTP_HOST="localhost")
+        self.assertNotContains(response, "When in doubt, ask before acting.", status_code=403)
+        self.assertNotContains(response, "Running skill abuse", status_code=403)
         self.assert_rules_navigation(False)
         self.assertQuerySetEqual(
             Page.objects.filter(public_path__in=["rules", "exploits"]).values_list("required_release", flat=True),
@@ -39,6 +42,9 @@ class RulesReleaseTests(TestCase):
         self.controls.save()
         for route in self.routes:
             self.assertEqual(self.client.get(route).status_code, 200)
+        response = self.client.get("/exploits/")
+        self.assertContains(response, "When in doubt, ask before acting.")
+        self.assertContains(response, "Running skill abuse")
         self.assert_rules_navigation(True)
         self.assertEqual(self.client.get("/leaderboard/").status_code, 403)
         self.assertFalse(self.client.get(reverse("health-live")).json()["features"]["rr2"])
