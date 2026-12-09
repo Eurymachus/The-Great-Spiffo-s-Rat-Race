@@ -23,6 +23,7 @@
       {% endfor %}
     </div>
   </div>
+  <div class="rankings-table-frame">
   {% endif %}
   <div class="managed-ranking-panel" tabindex="0">
     <table data-sortable-ranking data-initial-sort="{{ config.ordering }}">
@@ -58,8 +59,6 @@
       {% if combined %}<tbody data-ranking-message{% if entries %} hidden{% endif %}><tr><td colspan="{{ column_count }}">No eligible records yet.</td></tr></tbody>{% endif %}
     </table>
   </div>
-  {% else %}<div class="leaderboard-empty"><h3>No eligible records yet</h3><p>Verified runs matching this table's filters will appear here.</p></div>{% endif %}
-
   {% if combined %}
     <footer class="rankings-footer" data-ranking-footer hidden>
       <span data-ranking-summary role="status"></span>
@@ -69,7 +68,9 @@
         <button type="button" class="dashboard-header-action dashboard-header-action-subtle" data-ranking-next aria-label="Next page">Next <span aria-hidden="true">→</span></button>
       </nav>
     </footer>
+  </div>
   {% endif %}
+  {% else %}<div class="leaderboard-empty"><h3>No eligible records yet</h3><p>Verified runs matching this table's filters will appear here.</p></div>{% endif %}
 
   {% if not sample and request.user.is_authenticated and config.show_build and config.source == "verified_runs" %}{% for entry in entries %}
   {% if config.show_details %}{% url 'registry:public_run_detail' entry.run.pk as record_url %}{% endif %}

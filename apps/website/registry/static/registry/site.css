@@ -4348,7 +4348,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .rankings-page [data-ranking-explanation="hall-of-fame"],
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="leaderboard"] { display: none; }
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="hall-of-fame"] { display: grid; }
-.rankings-page .ranking-tabs > .managed-tab-panels {
+.rankings-page .rankings-table-frame {
     min-width: 0;
     overflow: hidden;
     border: 1px solid var(--theme-border);
@@ -4406,9 +4406,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 }
 .rankings-toolbar:not([hidden]) {
     justify-content: flex-end;
-    padding: .5rem .65rem;
-    border-bottom: 1px solid var(--theme-border);
-    background: var(--theme-surface-alt);
+    padding: .25rem 0 .4rem;
 }
 .ranking-control-group:not([hidden]), .rankings-footer nav:not([hidden]) {
     display: flex;
