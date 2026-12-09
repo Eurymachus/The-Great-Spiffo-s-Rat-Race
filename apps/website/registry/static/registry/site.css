@@ -4348,6 +4348,12 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
 .rankings-page [data-ranking-explanation="hall-of-fame"],
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="leaderboard"] { display: none; }
 .rankings-page:has(#ranking-tab-hall-of-fame[aria-selected="true"]) [data-ranking-explanation="hall-of-fame"] { display: grid; }
+.rankings-page .ranking-tabs {
+    min-width: 0;
+    border: 1px solid var(--theme-border);
+    border-radius: var(--theme-radius);
+    background: var(--theme-surface);
+}
 .rankings-page .ranking-tabs > .managed-tab-list {
     display: flex;
     flex-wrap: wrap;
@@ -4393,11 +4399,16 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     justify-content: space-between;
     gap: .45rem .8rem;
 }
-.rankings-page .managed-ranking-table { gap: .65rem; }
+.rankings-page .managed-ranking-table { gap: 0; }
+.rankings-page .managed-ranking-panel { border: 0; border-radius: 0; }
+.rankings-page .managed-ranking-panel:focus-visible {
+    outline: 2px solid var(--theme-accent);
+    outline-offset: -2px;
+}
 .rankings-toolbar:not([hidden]) {
     justify-content: flex-end;
     padding: .5rem .65rem;
-    border: 1px solid var(--theme-border);
+    border-bottom: 1px solid var(--theme-border);
     background: var(--theme-surface-alt);
 }
 .ranking-control-group:not([hidden]), .rankings-footer nav:not([hidden]) {
@@ -4407,7 +4418,7 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     gap: .3rem;
 }
 .ranking-control-group > span { margin-inline-end: .2rem; color: var(--theme-muted); font-weight: 700; }
-.ranking-size-group { margin-inline-start: auto; }
+.ranking-size-group { margin-inline-start: auto; justify-content: flex-end; }
 .rankings-page :is(.rankings-toolbar, .rankings-footer) button {
     width: auto;
     min-width: 2.1rem;
@@ -4425,7 +4436,12 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     background: color-mix(in srgb, var(--theme-accent) 14%, var(--theme-surface));
     color: var(--theme-accent-hover) !important;
 }
-.rankings-footer { color: var(--theme-muted); font-size: .875rem; }
+.rankings-footer {
+    padding: .5rem .65rem;
+    border-top: 1px solid var(--theme-border);
+    color: var(--theme-muted);
+    font-size: .875rem;
+}
 .rankings-footer button:disabled { opacity: .5; cursor: default; }
 .rankings-footer [data-ranking-page] { padding-inline: .35rem; color: var(--theme-text); font-weight: 700; }
 .rankings-sample { color: var(--theme-accent-hover); }
