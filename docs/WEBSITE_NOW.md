@@ -2,11 +2,23 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `9b40a8da` through proxy 8009. All four mode
-pages use the Mods page shell and a compact tab row. The table controls
-filter and paginate the full board supplied by its existing ranking
-configuration. Changing the presentation preserves each recorded rank.
-The entry count defaults to 20 and is saved in the visitor's browser.
+Staging web and worker run `67b1adc6` through proxy 8009. All four mode
+pages use the Mods page shell, mode-only headings, content-width tabs,
+and a heading information popover with the selected board's scoring
+explanation. The table toolbar places sort buttons on the left and page
+size buttons on the right. Search was removed. Sorting and paging
+preserve each recorded rank. Entry count defaults to 20 and is saved in
+the visitor's browser. Previous and Next page through the board and are
+hidden when everything fits on one page.
+
+The rollout verified checkpoint `backup-20261209T040014Z-37374c30` and
+saved the previous `9b40a8da` task XML under
+`G:\RatRace_Staging\backup-operations\paired-deploy-67b1adc6`. All four
+hosted sample and empty views and their assets passed. The 28 Django
+tests and isolated JavaScript checks passed, including arrow boundaries,
+stable ranks, synchronized header sorting and shared page size. A signed-in
+staging browser tab was unavailable. Production remained on `c387c8ef`,
+ready, with signup returning HTTP 200.
 
 Staging superusers can open any mode page with `?preview=sample` for 46
 fictional Leaderboard rows and 27 fictional Hall of Fame rows, or with
