@@ -2,7 +2,14 @@
 
 ## Edition and mode rankings on staging (9 December 2026)
 
-Staging web and worker run `841a3a8f` through proxy 8009. The sorted
+Staging web and worker run `2a3e0159` through proxy 8009. Headers are
+left-aligned with a fixed-width sort caret. Available metric columns use
+the order Outposts, Kills, Skills, Days and Updated. The Rat Race 1.0
+Hall of Fame omits Updated as configured. Hosted column markup, sort
+values, the stylesheet and readiness passed. The previous `841a3a8f`
+task XML is under `G:\RatRace_Staging\backup-operations\paired-deploy-2a3e0159`.
+
+Release `841a3a8f` made the sorted
 column highlights its full header cell. The white Progress info button
 opens edition-specific weighting help separately from sorting. Hosted
 markup for all four boards, served assets and readiness passed. The
