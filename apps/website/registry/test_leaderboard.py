@@ -80,7 +80,7 @@ class LeaderboardTests(TestCase):
         self.assertTrue(dialog_id.endswith(str(standard.pk)))
         self.assertIn(f'id="{dialog_id}" aria-labelledby="{dialog_id}-title"', signed_in)
         self.assertIn('<span class="ranking-survivor-label">', cell[1])
-        self.assertNotIn("Profession_custom.png", cell[1])
+        self.assertIn("Profession_custom.png", cell[1])
         self.assertIn("Profession_custom.png", signed_in.split(f'id="{dialog_id}"', 1)[1].split("</dialog>", 1)[0])
         self.assertLess(cell[1].index("data-build-open"), cell[1].index(">Survivor 41</a>"))
         self.assertEqual(self.client.get("/rankings/rr1/cdda/").status_code, 404)
