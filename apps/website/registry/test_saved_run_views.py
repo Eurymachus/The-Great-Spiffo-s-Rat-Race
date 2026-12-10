@@ -86,6 +86,8 @@ class SavedRunViewTests(TestCase):
         self.assertContains(detail, 'id="submission-review-reasons"')
         self.assertContains(detail, "Mod metadata and rulings")
         self.assertContains(detail, "32 warnings")
+        self.assertContains(detail, '<span class="finding-icon finding-warning" aria-hidden="true">△</span>')
+        self.assertContains(detail, '<span class="visually-hidden">Warning: </span>')
         self.assertContains(detail, "A moderator must review this mod evidence before automatic approval can proceed.", count=1)
         for warning in warnings:
             self.assertContains(detail, warning, count=1)
@@ -98,6 +100,7 @@ class SavedRunViewTests(TestCase):
         self.assertContains(blocked, 'class="run-review-finding-popover" popover="auto" id="review-finding-group-1"')
         self.assertLess(detail.content.index(b"Ledger overview"), detail.content.index(b'run-review-panel run-stream-evidence'))
         self.assertContains(blocked, "1 blocker")
+        self.assertContains(blocked, '<span class="finding-icon finding-danger" aria-hidden="true">!</span>')
         self.assertContains(blocked, "Export could not be validated")
 
         self.owner.is_staff = True

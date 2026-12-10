@@ -686,6 +686,7 @@ def review_detail_findings(findings, reasons):
         groups.append({
             "label": labels[category], "items": items, "shared_message": shared_message,
             "blockers": counts["danger"], "warnings": counts["warning"],
+            "level": next(level for level in ("danger", "warning", "info", "pass") if counts[level]),
         })
     groups.sort(key=lambda group: not group["blockers"])
     return {

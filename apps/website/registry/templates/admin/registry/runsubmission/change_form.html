@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-anchored-findings">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-finding-status-icons">
 {% endblock %}
 
 {% block content_title %}{% if not original or not run_review %}{{ block.super }}{% endif %}{% endblock %}
@@ -50,7 +50,11 @@
             {% for group in review_detail_findings.groups %}
               <div class="run-review-finding-group">
                 <button type="button" class="run-review-finding-trigger" popovertarget="review-finding-group-{{ forloop.counter }}">
-                  <strong>{{ group.label }}</strong>
+                  <span class="run-review-finding-trigger-label">
+                    <span class="finding-icon finding-{{ group.level }}" aria-hidden="true">{% if group.level == "danger" %}!{% elif group.level == "warning" %}△{% elif group.level == "info" %}i{% else %}✓{% endif %}</span>
+                    <span class="visually-hidden">{% if group.level == "danger" %}Blocker{% elif group.level == "warning" %}Warning{% elif group.level == "info" %}Information{% else %}Passed{% endif %}: </span>
+                    <strong>{{ group.label }}</strong>
+                  </span>
                   <span>{{ group.items|length }} finding{{ group.items|length|pluralize }}{% if group.blockers %} · <strong class="finding-danger">{{ group.blockers }} blocker{{ group.blockers|pluralize }}</strong>{% endif %}{% if group.warnings %} · <span class="finding-warning">{{ group.warnings }} warning{{ group.warnings|pluralize }}</span>{% endif %}</span>
                 </button>
                 <section class="run-review-finding-popover" popover="auto" id="review-finding-group-{{ forloop.counter }}" aria-labelledby="review-finding-title-{{ forloop.counter }}">
