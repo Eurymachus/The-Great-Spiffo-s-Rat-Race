@@ -1,16 +1,12 @@
 {% extends "registry/base.html" %}
-{% load static %}
 {% block title_suffix %} | {{ run.character_name|default:"Rat Race run" }}{% endblock %}
-{% block extra_head %}
-
-{% endblock %}
 {% block soft_navigation %}on{% endblock %}
 {% block content %}
 <article class="card card-wide account-dashboard run-public-page">
   {% include "registry/includes/journey_navigation.html" %}
   <header class="account-dashboard-header run-public-hero">
     <div class="run-public-identity">
-      <p class="dashboard-panel-kicker">Verified Rat Race run</p>
+      <p class="dashboard-panel-kicker">Rat Race 2.0 · {% if mode_board %}<a href="{{ mode_board.url }}">{{ run_mode }}</a>{% else %}{{ run_mode }}{% endif %}</p>
       <div class="run-public-hero-meta">
         {% if run.in_game_day %}<span class="run-public-day">Day {{ run.in_game_day }}</span>{% endif %}
         <span class="run-public-status">{{ run.get_lifecycle_status_display }}</span>
@@ -18,8 +14,8 @@
       <div class="run-public-name-row">
         <h2>{{ run.character_name|default:"Rat Race survivor" }}</h2>
       </div>
+      <p class="run-public-racer">Run by <a href="{{ participant_profile_url }}">{{ rat_racer }}</a></p>
       <div class="run-character-snapshot" aria-label="Current character state">
-        <button type="button" class="run-build-action" data-run-build-open="run-build-dialog" aria-haspopup="dialog" aria-label="View starting build: {{ profession }}" title="Starting build: {{ profession }}">{% if profession_icon_url %}<img src="{{ profession_icon_url }}" alt="">{% else %}<span class="run-snapshot-symbol run-build-symbol" aria-hidden="true">B</span>{% endif %}</button>
         <button type="button" class="run-character-snapshot-action" data-outpost-dialog-open="run-weight-dialog" aria-haspopup="dialog" title="Current weight: {{ weight }}. View weight history" aria-label="Current weight: {{ weight }}" aria-describedby="run-weight-title">
           <span class="run-snapshot-symbol run-weight-symbol" aria-hidden="true">kg</span>
         </button>
@@ -38,30 +34,14 @@
     <div class="run-public-hero-actions">
       {% if return_to_dashboard %}
       <a class="dashboard-header-action journey-back-link" href="{% url 'registry:account' %}">&lsaquo; Return to dashboard</a>
-      {% else %}
-      <a class="dashboard-header-action journey-back-link" href="{{ participant_profile_url }}">&lsaquo; Return to {{ rat_racer }}</a>
       {% endif %}
-      <p class="run-public-challenge">{{ run.challenge_mode_display }}.</p>
+      {% if board_link %}<a class="dashboard-header-action journey-back-link" href="{{ board_link.url }}">{{ board_link.label }}</a>{% endif %}
     </div>
   </header>
 
   <div class="run-public-content">
 
-  {% include "registry/includes/character_build_dialog.html" with dialog_id="run-build-dialog" survivor=run.character_name profession=profession profession_icon_url=profession_icon_url profession_point_value=profession_point_value profession_point_is_negative=profession_point_is_negative negative_traits=selected_negative_traits positive_traits=selected_positive_traits current_negative_traits=current_negative_traits current_positive_traits=current_positive_traits removed_negative_traits=removed_negative_traits removed_positive_traits=removed_positive_traits show_current_traits=True %}
-
-  {% if progress %}
-  <section class="run-public-section">
-    <header><p class="dashboard-panel-kicker">Challenge progress</p><h3>The long road</h3></header>
-    <div class="run-progress-grid">
-      {% for item in progress %}
-      {% if item.id == "kills" %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-kill-delta-dialog" aria-haspopup="dialog">{% elif item.id == "outposts" and outposts %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-outpost-dialog" aria-haspopup="dialog">{% elif item.id == "landmarks" and landmarks %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-landmarks-dialog" aria-haspopup="dialog">{% elif item.id == "skills" and skills %}<button type="button" class="run-progress-card run-progress-card-action" data-skills-dialog-open="run-skills-dialog" aria-haspopup="dialog">{% else %}<article class="run-progress-card">{% endif %}
-        <div><strong>{{ item.name }}</strong><span>{{ item.current_display }} / {{ item.target_display }}</span></div>
-        <div class="run-labelled-progress" role="img" aria-label="{{ item.name }} progress: {{ item.percent }}%"><span style="width: {{ item.percent }}%"></span><strong>{{ item.percent }}%</strong></div>
-      {% if item.id == "kills" or item.id == "outposts" and outposts or item.id == "skills" and skills or item.id == "landmarks" and landmarks %}</button>{% else %}</article>{% endif %}
-      {% endfor %}
-    </div>
-  </section>
-  {% endif %}
+  {% if has_starting_build %}{% include "registry/includes/character_build_dialog.html" with dialog_id="run-build-dialog" survivor=run.character_name profession=profession profession_icon_url=profession_icon_url profession_point_value=profession_point_value profession_point_is_negative=profession_point_is_negative negative_traits=selected_negative_traits positive_traits=selected_positive_traits current_negative_traits=current_negative_traits current_positive_traits=current_positive_traits removed_negative_traits=removed_negative_traits removed_positive_traits=removed_positive_traits show_current_traits=True %}{% endif %}
 
   {% include "registry/includes/run_breakdowns/temperature.html" with dialog_id="run-temperature-dialog" title_id="run-temperature-title" title="Outdoor temperature" section="Weather during the run" description="" skills_close=False %}
 
@@ -91,6 +71,28 @@
   {% include "registry/includes/run_breakdowns/outpost.html" with dialog_id="run-outpost-dialog" title_id="run-outpost-dialog-title" title="Outpost details" section="Challenge progress" description="All outposts are shown." skills_close=False %}
   {% endif %}
 
+  <div class="managed-tabs run-record-tabs" data-managed-tabs data-tabs-instant>
+    <div class="managed-tab-list" role="tablist" aria-label="Run record">
+      <button type="button" id="run-tab-progress" class="managed-tab is-active" role="tab" data-tab-slug="progress" aria-controls="run-panel-progress" aria-selected="true" tabindex="0">Progress</button>
+      <button type="button" id="run-tab-build" class="managed-tab" role="tab" data-tab-slug="build" aria-controls="run-panel-build" aria-selected="false" tabindex="-1">Build</button>
+      <button type="button" id="run-tab-history" class="managed-tab" role="tab" data-tab-slug="history" aria-controls="run-panel-history" aria-selected="false" tabindex="-1">History</button>
+      <button type="button" id="run-tab-evidence" class="managed-tab" role="tab" data-tab-slug="evidence" aria-controls="run-panel-evidence" aria-selected="false" tabindex="-1">Evidence</button>
+    </div>
+    <div class="managed-tab-panels">
+      <section class="managed-tab-panel is-active" role="tabpanel" id="run-panel-progress" aria-labelledby="run-tab-progress" tabindex="0">
+  {% if progress %}
+  <section class="run-public-section">
+    <header><h3>Challenge progress</h3></header>
+    <div class="run-progress-grid">
+      {% for item in progress %}
+      {% if item.id == "kills" %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-kill-delta-dialog" aria-haspopup="dialog">{% elif item.id == "outposts" and outposts %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-outpost-dialog" aria-haspopup="dialog">{% elif item.id == "landmarks" and landmarks %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-landmarks-dialog" aria-haspopup="dialog">{% elif item.id == "skills" and skills %}<button type="button" class="run-progress-card run-progress-card-action" data-skills-dialog-open="run-skills-dialog" aria-haspopup="dialog">{% else %}<article class="run-progress-card">{% endif %}
+        <div><strong>{{ item.name }}</strong><span>{{ item.current_display }} / {{ item.target_display }}</span></div>
+        <div class="run-labelled-progress" role="img" aria-label="{{ item.name }} progress: {{ item.percent }}%"><span style="width: {{ item.percent }}%"></span><strong>{{ item.percent }}%</strong></div>
+      {% if item.id == "kills" or item.id == "outposts" and outposts or item.id == "skills" and skills or item.id == "landmarks" and landmarks %}</button>{% else %}</article>{% endif %}
+      {% endfor %}
+    </div>
+  </section>
+  {% else %}<p>No challenge progress recorded.</p>{% endif %}
   <section class="run-public-section">
     <header><p class="dashboard-panel-kicker">Exploration</p><h3>Town visits</h3><p>{{ visited_town_count }} / {{ towns|length }} towns visited.</p></header>
     <ul class="run-town-grid">
@@ -106,10 +108,41 @@
     </dl>
   </section>
 
+      </section>
+      <section class="managed-tab-panel" role="tabpanel" id="run-panel-build" aria-labelledby="run-tab-build" tabindex="0">
+  <section class="run-public-section">
+    <header><h3>Starting build</h3></header>
+    {% if has_starting_build %}
+    <p><strong>{{ profession }}</strong></p>
+    <button type="button" class="dashboard-header-action" data-run-build-open="run-build-dialog" aria-haspopup="dialog" aria-label="View starting build: {{ profession }}" title="Starting build: {{ profession }}">{% if profession_icon_url %}<img src="{{ profession_icon_url }}" alt="">{% endif %} View traits</button>
+    {% else %}<p>No starting build recorded.</p>{% endif %}
+  </section>
+      </section>
+      <section class="managed-tab-panel" role="tabpanel" id="run-panel-history" aria-labelledby="run-tab-history" tabindex="0">
+  <section class="run-public-section">
+    <header><h3>Approved updates</h3></header>
+    <ol class="racer-run-list run-approved-history">
+      {% for snapshot in approved_history %}
+        <li><time datetime="{{ snapshot.generated_at|date:'c' }}" data-local-datetime data-local-seconds>{{ snapshot.generated_at|date:"j M Y, H:i:s" }}</time> <span>{{ snapshot.current_kills }} kills{% if snapshot.pk == run.approved_submission_id %} · Current record{% endif %}</span></li>
+      {% endfor %}
+    </ol>
+  </section>
+      </section>
+      <section class="managed-tab-panel" role="tabpanel" id="run-panel-evidence" aria-labelledby="run-tab-evidence" tabindex="0">
+  <section class="run-public-section">
+    <header><h3>Evidence from the latest approved export</h3></header>
+    {% if approved_evidence_url %}
+      <a class="dashboard-header-action" href="{{ approved_evidence_url }}" target="_blank" rel="noopener noreferrer">Watch the approved recording</a>
+    {% else %}<p>No public recording is available for this export.</p>{% endif %}
+  </section>
+      </section>
+    </div>
+  </div>
+
   <footer class="run-public-footer">
     <p>This public record reflects the latest moderator-approved export.</p>
     <dl>
-      <div><dt>Export generated in-game</dt><dd><time datetime="{{ run.generated_at|date:'c' }}" data-local-datetime data-local-seconds>{{ run.generated_at|date:"j M Y, H:i:s" }}</time></dd></div>
+      <div><dt>Export generated in-game</dt><dd><time datetime="{{ approved_generated_at|date:'c' }}" data-local-datetime data-local-seconds>{{ approved_generated_at|date:"j M Y, H:i:s" }}</time></dd></div>
       <div><dt>First received by website</dt><dd><time datetime="{{ run.first_submitted_at|date:'c' }}" data-local-datetime data-local-seconds>{{ run.first_submitted_at|date:"j M Y, H:i:s" }}</time></dd></div>
     </dl>
   </footer>

@@ -396,6 +396,23 @@
 .run-public-identity { grid-area: identity; display: grid; justify-items: start; gap: .65rem; min-width: 0; }
 .run-public-name-row { display: flex; align-items: center; gap: .7rem; }
 .run-public-name-row h2 { margin: 0; }
+.run-public-name-row, .racer-run-list, .run-public-racer { overflow-wrap: anywhere; }
+.racer-profile-channels, .racer-run-list { margin: 0; padding: 0; list-style: none; }
+.racer-profile-channels { display: flex; flex-wrap: wrap; gap: .4rem .9rem; }
+.racer-profile-channels a { display: inline-flex; align-items: center; gap: .3rem; }
+.racer-run-list { display: grid; gap: .45rem; }
+.racer-run-group + .racer-run-group { margin-top: 1rem; }
+.racer-run-group h4 { margin: 0 0 .45rem; }
+.run-approved-history li { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.run-record-tabs .managed-tab-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+    margin-bottom: .75rem;
+    padding: 0;
+}
+.run-record-tabs .managed-tab { flex: 0 0 auto; min-height: 2.3rem; padding: .35rem .7rem .35rem .9rem; }
+.run-record-tabs [data-run-build-open] img { width: 1.4rem; height: 1.4rem; object-fit: contain; }
 .run-build-action,
 .run-character-snapshot-action {
     display: grid;

@@ -16,10 +16,71 @@ from .models import (
     RunSkill,
     RunSubmission,
     StreamingAccount,
+    StreamingMedia,
 )
 
 
 class LeaderboardTests(TestCase):
+    @override_settings(RR2_ENABLED=True)
+    def test_racer_journey_preserves_board_origin_and_shows_approved_attempts_only(self):
+        mode = ChallengeMode.objects.get(key="TGSRR")
+        runs = [self.create_run(suffix, {"skills": .1, "outposts": .1, "kills": .1}) for suffix in ("51", "52")]
+        for run in runs:
+            run.challenge_mode = mode
+            run.character_name = "Same Survivor"
+            run.save(update_fields=("challenge_mode", "character_name"))
+        run = runs[0]
+        run.approved_submission.evidence_url = "https://www.twitch.tv/videos/1234?private_token=hidden"
+        run.approved_submission.save(update_fields=("evidence_url",))
+        channel = StreamingAccount.objects.create(
+            participant=self.racer, provider="twitch", provider_identity="123",
+            channel_identity="123", channel_url="https://www.twitch.tv/test_racer",
+        )
+        video = StreamingMedia.objects.create(
+            account=channel, kind=StreamingMedia.Kind.VIDEO, provider_media_id="1234",
+            canonical_url="https://www.twitch.tv/videos/1234", metadata_snapshot={"viewable": "public"},
+        )
+        pending = self.create_run("53", {"skills": .1, "outposts": .1, "kills": .1}, official=False)
+        RunSubmission.objects.filter(pk=pending.approved_submission_id).update(
+            run=run, status=RunSubmission.Status.RECEIVED, current_kills=987654321,
+            review_note="private review text", evidence_url="https://www.twitch.tv/videos/9876",
+        )
+
+        profile_url = reverse("registry:participant_profile", args=[self.racer.pk])
+        run_url = reverse("registry:public_run_detail", args=[run.pk])
+        self.assertEqual(self.client.get(profile_url).status_code, 302)
+        self.assertEqual(self.client.get(run_url).status_code, 302)
+        self.client.force_login(self.racer)
+        origin = "/rankings/rr2/standard/?sort=kills&direction=ascending&size=10&page=2&y=420&x=10#hall-of-fame"
+        profile = self.client.get(profile_url, {"board": origin})
+        self.assertContains(profile, "Back to Standard Hall of Fame")
+        self.assertContains(profile, "Same Survivor", count=2)
+        self.assertContains(profile, "Attempt 1")
+        self.assertContains(profile, "Attempt 2")
+        self.assertContains(profile, channel.channel_url)
+        for attempt in runs:
+            self.assertContains(profile, reverse("registry:public_run_detail", args=[attempt.pk]) + "?board=")
+        self.assertNotContains(profile, "Survivor 53")
+
+        detail = self.client.get(run_url, {"board": origin})
+        self.assertEqual(detail.context["board_link"]["url"], origin)
+        self.assertTrue(detail.context["participant_profile_url"].startswith(profile_url + "?board="))
+        self.assertContains(detail, "Run by")
+        for tab in ("progress", "build", "history", "evidence"):
+            self.assertContains(detail, f'data-tab-slug="{tab}"')
+        self.assertContains(detail, 'href="https://www.twitch.tv/videos/1234"')
+        for private in ("private_token", "private review text", "/videos/9876", "987654321"):
+            self.assertNotContains(detail, private)
+        StreamingMedia.objects.filter(pk=video.pk).update(metadata_snapshot={"viewable": "private"})
+        private_recording = self.client.get(run_url)
+        self.assertContains(private_recording, "No public recording")
+        self.assertNotContains(private_recording, "/videos/1234")
+        for invalid in ("//outside.invalid/rankings/rr2/standard/", "https://outside.invalid/", "/admin/"):
+            with self.subTest(invalid=invalid):
+                direct = self.client.get(run_url, {"board": invalid})
+                self.assertContains(direct, "View Standard leaderboard")
+                self.assertNotContains(direct, invalid)
+
     def publish_ranking_tables(self):
         for slug, path in (
             ("current-leaderboard", "leaderboard"),
@@ -324,6 +385,7 @@ class LeaderboardTests(TestCase):
             reverse("registry:participant_profile", args=(self.racer.pk,)),
         )
 
+    @override_settings(RR2_ENABLED=True)
     def test_participant_profile_is_signed_in_and_shows_only_approved_runs(self):
         active = self.create_run(
             "1", {"kills": 0.4, "outposts": 0.4, "skills": 0.4}
@@ -338,6 +400,8 @@ class LeaderboardTests(TestCase):
             {"kills": 1, "outposts": 1, "skills": 1},
             official=False,
         )
+        mode = ChallengeMode.objects.get(key="TGSRR")
+        ChallengeRun.objects.filter(pk__in=[active.pk, past.pk, hidden.pk]).update(challenge_mode=mode)
         url = reverse("registry:participant_profile", args=(self.racer.pk,))
 
         guest = self.client.get(url)
@@ -356,12 +420,9 @@ class LeaderboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rat Racer profile")
         self.assertContains(response, 'aria-label="Breadcrumb"')
-        self.assertContains(response, reverse("registry:leaderboard"))
-        self.assertContains(response, "Personal Best")
-        self.assertContains(response, "Active Runs")
-        self.assertContains(response, "Past Runs")
-        self.assertContains(response, 'class="profile-run-progress"', count=2)
-        self.assertContains(response, 'class="profile-run-card"', count=3)
+        self.assertContains(response, "Rat Race 2.0 runs")
+        self.assertContains(response, "Most kills in")
+        self.assertContains(response, 'class="profile-run-card"', count=2)
         self.assertContains(response, active.character_name)
         self.assertContains(response, past.character_name)
         self.assertNotContains(response, hidden.character_name)

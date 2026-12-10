@@ -7,33 +7,29 @@
 
   <div class="account-dashboard-grid">
     <div class="account-dashboard-main">
-      {% if release_controls.rr2 %}
-      <section class="dashboard-panel personal-best-panel">
-        <div class="dashboard-panel-heading">
-          <div><p class="dashboard-panel-kicker">Strongest result</p><h3>Personal Best</h3></div>
-          <span class="dashboard-coming-soon">{% if personal_best %}Verified{% else %}No result yet{% endif %}</span>
-        </div>
-        {% if personal_best %}
-        {% include "registry/includes/profile_run_card.html" with run=personal_best show_progress=True %}
-        {% else %}
-        <div class="dashboard-empty-state compact"><strong>No verified result yet</strong><p>This participant has no approved Rat Race 2.0 runs.</p></div>
-        {% endif %}
-      </section>
-
+      {% if show_rr2_runs %}
       <section class="dashboard-panel">
-        <div class="dashboard-panel-heading"><div><p class="dashboard-panel-kicker">In progress</p><h3>Active Runs</h3></div></div>
-        {% if active_runs %}<div class="dashboard-run-list">
-          {% for run in active_runs %}{% include "registry/includes/profile_run_card.html" with run=run show_progress=True %}{% endfor %}
-        </div>{% else %}<div class="dashboard-empty-state compact"><strong>No active runs</strong><p>This participant has no active approved runs.</p></div>{% endif %}
+        <div class="dashboard-panel-heading"><h3>Rat Race 2.0 runs</h3></div>
+        {% for group in run_groups %}
+        <section class="racer-run-group">
+          <h4>{{ group.mode }}</h4>
+          <ol class="racer-run-list">
+            {% for run in group.runs %}
+            <li>
+              <a class="profile-run-card" href="{% url 'registry:public_run_detail' run.pk %}{% if board_origin %}?{{ board_origin.query }}{% endif %}">
+                <span class="profile-run-card-summary">
+                  <span><strong>{{ run.character_name|default:"Rat Race run" }}</strong><small>Attempt {{ forloop.counter }} · {{ run.first_submitted_at|date:"j M Y" }}</small></span>
+                  <span><strong>{{ run.approved_submission.current_kills }} kills</strong><small>{{ run.get_lifecycle_status_display }}{% if run.pk == group.best %} · Most kills in {{ group.mode }}{% endif %}</small></span>
+                </span>
+              </a>
+            </li>
+            {% endfor %}
+          </ol>
+        </section>
+        {% empty %}
+          <p class="dashboard-empty-state compact">No approved Rat Race 2.0 runs yet.</p>
+        {% endfor %}
       </section>
-
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-heading"><div><p class="dashboard-panel-kicker">Previous attempts</p><h3>Past Runs</h3></div></div>
-        {% if past_runs %}<div class="dashboard-run-list">
-          {% for run in past_runs %}{% include "registry/includes/profile_run_card.html" with run=run show_progress=False %}{% endfor %}
-        </div>{% else %}<div class="dashboard-empty-state compact"><strong>No past runs</strong><p>This participant has no completed or inactive approved runs.</p></div>{% endif %}
-      </section>
-
       {% endif %}
 
       {% if legacy_run and legacy_submission %}

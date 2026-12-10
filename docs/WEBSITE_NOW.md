@@ -1,5 +1,33 @@
 # Website: Current Focus
 
+## Racer profiles and individual runs for staging review (10 December 2026)
+
+Rankings link the participant to their racer profile and the survivor to
+the existing run URL. The profile shows connected public channels and asks
+for sign-in as before. Rat Race 2.0 attempts are grouped by mode and
+numbered in submission order. The most kills marker is scoped to a known
+mode. Claimed Rat Race 1.0 results still use their imported presentation.
+
+Run pages identify the racer, edition and mode. Progress, Build, History
+and Evidence tabs have shareable fragments. History includes approved
+exports. The Evidence tab links the latest approved recording when the
+connected provider cache identifies it as public. It uses the provider's
+canonical URL and the recorded start time when available.
+
+Board links carry the selected tab, sort, page size, page and scroll
+positions through the racer profile to a run. The return URL is rebuilt
+from the four known board paths and bounded state. Browser Back also
+restores the board. Direct runs link to the corresponding mode board.
+Breadcrumbs describe the page hierarchy on either journey.
+
+The prior staging checkpoint is `0fce1cbe`. Desktop and mobile browser
+fixtures covered the populated Hall of Fame journey through profile and
+run, keyboard tabs, the build dialog, and explicit and browser Back
+restoration. A read-only staging query confirmed Truman McLain's approved
+record, starting build and progress. The signed-out in-app browser
+encountered the existing construction gate, so the real row still needs
+signed-in visual review.
+
 ## In-place tracker submission validation (10 December 2026)
 
 Staging web and worker run `fc10e0b7`. Missing or invalid evidence is

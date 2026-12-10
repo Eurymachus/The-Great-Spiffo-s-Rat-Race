@@ -1,6 +1,7 @@
 {% extends "registry/base.html" %}
 {% load ranking_table %}
 {% block title_suffix %} | {{ edition_name }} {{ heading }}{% endblock %}
+{% block soft_navigation %}on{% endblock %}
 {% block content %}
 <section class="card card-wide account-dashboard mods-page rankings-page" data-mode-rankings>
     {% include "registry/includes/rankings_header.html" with kicker=edition_name breadcrumb_title=heading %}

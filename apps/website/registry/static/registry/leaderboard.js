@@ -124,7 +124,7 @@ window.RatRacePages.register((pageSignal) => {
             updateHeaderState();
         };
 
-        tables.set(table, {headers, rows, sortRows});
+        tables.set(table, {headers, rows, sortRows, sortState: () => [activeKey, activeDirection]});
         headers.forEach((header) => {
             header.querySelector(".managed-ranking-sort")?.addEventListener("click", () => {
                 const key = header.dataset.sortKey;
@@ -141,6 +141,7 @@ window.RatRacePages.register((pageSignal) => {
     });
 
     document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
+        const locationState = new URL(location.href);
         let pageSize = "20";
         const storageKey = "rat-race-ranking-page-size";
         try {
@@ -150,11 +151,14 @@ window.RatRacePages.register((pageSignal) => {
         } catch {
             // The table remains usable when storage is blocked.
         }
+        const allowedSizes = ["10", "20", "50", "100", "all"];
+        const returnSize = locationState.searchParams.get("size");
+        if (allowedSizes.includes(returnSize)) pageSize = returnSize;
 
         const panels = [...board.querySelectorAll('[role="tabpanel"]')].map((panel) => {
             const table = panel.querySelector("[data-sortable-ranking]");
             return {
-                table, ...tables.get(table), pageNumber: 1,
+                element: panel, table, ...tables.get(table), pageNumber: 1,
                 toolbar: panel.querySelector("[data-ranking-toolbar]"),
                 sizes: [...panel.querySelectorAll("[data-ranking-page-size]")],
                 footer: panel.querySelector("[data-ranking-footer]"),
@@ -170,6 +174,7 @@ window.RatRacePages.register((pageSignal) => {
             const {rows, previous, next} = panel;
             const size = Number(pageSize) || Math.max(rows.length, 1);
             const pageCount = Math.max(1, Math.ceil(rows.length / size));
+            panel.pageNumber = Math.max(1, Math.min(panel.pageNumber, pageCount));
             const start = (panel.pageNumber - 1) * size;
             const end = Math.min(start + size, rows.length);
             rows.forEach((row, index) => { row.hidden = index < start || index >= end; });
@@ -223,7 +228,55 @@ window.RatRacePages.register((pageSignal) => {
             });
             resetPages();
         });
-        resetPages();
+        const restoredPanel = panels.find(({element}) =>
+            element.getAttribute("aria-labelledby") === `ranking-tab-${locationState.hash.slice(1)}`
+        ) || panels[0];
+        const savedSort = locationState.searchParams.get("sort");
+        const savedDirection = locationState.searchParams.get("direction");
+        if (savedDirection === "ascending" || savedDirection === "descending") {
+            panels.forEach((panel) => {
+                const header = panel.headers.find((column) => column.dataset.sortKey === savedSort);
+                if (header) panel.sortRows(header, savedDirection);
+            });
+        }
+        const numberFromUrl = (key) => {
+            const value = locationState.searchParams.get(key);
+            return /^\d{1,6}$/.test(value || "") ? Number(value) : null;
+        };
+        restoredPanel.pageNumber = numberFromUrl("page") || 1;
+        panels.forEach(renderPage);
+        const left = numberFromUrl("x");
+        const top = numberFromUrl("y");
+        // Restore after the tab initializer has made the destination panel visible.
+        if (left !== null || top !== null) queueMicrotask(() => {
+            if (pageSignal.aborted) return;
+            if (left !== null) restoredPanel.table.parentElement.scrollLeft = left;
+            if (top !== null) window.scrollTo({top, behavior: "instant"});
+        });
+
+        const attachBoardOrigin = (event) => {
+            const link = event.target.closest("[data-ranking-destination]");
+            if (!link) return;
+            const panel = panels.find(({element}) => element.contains(link));
+            if (!panel) return;
+            const tab = document.getElementById(panel.element.getAttribute("aria-labelledby"));
+            const boardUrl = new URL(location.href);
+            const [sort, direction] = panel.sortState();
+            const state = {
+                sort, direction, size: pageSize, page: panel.pageNumber,
+                y: Math.round(window.scrollY), x: Math.round(panel.table.parentElement.scrollLeft),
+            };
+            Object.entries(state).forEach(([key, value]) => boardUrl.searchParams.set(key, value));
+            boardUrl.hash = tab.dataset.tabSlug;
+            history.replaceState(history.state, "", boardUrl);
+
+            const destination = new URL(link.href);
+            destination.searchParams.set("board", boardUrl.pathname + "?" + new URLSearchParams(state) + boardUrl.hash);
+            link.href = destination.href;
+        };
+        board.addEventListener("click", attachBoardOrigin, {capture: true});
+        board.addEventListener("auxclick", attachBoardOrigin, {capture: true});
+        board.addEventListener("contextmenu", attachBoardOrigin, {capture: true});
     });
 
     document.querySelectorAll("[data-build-open]").forEach((button) => {

@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from zomboid_catalogue.models import (
@@ -24,6 +24,7 @@ from .models import (
 )
 
 
+@override_settings(RR2_ENABLED=True)
 class PublicRunDetailTests(TestCase):
     def test_trait_cost_order_is_consistent_in_both_tabs(self):
         from .run_public import build_public_run_context
@@ -621,7 +622,7 @@ class PublicRunDetailTests(TestCase):
         response = self.client.get(self.url)
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Verified Rat Race run")
+        self.assertContains(response, "Rat Race 2.0 · Standard")
         profile_url = reverse(
             "registry:participant_profile", args=(self.participant.pk,)
         )
@@ -636,10 +637,9 @@ class PublicRunDetailTests(TestCase):
             content.index('class="account-dashboard-header run-public-hero"'),
         )
         self.assertContains(response, profile_url, count=2)
-        self.assertContains(response, "Back to RatRacer")
+        self.assertContains(response, "View Standard leaderboard")
         self.assertContains(response, "Esteban Grossman")
         self.assertContains(response, "RatRacer")
-        self.assertContains(response, "TGSRR")
         self.assertContains(response, "6,124")
         self.assertContains(response, "Echo Creek")
         self.assertContains(response, "Challenge progress")
@@ -655,7 +655,6 @@ class PublicRunDetailTests(TestCase):
         self.assertContains(response, "Passive")
         self.assertContains(response, "Starts with +1 Lightfoot and +1 Nimble.")
         self.assertContains(response, "Gained")
-        self.assertContains(response, "No longer effective")
         self.assertContains(response, "Lost")
         self.assertContains(response, "is-passive")
         self.assertContains(response, 'role="tablist"')
@@ -677,7 +676,10 @@ class PublicRunDetailTests(TestCase):
         self.assertContains(response, "Undiscovered")
         self.assertContains(response, "In Progress")
         self.assertContains(response, '<details class="run-outpost-detail', count=1)
-        self.assertContains(response, 'class="run-outpost-detail run-outpost-undiscovered"', count=12)
+        undiscovered = sum(not outpost["discovered"] for outpost in response.context["outposts"])
+        self.assertGreater(undiscovered, 0)
+        outpost_dialog = content.split('id="run-outpost-dialog"', 1)[1].split("</dialog>", 1)[0]
+        self.assertEqual(outpost_dialog.count('class="run-outpost-detail run-outpost-undiscovered"'), undiscovered)
         self.assertContains(response, 'data-outpost-dialog-open="run-outpost-dialog"')
         self.assertContains(response, 'id="run-outpost-dialog"')
         self.assertContains(response, 'data-skills-dialog-open="run-skills-dialog"')
@@ -689,17 +691,16 @@ class PublicRunDetailTests(TestCase):
             content.index("Day 225"),
             content.index('<div class="run-public-name-row">'),
         )
-        self.assertLess(
-            content.index('data-run-build-open="run-build-dialog"'),
-            content.index('aria-label="Current weight: 79.1 kg"'),
-        )
+        build_panel = content.split('id="run-panel-build"', 1)[1].split('id="run-panel-history"', 1)[0]
+        self.assertIn('data-run-build-open="run-build-dialog"', build_panel)
         self.assertLess(
             content.index('aria-label="Current weight: 79.1 kg"'),
             content.index('aria-label="Favourite weapon: Axe, 27 kills"'),
         )
-        self.assertLess(content.index("Kills"), content.index("Skills"))
-        self.assertLess(content.index("Skills"), content.index("Outposts"))
-        self.assertLess(content.index("Outposts"), content.index("Landmarks"))
+        progress_panel = content.split('id="run-panel-progress"', 1)[1].split('id="run-panel-build"', 1)[0]
+        self.assertLess(progress_panel.index("Kills"), progress_panel.index("Skills"))
+        self.assertLess(progress_panel.index("Skills"), progress_panel.index("Outposts"))
+        self.assertLess(progress_panel.index("Outposts"), progress_panel.index("Landmarks"))
         self.assertContains(response, "Muldraugh")
         self.assertContains(response, "Aiming")
         self.assertContains(response, "Knapping")
