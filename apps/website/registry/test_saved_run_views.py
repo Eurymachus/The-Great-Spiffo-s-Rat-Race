@@ -94,7 +94,9 @@ class SavedRunViewTests(TestCase):
         submission.raw_export = "invalid export"
         submission.save(update_fields=["raw_export"])
         blocked = self.client.get(detail_url)
-        self.assertContains(blocked, 'class="run-review-finding-group" open')
+        self.assertContains(blocked, 'class="run-review-finding-trigger" popovertarget="review-finding-group-1"')
+        self.assertContains(blocked, 'class="run-review-finding-popover" popover="auto" id="review-finding-group-1"')
+        self.assertLess(detail.content.index(b"Ledger overview"), detail.content.index(b'run-review-panel run-stream-evidence'))
         self.assertContains(blocked, "1 blocker")
         self.assertContains(blocked, "Export could not be validated")
 

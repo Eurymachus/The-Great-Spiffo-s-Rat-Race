@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-detail-findings">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-finding-popovers">
 {% endblock %}
 
 {% block content_title %}{% if not original or not run_review %}{{ block.super }}{% endif %}{% endblock %}
@@ -48,11 +48,16 @@
           <header><div><p class="run-review-kicker">Automated review</p><h3 id="submission-review-reasons-heading">Integrity findings</h3></div></header>
           <div class="run-review-findings">
             {% for group in review_detail_findings.groups %}
-              <details class="run-review-finding-group"{% if group.blockers %} open{% endif %}>
-                <summary>
+              <div class="run-review-finding-group">
+                <button type="button" class="run-review-finding-trigger" popovertarget="review-finding-group-{{ forloop.counter }}">
                   <strong>{{ group.label }}</strong>
                   <span>{{ group.items|length }} finding{{ group.items|length|pluralize }}{% if group.blockers %} · <strong class="finding-danger">{{ group.blockers }} blocker{{ group.blockers|pluralize }}</strong>{% endif %}{% if group.warnings %} · <span class="finding-warning">{{ group.warnings }} warning{{ group.warnings|pluralize }}</span>{% endif %}</span>
-                </summary>
+                </button>
+                <section class="run-review-finding-popover" popover="auto" id="review-finding-group-{{ forloop.counter }}" aria-labelledby="review-finding-title-{{ forloop.counter }}">
+                  <header>
+                    <h4 id="review-finding-title-{{ forloop.counter }}">{{ group.label }}</h4>
+                    <button type="button" class="button" popovertarget="review-finding-group-{{ forloop.counter }}" popovertargetaction="hide" autofocus>Close</button>
+                  </header>
                 {% if group.shared_message %}<p class="run-review-finding-group-note">{{ group.shared_message }}</p>{% endif %}
                 {% for finding in group.items %}
               <article class="run-review-finding finding-{{ finding.level }}">
@@ -60,7 +65,8 @@
                 <div>{% if finding.level == "danger" %}<span class="visually-hidden">Blocker: </span>{% elif finding.level == "warning" %}<span class="visually-hidden">Warning: </span>{% endif %}{% if finding.event_sequences %}<a class="run-event-review-link" href="#ledger-event-{{ finding.first_sequence }}" data-event-review="{{ finding.event_sequences }}" aria-haspopup="dialog"><strong>{{ finding.title }}</strong></a>{% else %}<strong>{{ finding.title }}</strong>{% endif %}{% if finding.message and not group.shared_message %}<p>{{ finding.message }}</p>{% endif %}</div>
               </article>
                 {% endfor %}
-              </details>
+                </section>
+              </div>
             {% endfor %}
           </div>
         </section>
@@ -107,6 +113,22 @@
         </details>
       </section>
       {% endif %}
+
+      <section class="run-review-panel">
+        <header><div><p class="run-review-kicker">Ledger overview</p><h3>Recorded event types</h3></div></header>
+        {% if run_review.event_counts %}
+        <div class="run-event-counts">
+          {% for event in run_review.event_counts %}
+            <div><strong>{{ event.count }}</strong><span>{{ event.label }}</span><small>{{ event.event_type }}</small></div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="run-review-empty">
+          <strong>{% if run_review.invalid_export %}Ledger overview unavailable{% else %}No ledger events{% endif %}</strong>
+          <p>{% if run_review.invalid_export %}The export could not be validated, so its event types cannot be displayed.{% else %}This submission contains no decoded events.{% endif %}</p>
+        </div>
+        {% endif %}
+      </section>
 
       <section class="run-review-panel run-stream-evidence">
         <header><div><p class="run-review-kicker">Stream evidence</p><h3>Broadcast and clips</h3></div></header>
@@ -168,21 +190,6 @@
         </div>
       </section>
       {% endif %}
-      <section class="run-review-panel">
-        <header><div><p class="run-review-kicker">Ledger overview</p><h3>Recorded event types</h3></div></header>
-        {% if run_review.event_counts %}
-        <div class="run-event-counts">
-          {% for event in run_review.event_counts %}
-            <div><strong>{{ event.count }}</strong><span>{{ event.label }}</span><small>{{ event.event_type }}</small></div>
-          {% endfor %}
-        </div>
-        {% else %}
-        <div class="run-review-empty">
-          <strong>{% if run_review.invalid_export %}Ledger overview unavailable{% else %}No ledger events{% endif %}</strong>
-          <p>{% if run_review.invalid_export %}The export could not be validated, so its event types cannot be displayed.{% else %}This submission contains no decoded events.{% endif %}</p>
-        </div>
-        {% endif %}
-      </section>
 
       <section class="run-review-panel">
         <header><div><p class="run-review-kicker">Chronology</p><h3>Event ledger</h3></div><span>{% if run_review.invalid_export %}Unavailable{% else %}{{ run_review.event_rows|length }} events{% endif %}</span></header>
