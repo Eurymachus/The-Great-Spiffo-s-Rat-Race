@@ -1,0 +1,51 @@
+{
+  "rulings": [
+    {
+      "declared_mod_ids": [
+        "TGSRR"
+      ],
+      "is_recommended": false,
+      "mod_id": "TGSRR",
+      "preview_url": "https://images.steamusercontent.com/ugc/18292022572904698827/A6B6C90D72C4E8EC158FEE6C522E152DA4F397CB/",
+      "public_rationale": "Required for official Rat Race challenge runs.",
+      "ruling": "required",
+      "steam_categories": [
+        "Hardmode"
+      ],
+      "steam_description": "Welcome to The Great Spiffo's Rat Race Challenge! This mod allow participants a quick route for starting a NEW Rat Race session by adding a new Challenge mode to the game, much like 'A Really CD DA'. Official Rat Race Settings: The Challenge modes within use the Official Rat Race Settings, which can alternatively be found in the Rat Race Discord . Challenge Selection: The mod must be enabled for t",
+      "steam_metadata_refreshed_at": "2026-12-10T05:00:36.614514+00:00",
+      "steam_subscribers": 3407,
+      "steam_url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3554864233",
+      "title": "The Great Spiffo's Rat Race",
+      "workshop_id": "3554864233"
+    },
+    {
+      "declared_mod_ids": [
+        "REORDER_CONTAINERS",
+        "EURY_CONTAINERS"
+      ],
+      "is_recommended": false,
+      "mod_id": "EURY_CONTAINERS",
+      "preview_url": "https://images.steamusercontent.com/ugc/13014588531141391853/707E47D5C48796A0C1169BA04E1BC24DB707DF5C/",
+      "public_rationale": "This mod is purely cosmetic and does not alter gameplay or game balance.",
+      "ruling": "allowed",
+      "steam_categories": [
+        "Balance",
+        "Interface",
+        "Items",
+        "Language/Translation",
+        "Misc",
+        "Multiplayer",
+        "QOL"
+      ],
+      "steam_description": "Better Containers Container ordering, inventory search, custom categories, container customization, nested bags and Proximity Inventory. Mod Support and Twitch Twitch Discord Mod ID for 42.13+: EURY_CONTAINERS Features Search - Search player and loot inventories by item name, Display Category or key ID. - Enabled by default; toggle in Mod Options. Lock, Swap and Re-order - Drag container buttons i",
+      "steam_metadata_refreshed_at": "2026-12-10T07:00:39.291935+00:00",
+      "steam_subscribers": 119379,
+      "steam_url": "https://steamcommunity.com/sharedfiles/filedetails/?id=3586216562",
+      "title": "Better Containers",
+      "workshop_id": "3586216562"
+    }
+  ],
+  "schema_version": 1,
+  "staging_release": "0fce1cbe"
+}
