@@ -80,8 +80,6 @@ from .run_review import capture_preapproval_assessment
 from .submission_evidence import record_evidence_revision
 from .submission_approval import route_run
 from .run_public import build_public_run_context
-from .ranking_pages import ranking_origin, run_board
-from .vod_evidence import parse_vod_url
 from .steam_workshop import (
     SteamWorkshopError,
     MOD_ID_PATTERN,
@@ -816,7 +814,7 @@ def participant_profile(request, participant_id):
     )
     runs = participant.challenge_runs.filter(
         status=ChallengeRun.Status.OFFICIAL,
-        approved_submission__status=RunSubmission.Status.APPROVED,
+        approved_submission__isnull=False,
     ).select_related("challenge_mode", "approved_submission")
     if not enabled("rr2", request.user):
         runs = runs.none()
@@ -830,33 +828,26 @@ def participant_profile(request, participant_id):
             if legacy_run.lifecycle == LegacyRun.Lifecycle.ACTIVE
             else legacy_run.best_submission
         )
-    groups = {}
-    for run in runs.order_by("challenge_mode__display_order", "challenge_mode_id", "first_submitted_at", "pk"):
-        group = groups.setdefault(run.challenge_mode_id or run.challenge_mode_display, {
-            "mode": run.challenge_mode_display, "runs": [], "mapped": bool(run.challenge_mode_id),
-        })
-        group["runs"].append(run)
-    for group in groups.values():
-        board = run_board(group["runs"][0])
-        if board:
-            group["mode"] = board["mode"]
-        if group["mapped"]:
-            group["best"] = max(group["runs"], key=lambda run: run.approved_submission.current_kills).pk
-    channels = eligible_channels(participant).exclude(channel_url="").only("provider", "channel_url")
+    personal_best = runs.order_by("-current_kills", "first_submitted_at").first()
+    progress_cache = {}
+    if personal_best:
+        _attach_profile_progress((personal_best,), progress_cache)
+    active_runs = _attach_profile_progress(
+        runs.filter(lifecycle_status=ChallengeRun.Lifecycle.ACTIVE), progress_cache
+    )
+    past_runs = list(runs.exclude(lifecycle_status=ChallengeRun.Lifecycle.ACTIVE))
     return render(
         request,
         "registry/participant_profile.html",
         {
             "profile_participant": participant,
-            "run_groups": groups.values(),
-            "profile_channels": [channel for channel in channels if channel.channel_url.startswith("https://")],
-            "board_origin": ranking_origin(request),
-            "show_rr2_runs": enabled("rr2", request.user),
+            "personal_best": personal_best,
+            "active_runs": active_runs,
+            "past_runs": past_runs,
             "legacy_run": legacy_run,
             "legacy_submission": legacy_submission,
             "journey_items": (
-                {"label": "Home", "url": reverse("registry:home")},
-                {"label": "Racers"},
+                {"label": "Rankings", "url": reverse("registry:leaderboard")} if enabled("rr2", request.user) else {"label": "Home", "url": reverse("registry:home")},
                 {"label": participant.nickname, "url": ""},
             ),
         },
@@ -935,44 +926,14 @@ def public_run_detail(request, run_id):
         ),
         pk=run_id,
         status=ChallengeRun.Status.OFFICIAL,
-        approved_submission__status=RunSubmission.Status.APPROVED,
-        participant__status=Participant.Status.VERIFIED,
-        participant__is_active=True,
+        approved_submission__isnull=False,
     )
     context = build_public_run_context(run)
     profile_url = reverse("registry:participant_profile", args=(run.participant_id,))
-    origin = ranking_origin(request)
-    if origin:
-        profile_url += "?" + origin["query"]
-    board = run_board(run)
-    submission = run.approved_submission
-    evidence_url = ""
-    parsed = parse_vod_url(submission.resolved_evidence_url)
-    if parsed:
-        provider, media_id = parsed
-        videos = StreamingMedia.objects.filter(
-            account__in=eligible_channels(run.participant), account__provider=provider,
-            kind=StreamingMedia.Kind.VIDEO, provider_media_id=media_id,
-        )
-        if provider == "twitch" and videos.filter(metadata_snapshot__viewable="public").exists():
-            evidence_url = f"https://www.twitch.tv/videos/{media_id}"
-        elif provider == "youtube" and videos.filter(metadata_snapshot__status__privacyStatus="public").exists():
-            evidence_url = f"https://www.youtube.com/watch?v={media_id}"
-        if evidence_url and submission.evidence_start_seconds:
-            separator = "&" if provider == "youtube" else "?"
-            evidence_url += f"{separator}t={submission.evidence_start_seconds}s"
     context.update({
-        "board_link": origin or board,
-        "mode_board": board if origin and board and origin["url"].split("?", 1)[0].split("#", 1)[0] != board["url"] else None,
-        "run_mode": board["mode"] if board else run.challenge_mode_display,
-        "approved_history": run.submissions.filter(status=RunSubmission.Status.APPROVED)
-            .values("pk", "generated_at", "current_kills").order_by("-generated_at", "-pk"),
-        "approved_evidence_url": evidence_url,
-        "approved_generated_at": submission.generated_at,
         "participant_profile_url": profile_url,
         "journey_items": (
-            {"label": "Home", "url": reverse("registry:home")},
-            {"label": "Racers"},
+            {"label": "Rankings", "url": reverse("registry:leaderboard")},
             {"label": run.participant.nickname, "url": profile_url},
             {"label": run.character_name or "Rat Race survivor", "url": ""},
         ),
@@ -984,6 +945,10 @@ def public_run_detail(request, run_id):
         and request.user.pk == run.participant_id
     ):
         context["return_to_dashboard"] = True
+        context["journey_items"] = (
+            {"label": "Dashboard", "url": reverse("registry:account")},
+            {"label": run.character_name or "Rat Race survivor", "url": ""},
+        )
     return render(request, "registry/public_run_detail.html", context)
 
 
@@ -1040,11 +1005,6 @@ def mode_rankings(request, edition, mode):
         "heading": mode_name,
         "ranking_tabs": tabs, "sample": sample,
         "offshoot": edition == "rr2" and mode != "standard",
-        "journey_items": (
-            {"label": "Home", "url": reverse("registry:home")},
-            {"label": RANKING_EDITIONS[edition]},
-            {"label": mode_name},
-        ),
     })
 
 
