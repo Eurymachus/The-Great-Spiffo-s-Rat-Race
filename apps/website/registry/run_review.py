@@ -333,6 +333,7 @@ def build_run_review(current_submission):
 
     findings.extend({
         "level": "warning",
+        "category": "mods",
         "title": reason,
         "message": "A moderator must review this mod evidence before automatic approval can proceed.",
     } for reason in run_mod_review_reasons(decoded.projection))
@@ -359,6 +360,7 @@ def build_run_review(current_submission):
             {
                 "level": "warning",
                 "title": "No URL or VOD provided",
+                "category": "evidence",
                 "message": "The participant did not attach a cached broadcast or provide a manual URL.",
             }
         )
@@ -515,6 +517,7 @@ def build_run_review(current_submission):
     for (level, reason), sequences in event_findings.items():
         findings.append({
             "level": level,
+            "category": "ledger",
             "title": reason,
             "message": "Recorded in event(s) " + ", ".join(sequences) + ". Open the event details to inspect the evidence.",
             "event_sequences": ",".join(sequences),
@@ -652,6 +655,46 @@ def current_review_reasons(submission, review=None):
     if evidence and (submission.resolved_evidence_url or mode is None or mode.evidence_required):
         reasons.append(evidence)
     return list(dict.fromkeys(reasons))
+
+
+def review_detail_findings(findings, reasons):
+    """Group the review display without changing the findings used by moderation."""
+    labels = {
+        "integrity": "Export and run integrity",
+        "mods": "Mod metadata and rulings",
+        "ledger": "Ledger events",
+        "evidence": "Stream evidence",
+        "routing": "Other review reasons",
+    }
+    titles = {finding["title"] for finding in findings}
+    pending_reasons = [
+        {"level": "warning", "title": reason, "category": "routing"}
+        for reason in reasons if reason not in titles and reason != "First approval for this run"
+    ]
+    by_category = {key: [] for key in labels}
+    for finding in (*findings, *pending_reasons):
+        by_category[finding.get("category", "integrity")].append(finding)
+
+    groups = []
+    for category, items in by_category.items():
+        if not items:
+            continue
+        counts = Counter(item["level"] for item in items)
+        shared_message = ""
+        if category == "mods" and len(items) > 1 and len({item["message"] for item in items}) == 1:
+            shared_message = items[0]["message"]
+        groups.append({
+            "label": labels[category], "items": items, "shared_message": shared_message,
+            "blockers": counts["danger"], "warnings": counts["warning"],
+        })
+    groups.sort(key=lambda group: not group["blockers"])
+    return {
+        "groups": groups,
+        "blockers": sum(group["blockers"] for group in groups),
+        "warnings": sum(group["warnings"] for group in groups),
+        "total": len(findings) + len(pending_reasons),
+        "first_approval": "First approval for this run" in reasons,
+    }
 
 
 def current_review_summary(submission):

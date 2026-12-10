@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261011-2">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-detail-findings">
 {% endblock %}
 
 {% block content_title %}{% if not original or not run_review %}{{ block.super }}{% endif %}{% endblock %}
@@ -22,12 +22,15 @@
       </section>
       <div class="run-record-strip">
           <p>Submitted by <strong>{% if can_view_strip_participant %}<a href="{% url 'admin:registry_participant_change' original.submitter_id %}?return_to={{ request.get_full_path|urlencode }}">{{ original.submitter|default:"Former Rat Racer" }}</a>{% else %}{{ original.submitter|default:"Former Rat Racer" }}{% endif %}</strong></p>
-        <div class="run-banner-statuses" id="submission-review-reasons">
+        <div class="run-banner-statuses">
           <span class="run-review-status status-{{ original.status }}">{{ original.moderator_status }}</span>
           {% if review_unavailable %}<span class="run-review-status finding-warning">Review unavailable: run {{ original.run.get_lifecycle_status_display|lower }}</span>{% endif %}
-          {% for reason in current_review_reasons %}
-            <span class="run-review-status finding-warning">{% if reason == "First approval for this run" %}First Approval{% else %}{{ reason }}{% endif %}</span>
-          {% endfor %}
+          {% if review_detail_findings.first_approval %}<span class="run-review-status finding-warning">First Approval</span>{% endif %}
+          <a class="run-review-findings-link" href="#submission-review-reasons">
+            {{ review_detail_findings.total }} finding{{ review_detail_findings.total|pluralize }}
+            {% if review_detail_findings.blockers %}<strong class="finding-danger">{{ review_detail_findings.blockers }} blocker{{ review_detail_findings.blockers|pluralize }}</strong>{% endif %}
+            {% if review_detail_findings.warnings %}<span class="finding-warning">{{ review_detail_findings.warnings }} warning{{ review_detail_findings.warnings|pluralize }}</span>{% endif %}
+          </a>
         </div>
       </div>
       {% include "admin/registry/_run_local_navigation.html" with run=original.run active=run_tab|default:"submissions" %}
@@ -41,14 +44,23 @@
       </section>
 
       <div class="run-review-columns">
-        <section class="run-review-panel">
-          <header><div><p class="run-review-kicker">Automated review</p><h3>Integrity findings</h3></div></header>
+        <section class="run-review-panel" id="submission-review-reasons" aria-labelledby="submission-review-reasons-heading">
+          <header><div><p class="run-review-kicker">Automated review</p><h3 id="submission-review-reasons-heading">Integrity findings</h3></div></header>
           <div class="run-review-findings">
-            {% for finding in run_review.findings %}
+            {% for group in review_detail_findings.groups %}
+              <details class="run-review-finding-group"{% if group.blockers %} open{% endif %}>
+                <summary>
+                  <strong>{{ group.label }}</strong>
+                  <span>{{ group.items|length }} finding{{ group.items|length|pluralize }}{% if group.blockers %} · <strong class="finding-danger">{{ group.blockers }} blocker{{ group.blockers|pluralize }}</strong>{% endif %}{% if group.warnings %} · <span class="finding-warning">{{ group.warnings }} warning{{ group.warnings|pluralize }}</span>{% endif %}</span>
+                </summary>
+                {% if group.shared_message %}<p class="run-review-finding-group-note">{{ group.shared_message }}</p>{% endif %}
+                {% for finding in group.items %}
               <article class="run-review-finding finding-{{ finding.level }}">
                 <span class="finding-icon" aria-hidden="true">{% if finding.level == "pass" %}✓{% elif finding.level == "danger" %}!{% elif finding.level == "warning" %}△{% else %}i{% endif %}</span>
-                <div>{% if finding.event_sequences %}<a class="run-event-review-link" href="#ledger-event-{{ finding.first_sequence }}" data-event-review="{{ finding.event_sequences }}" aria-haspopup="dialog"><strong>{{ finding.title }}</strong></a>{% else %}<strong>{{ finding.title }}</strong>{% endif %}<p>{{ finding.message }}</p></div>
+                <div>{% if finding.level == "danger" %}<span class="visually-hidden">Blocker: </span>{% elif finding.level == "warning" %}<span class="visually-hidden">Warning: </span>{% endif %}{% if finding.event_sequences %}<a class="run-event-review-link" href="#ledger-event-{{ finding.first_sequence }}" data-event-review="{{ finding.event_sequences }}" aria-haspopup="dialog"><strong>{{ finding.title }}</strong></a>{% else %}<strong>{{ finding.title }}</strong>{% endif %}{% if finding.message and not group.shared_message %}<p>{{ finding.message }}</p>{% endif %}</div>
               </article>
+                {% endfor %}
+              </details>
             {% endfor %}
           </div>
         </section>

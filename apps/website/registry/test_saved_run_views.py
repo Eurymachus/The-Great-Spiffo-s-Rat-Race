@@ -1,3 +1,5 @@
+from unittest.mock import patch
+
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from .models import RunSavedView, RunViewPreference, RunWorkspacePreference, SubmissionAuditEntry, Participant
@@ -79,10 +81,22 @@ class SavedRunViewTests(TestCase):
         self.assertContains(queue, "#submission-review-reasons")
         self.assertNotContains(queue, warnings[0])
         self.assertNotContains(queue, warnings[-1])
-        detail = self.client.get(detail_url)
+        with patch("registry.workshop_catalogue.run_mod_review_reasons", return_value=warnings):
+            detail = self.client.get(detail_url)
         self.assertContains(detail, 'id="submission-review-reasons"')
+        self.assertContains(detail, "Mod metadata and rulings")
+        self.assertContains(detail, "32 warnings")
+        self.assertContains(detail, "A moderator must review this mod evidence before automatic approval can proceed.", count=1)
         for warning in warnings:
-            self.assertContains(detail, warning)
+            self.assertContains(detail, warning, count=1)
+        header = detail.content.decode().split('class="run-record-strip"', 1)[1].split('class="run-review-summary"', 1)[0]
+        self.assertNotIn(warnings[0], header)
+        submission.raw_export = "invalid export"
+        submission.save(update_fields=["raw_export"])
+        blocked = self.client.get(detail_url)
+        self.assertContains(blocked, 'class="run-review-finding-group" open')
+        self.assertContains(blocked, "1 blocker")
+        self.assertContains(blocked, "Export could not be validated")
 
         self.owner.is_staff = True
         self.owner.save(update_fields=["is_staff"])

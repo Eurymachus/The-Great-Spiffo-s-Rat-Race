@@ -1881,8 +1881,11 @@ class RunSubmissionAdmin(RunModerationHistoryMixin, admin.ModelAdmin):
                 submission.submitter and participant_admin
                 and participant_admin.has_view_or_change_permission(request, submission.submitter)
             )
-            from .run_review import current_review_reasons
-            context["current_review_reasons"] = current_review_reasons(submission, context["run_review"])
+            from .run_review import current_review_reasons, review_detail_findings
+            context["review_detail_findings"] = review_detail_findings(
+                context["run_review"]["findings"],
+                current_review_reasons(submission, context["run_review"]),
+            )
             from .vod_evidence import evidence_presentation
             context["vod"] = evidence_presentation(submission, request.get_host().split(":")[0])
             context["audit_entries"] = submission.audit_entries.select_related("reviewer").all()
