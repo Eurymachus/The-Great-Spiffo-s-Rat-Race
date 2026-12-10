@@ -1,5 +1,23 @@
 # Website: Current Focus
 
+## Racer profile and run redesign rolled back (10 December 2026)
+
+Staging web and worker are back on `0fce1cbe`. The guarded paired
+rollback verified checkpoint `backup-20261210T040010Z-c1c8879b` and
+restored the task actions saved by the `1e52bc80` rollout. The existing
+profile, run and rankings templates and served assets match the restored
+release. The compact rankings button and original occupation icon are
+still present.
+
+Development reverts `d722be52` and `d6698203` preserve the rollout and
+redesign history. Further profile, run and navigation work is on hold
+pending discussion with the project owner.
+
+Twenty focused tests passed. Read-only staging checks confirmed the
+construction gate and Truman McLain's existing approved run. Signed-in
+visual review was unavailable. Production remained ready on `c387c8ef`
+with signup returning HTTP 200.
+
 ## In-place tracker submission validation (10 December 2026)
 
 Staging web and worker run `fc10e0b7`. Missing or invalid evidence is
