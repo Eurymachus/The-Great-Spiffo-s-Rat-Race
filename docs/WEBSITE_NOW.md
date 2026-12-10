@@ -1,5 +1,22 @@
 # Website: Current Focus
 
+## In-place tracker submission validation (10 December 2026)
+
+Staging web and worker run `fc10e0b7`. Missing or invalid evidence is
+shown above the selected evidence tab while the export, file selection
+and timing fields stay in place. When all configured modes require
+evidence, empty selections stop before a network request. Where optional
+modes exist, the server reads the export and enforces the selected mode's
+rules without reloading the page. Hosted settings currently have no
+optional-evidence modes. The regular HTML response remains available.
+
+The 60-test Django run, blocked-dialog regression and isolated JavaScript
+interaction checks passed. Hosted form rendering, served assets and
+readiness passed without submitting a run on staging. Signed-in browser
+interaction was not directly checked. The previous `0707ef16` task XML
+is under `G:\RatRace_Staging\backup-operations\paired-deploy-fc10e0b7`.
+Live remained on `c387c8ef` with signup returning HTTP 200.
+
 ## Edition and mode rankings on staging (9 December 2026)
 
 Staging web and worker run `0707ef16` through proxy 8009. The separate
