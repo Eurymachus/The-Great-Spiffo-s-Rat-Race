@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.conf import settings
 from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
@@ -8,7 +9,7 @@ from .run_block_cache import attach_verified_blocks, decode_run_export_cached
 from .run_authority import refresh_initial_run_authority
 from .challenge_modes import resolve_challenge_mode
 from .notifications import notify
-from config.release_controls import MESSAGES, enabled
+from config.release_controls import MESSAGES, admin_preview, enabled
 
 POLICY_VERSION = 3
 
@@ -20,7 +21,15 @@ class ApprovalBlocked(Exception):
 
 @transaction.atomic
 def approve_submission(submission_id, reviewer=None, *, automatic=False):
-    if not enabled("rr2"):
+    if not enabled("rr2") and not (
+        getattr(settings, "STAGING_ENVIRONMENT", False)
+        and not automatic
+        and reviewer is not None
+        and reviewer.is_staff
+        and reviewer.is_superuser
+        and reviewer.is_active
+        and admin_preview("rr2", reviewer)
+    ):
         raise ApprovalBlocked(MESSAGES["rr2"])
     submission = RunSubmission.objects.select_related('run').get(pk=submission_id)
     if submission.run.participant_id:

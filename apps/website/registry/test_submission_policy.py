@@ -40,6 +40,34 @@ class SubmissionPolicyTests(TestCase):
         self.valid.start()
         self.addCleanup(self.valid.stop)
 
+    @override_settings(STAGING_ENVIRONMENT=True)
+    def test_staging_admin_preview_allows_only_manual_approval(self):
+        from administration.models import ReleaseConfiguration
+
+        controls = ReleaseConfiguration.objects.create(rr2=False, rr2_admin_preview=True)
+        submission = self.submission()
+        missing_evidence = self.submission(generated=1784800200, url="")
+        for reviewer, automatic in ((None, False), (self.owner, False), (self.staff, True)):
+            with self.assertRaisesMessage(ApprovalBlocked, "not open yet"):
+                approve_submission(submission.pk, reviewer, automatic=automatic)
+        with self.settings(STAGING_ENVIRONMENT=False):
+            with self.assertRaisesMessage(ApprovalBlocked, "not open yet"):
+                approve_submission(submission.pk, self.staff)
+        controls.rr2_admin_preview = False
+        controls.save(update_fields=["rr2_admin_preview"])
+        with self.assertRaisesMessage(ApprovalBlocked, "not open yet"):
+            approve_submission(submission.pk, self.staff)
+        controls.rr2_admin_preview = True
+        controls.save(update_fields=["rr2_admin_preview"])
+        with self.assertRaisesMessage(ApprovalBlocked, "Supply valid VOD evidence"):
+            approve_submission(missing_evidence.pk, self.staff)
+        self.client.force_login(self.staff)
+        response = self.client.post(reverse("admin:registry_runsubmission_approve", args=(submission.pk,)))
+        self.assertEqual(response.status_code, 302)
+        submission.refresh_from_db()
+        self.assertEqual(submission.status, RunSubmission.Status.APPROVED)
+        self.assertEqual(submission.reviewed_by, self.staff)
+
     def test_clock_evidence_uses_readable_values_and_keeps_raw_details(self):
         from .run_review import _event_rows
         event = {"sequence": 1, "event_type": "run.clock.repaired", "payload": {
