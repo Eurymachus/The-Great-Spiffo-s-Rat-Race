@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
 from django.contrib.admin.models import LogEntry
-from django.test import TestCase
+from django.test import Client, TestCase
 from django.urls import reverse
 
 from . import run_exports
@@ -728,6 +728,64 @@ class RunSubmissionTests(TestCase):
         )
         self.client.force_login(self.participant)
 
+    def test_async_missing_channel_vod_keeps_validation_on_channel_and_accepts_retry(self):
+        path = reverse("registry:submit_run")
+        account = StreamingAccount.objects.create(
+            participant=self.participant, provider="twitch",
+            provider_identity="channel-retry", channel_identity="channel-retry",
+        )
+        video = StreamingMedia.objects.create(
+            account=account, kind=StreamingMedia.Kind.VIDEO, provider_media_id="42",
+            title="Broadcast", canonical_url="https://www.twitch.tv/videos/42",
+            published_at=datetime.now(tz=timezone.utc),
+        )
+        data = {
+            "run_export": make_export(), "evidence_source": "channel", "evidence_provider": "twitch",
+            "evidence_start_seconds": "00:01:00", "evidence_end_seconds": "00:02:00",
+        }
+        missing = self.client.post(path, data, HTTP_ACCEPT="application/json")
+        self.assertEqual(missing.status_code, 400)
+        self.assertEqual(missing.json()["errors"]["evidence_video"][0]["code"], "required_evidence")
+        self.assertNotIn("manual_evidence_url", missing.json()["errors"])
+        self.assertFalse(RunSubmission.objects.exists())
+        html = self.client.post(path, data)
+        self.assertContains(html, 'name="evidence_source" value="channel"')
+        self.assertContains(html, "Select a Twitch or YouTube broadcast from your channel")
+        retry = self.client.post(path, {**data, "evidence_video": str(video.pk)}, HTTP_ACCEPT="application/json")
+        self.assertEqual(retry.json(), {"ok": True, "redirect": reverse("registry:account")})
+        submitted = RunSubmission.objects.get()
+        self.assertEqual(submitted.evidence_url, video.canonical_url)
+        self.assertEqual((submitted.evidence_start_seconds, submitted.evidence_end_seconds), (60, 120))
+
+    def test_async_explicit_source_rejects_stale_or_invalid_evidence_and_keeps_csrf(self):
+        path = reverse("registry:submit_run")
+        data = {"run_export": make_export(), "evidence_source": "url"}
+        for url, code in (("", "required_evidence"), ("https://example.com/watch", "required_evidence")):
+            with self.subTest(url=url):
+                response = self.client.post(path, {**data, "manual_evidence_url": url}, HTTP_ACCEPT="application/json")
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(response.json()["errors"]["manual_evidence_url"][0]["code"], code)
+        stale = self.client.post(path, {
+            **data, "evidence_source": "channel", "manual_evidence_url": "https://www.twitch.tv/videos/42",
+        }, HTTP_ACCEPT="application/json")
+        self.assertEqual(stale.status_code, 400)
+        self.assertIn("evidence_video", stale.json()["errors"])
+        self.assertFalse(RunSubmission.objects.exists())
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.participant)
+        self.assertEqual(csrf_client.post(path, data, HTTP_ACCEPT="application/json").status_code, 403)
+
+    def test_async_optional_mode_accepts_empty_evidence(self):
+        ChallengeMode.objects.filter(key="TGSRR_CDDA").update(evidence_required=False)
+        path = reverse("registry:submit_run")
+        self.assertNotContains(self.client.get(path), "data-evidence-always-required")
+        response = self.client.post(path, {
+            "run_export": make_export(challenge={"id": "TGSRR_CDDA", "gameMode": "The Great Spiffo's Rat Race - CDDA"}),
+            "evidence_source": "channel",
+        }, HTTP_ACCEPT="application/json")
+        self.assertEqual(response.json(), {"ok": True, "redirect": reverse("registry:account")})
+        self.assertEqual(RunSubmission.objects.get().evidence_url, "")
+
     def test_verified_export_creates_run_submission_and_notification(self):
         response = self.client.post(
             reverse("registry:submit_run"), {"manual_evidence_url": "https://www.twitch.tv/videos/123456", "run_export": make_export()}
@@ -1014,6 +1072,20 @@ class RunSubmissionTests(TestCase):
         )
         self.assertContains(response, f'id="run-detail-{active_run.pk}"')
         self.assertContains(response, 'name="return_to_submission" value="1"')
+        self.assertFalse(ChallengeRun.objects.filter(run_id="second-active-run").exists())
+        in_place = self.client.post(
+            reverse("registry:submit_run"),
+            {
+                "manual_evidence_url": "https://www.twitch.tv/videos/123456",
+                "run_export": make_export(
+                    run_id="second-active-run",
+                    challenge={"id": "TGSRR", "gameMode": "The Great Spiffo's Rat Race"},
+                ),
+            },
+            HTTP_ACCEPT="application/json",
+        )
+        self.assertEqual(in_place.status_code, 400)
+        self.assertIn(f'data-run-detail-open="run-detail-{active_run.pk}"', in_place.json()["blocked_html"])
         self.assertFalse(ChallengeRun.objects.filter(run_id="second-active-run").exists())
 
     def test_configured_mode_limit_allows_more_than_one_active_run(self):

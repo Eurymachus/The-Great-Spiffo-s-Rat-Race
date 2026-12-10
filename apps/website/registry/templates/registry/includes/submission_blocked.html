@@ -1,0 +1,25 @@
+  {% if submission_blocked_message %}
+  <dialog class="submission-blocked-modal" data-submission-blocked-dialog aria-labelledby="submission-blocked-title">
+    <header>
+      <div><p class="dashboard-panel-kicker">Submission blocked</p><strong id="submission-blocked-title">This character cannot be submitted</strong></div>
+      <button type="button" class="run-detail-close" data-submission-blocked-close>Close</button>
+    </header>
+    <div class="submission-blocked-content">
+      <p>{{ submission_blocked_message }}</p>
+      <div class="submission-blocked-actions">
+        {% if submission_blocked_run %}<button
+          type="button"
+          class="submission-blocked-view-run"
+          data-submission-blocked-run
+          data-run-detail-open="run-detail-{{ submission_blocked_run.pk }}"
+          aria-haspopup="dialog"
+        >View active run</button>{% endif %}
+        <button type="button" data-submission-blocked-close>Return to form</button>
+      </div>
+    </div>
+  </dialog>
+  {% if submission_blocked_run %}
+    {% include "registry/_run_detail_dialog.html" with run=submission_blocked_run %}
+    {% include "registry/_run_deactivate_dialog.html" with run=submission_blocked_run return_to_submission=True %}
+  {% endif %}
+  {% endif %}

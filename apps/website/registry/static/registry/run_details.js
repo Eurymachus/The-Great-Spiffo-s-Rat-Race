@@ -244,6 +244,7 @@
     };
 
     document.addEventListener("page:loaded", () => initialiseRunDialogs());
+    document.addEventListener("run:dialogs-added", (event) => initialiseRunDialogs(event.target));
     initialiseRunDialogs();
     document.addEventListener("notifications:changed", refreshDashboard);
 })();

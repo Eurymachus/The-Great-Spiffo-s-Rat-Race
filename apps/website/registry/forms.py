@@ -316,6 +316,11 @@ class EvidenceDurationField(forms.IntegerField):
 
 
 class RunSubmissionForm(forms.Form):
+    evidence_source = forms.ChoiceField(
+        choices=(("channel", "From my channel"), ("url", "Paste a video link")),
+        required=False,
+        widget=forms.HiddenInput,
+    )
     additional_vod_urls = forms.CharField(
         label="Additional broadcasts", required=False, max_length=5000,
         widget=forms.Textarea(attrs={"rows": 3}),
@@ -422,6 +427,7 @@ class RunSubmissionForm(forms.Form):
         selected = cleaned.get("evidence_video")
         provider = cleaned.get("evidence_provider")
         manual = cleaned.get("manual_evidence_url")
+        source = cleaned.get("evidence_source") if "run_export" in self.fields else ""
         if cleaned.get("run_export"):
             from .run_exports import InvalidRunExport
             from .run_block_cache import decode_run_export_cached
@@ -435,9 +441,25 @@ class RunSubmissionForm(forms.Form):
                 mode = resolve_challenge_mode(decoded.challenge_id, decoded.challenge_game_mode)
                 if not mode or mode.evidence_required:
                     media = self.media_by_id.get(selected)
-                    url = media.canonical_url if media else manual
+                    url = (
+                        manual if source == "url" else
+                        media.canonical_url if media else
+                        manual if not source else ""
+                    )
+                    evidence_field = "evidence_video" if source == "channel" else "manual_evidence_url"
                     if not url or not parse_vod_url(url):
-                        self.add_error("manual_evidence_url", "This challenge requires evidence. Select a Twitch or YouTube broadcast, or enter a valid VOD URL.")
+                        message = {
+                            "channel": "This challenge requires evidence. Select a Twitch or YouTube broadcast from your channel.",
+                            "url": "This challenge requires evidence. Enter a valid Twitch or YouTube VOD URL.",
+                        }.get(source, "This challenge requires evidence. Select a Twitch or YouTube broadcast, or enter a valid VOD URL.")
+                        if not self.has_error(evidence_field):
+                            self.add_error(evidence_field, forms.ValidationError(message, code="required_evidence"))
+                if source == "url" and manual and not parse_vod_url(manual) and not self.has_error("manual_evidence_url"):
+                    self.add_error("manual_evidence_url", "Enter a valid Twitch or YouTube VOD URL.")
+                if source == "channel" and manual:
+                    self.add_error("evidence_video", "Select a broadcast from this tab or switch to Paste a video link.")
+                if source == "url" and (selected or cleaned.get("evidence_clips")):
+                    self.add_error("manual_evidence_url", "Enter a VOD URL without selecting channel media.")
 
         if selected and selected not in self.media_by_id:
             self.add_error("evidence_video", "Choose a broadcast from your connected channel.")
@@ -451,7 +473,7 @@ class RunSubmissionForm(forms.Form):
             ]
             if invalid_clips:
                 self.add_error("evidence_clips", "Choose clips from your connected channel.")
-        if selected and manual:
+        if selected and manual and not source:
             self.add_error(
                 "manual_evidence_url",
                 "Choose a recent broadcast or enter a URL, not both.",

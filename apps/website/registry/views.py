@@ -34,6 +34,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils import timezone
 from django.utils.timesince import timesince
 from django.views.decorators.http import require_http_methods
+from django.template.loader import render_to_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.debug import sensitive_post_parameters
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -58,6 +59,7 @@ from .forms import (
 )
 from .avatar_moderation import InvalidAvatar, remove_avatar, submit_avatar
 from .models import (
+    ChallengeMode,
     ChallengeRun,
     LegacyRun,
     LegacyRunClaim,
@@ -958,7 +960,6 @@ def leaderboard(request):
 @require_http_methods(["GET"])
 def mode_rankings(request, edition, mode):
     from copy import copy
-    from .models import ChallengeMode
     from .ranking_pages import RANKING_EDITIONS, RANKING_MODES
 
     variant = RANKING_MODES.get(edition, {}).get(mode)
@@ -1197,6 +1198,7 @@ def account_dashboard_fragment(request):
 @login_required
 @require_http_methods(["GET", "POST"])
 def submit_run(request):
+    wants_json = request.method == "POST" and request.headers.get("Accept") == "application/json"
     connected_streaming_accounts = list(
         request.user.streaming_accounts.filter(
             status=StreamingAccount.Status.CONNECTED,
@@ -1463,7 +1465,21 @@ def submit_run(request):
                         message="Your Rat Race export was received. Check your submission status for approval or evidence requests.",
                         destination=reverse("registry:account"),
                     )
+                    if wants_json:
+                        return JsonResponse({"ok": True, "redirect": reverse("registry:account")})
                     return redirect("registry:account")
+    if wants_json:
+        payload = {"ok": False, "errors": form.errors.get_json_data()}
+        if submission_blocked_message:
+            payload["blocked_html"] = render_to_string(
+                "registry/includes/submission_blocked.html",
+                {
+                    "submission_blocked_message": submission_blocked_message,
+                    "submission_blocked_run": submission_blocked_run,
+                },
+                request=request,
+            )
+        return JsonResponse(payload, status=400)
     return render(
         request,
         "registry/submit_run.html",
@@ -1484,6 +1500,7 @@ def submit_run(request):
             "submission_clips": submission_clips,
             "selected_video_id": selected_video_id,
             "selected_clip_ids": selected_clip_ids,
+            "all_modes_require_evidence": not ChallengeMode.objects.filter(evidence_required=False).exists(),
         },
     )
 

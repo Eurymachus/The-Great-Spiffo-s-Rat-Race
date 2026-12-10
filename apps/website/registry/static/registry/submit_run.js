@@ -43,11 +43,13 @@ window.RatRacePages.register((pageSignal) => {
     }
 
     const sourceChoice = document.querySelector("[data-source-choice]");
+    const sourceInput = document.querySelector("#id_evidence_source");
     if (sourceChoice) {
         const panels = [...document.querySelectorAll("[data-source-panel]")];
         const urlInput = document.querySelector("#id_manual_evidence_url");
         const choices = [...sourceChoice.querySelectorAll('[role="tab"]')];
         const selectSource = (selected, focus = false) => {
+            if (sourceInput) sourceInput.value = selected;
             choices.forEach(tab => {
                 const active = tab.dataset.source === selected;
                 tab.setAttribute("aria-selected", String(active));
@@ -74,7 +76,9 @@ window.RatRacePages.register((pageSignal) => {
             }, {signal: pageSignal});
         });
         sourceChoice.hidden = false;
-        selectSource(urlInput?.value || !document.querySelector("[data-video-picker]") ? "url" : "channel");
+        selectSource(sourceInput?.value === "channel" || sourceInput?.value === "url"
+            ? sourceInput.value
+            : (urlInput?.value || !document.querySelector("[data-video-picker]") ? "url" : "channel"));
     }
 
     const exportTextarea = document.querySelector("#id_run_export");
@@ -88,10 +92,9 @@ window.RatRacePages.register((pageSignal) => {
 
     const submissionForm = document.querySelector("[data-run-submission-form]");
     const vodInput = submissionForm?.querySelector("#id_manual_evidence_url");
-    const vodHelper = submissionForm?.querySelector("[data-vod-helper]");
     let showSubmissionFieldError;
     let clearSubmissionFieldError;
-    if (vodInput && vodHelper) {
+    if (vodInput) {
         // Match the supported formats in vod_evidence.parse_vod_url.
         const isVodUrl = (value) => {
             try {
@@ -111,27 +114,24 @@ window.RatRacePages.register((pageSignal) => {
         };
         const serverError = submissionForm.querySelector(".errorlist");
         const serverErrorField = serverError?.closest(".field, .submission-export-input")?.querySelector("textarea, input:not([type=hidden]):not([type=file]), select");
-        const popup = window.RatRaceHint.create({
-            anchor: vodInput, element: vodHelper, placement: "bottom", type: "error", signal: pageSignal,
-        });
-        const describedBy = vodInput.getAttribute("aria-describedby") || "";
-        vodInput.setAttribute("aria-describedby", `${describedBy} vod-validation-helper`.trim());
+        const currentSourceTab = () => sourceChoice?.querySelector('[aria-selected="true"]');
+        const sourceErrors = new Set(["evidence_video", "manual_evidence_url", "evidence_source"]);
         let typingTimer;
+        let requiredEvidenceExport;
+        let pending = false;
         const revealError = (field) => {
             if (!field) return;
-            const panel = field.closest("[data-source-panel]");
-            if (panel?.hidden && sourceChoice) {
-                const choice = sourceChoice.querySelector(`[data-source="${panel.dataset.sourcePanel}"]`);
-                if (choice) choice.click();
-            }
             const details = field.closest("details");
             if (details) details.open = true;
             field.focus({preventScroll: true});
-            field.scrollIntoView({block: "center", behavior: "auto"});
+            const rect = field.getBoundingClientRect();
+            if (rect.top < 120 || rect.bottom > window.innerHeight) {
+                field.scrollIntoView({block: "center", behavior: "instant"});
+            }
         };
         const fieldHints = new Map();
-        const showFieldError = (field, message = field.validationMessage) => {
-            if (!field || field === vodInput) return;
+        const showFieldError = (field, message = field?.validationMessage, placement = "bottom") => {
+            if (!field) return;
             if (!field.matches("input, textarea, select, button")) field.tabIndex = -1;
             let entry = fieldHints.get(field);
             if (!entry) {
@@ -147,7 +147,7 @@ window.RatRacePages.register((pageSignal) => {
                 helper.append(label, close);
                 field.setAttribute("aria-describedby", `${field.getAttribute("aria-describedby") || ""} ${helper.id}`.trim());
                 entry = {label, popup: window.RatRaceHint.create({
-                    anchor: field, element: helper, placement: "bottom", type: "error", signal: pageSignal,
+                    anchor: field, element: helper, placement, type: "error", signal: pageSignal,
                 })};
                 fieldHints.set(field, entry);
             }
@@ -162,20 +162,42 @@ window.RatRacePages.register((pageSignal) => {
         };
         showSubmissionFieldError = showFieldError;
         clearSubmissionFieldError = clearFieldError;
+        const clearSourceError = () => {
+            sourceChoice?.querySelectorAll('[role="tab"]').forEach(clearFieldError);
+            vodInput.removeAttribute("aria-invalid");
+        };
+        const showSourceError = (message, focus = true, invalidateUrl = false) => {
+            const field = currentSourceTab() || vodInput;
+            if (invalidateUrl) vodInput.setAttribute("aria-invalid", "true");
+            if (focus) revealError(field);
+            showFieldError(field, message, "top");
+        };
+        const feedback = submissionForm.querySelector("[data-submission-feedback]");
+        const showFeedback = (message) => {
+            feedback.textContent = message;
+            feedback.hidden = false;
+            feedback.focus();
+        };
+        const fieldForError = (name) => submissionForm.querySelector({
+            run_export: exportPaste?.open ? "#id_run_export" : ".submission-export-choose",
+            evidence_provider: ".submission-provider-selector",
+            evidence_clips: "[data-clips-open]",
+        }[name] || `#id_${name}`);
         // Keep server messages as a no-JavaScript fallback, then float them by
         // their visible control (media selects themselves are visually hidden).
         const serverFields = [];
         submissionForm.querySelectorAll("[data-field-errors]").forEach((errors) => {
             if (!errors.textContent.trim()) return;
             const name = errors.dataset.fieldErrors;
-            const selector = {
-                evidence_video: "[data-video-picker]",
-                evidence_provider: ".submission-provider-selector",
-                evidence_clips: "[data-clips-open]",
-            }[name] || `#id_${name}`;
-            const field = submissionForm.querySelector(selector) || vodInput;
-            if (!field.matches("input, textarea, select, button")) field.tabIndex = -1;
+            const field = fieldForError(name);
             const message = errors.textContent.trim();
+            if (sourceErrors.has(name)) {
+                errors.hidden = true;
+                serverFields.push({source: true, message});
+                return;
+            }
+            if (!field) return;
+            if (!field.matches("input, textarea, select, button")) field.tabIndex = -1;
             errors.hidden = true;
             serverFields.push({field, message});
             let unresolved = true;
@@ -190,35 +212,120 @@ window.RatRacePages.register((pageSignal) => {
                 message: "Please correct the highlighted errors.", signal: pageSignal,
             });
         };
-        const validateVod = () => {
+        const invalidVodMessage = "Enter a valid Twitch or YouTube VOD link.";
+        const validateVod = (showHint = false) => {
             clearTimeout(typingTimer);
-            if (vodInput.disabled) { popup.hide(); return true; }
-            const invalid = Boolean(vodInput.value.trim()) && !isVodUrl(vodInput.value);
-            const serverErrors = vodHelper.querySelector("[data-vod-server-errors]");
-            const hasServerError = Boolean(serverErrors?.textContent.trim());
-            if (invalid || hasServerError) popup.show(); else popup.hide();
-            vodInput.setAttribute("aria-invalid", String(invalid || hasServerError));
-            vodInput.setCustomValidity(invalid ? "Enter a valid Twitch or YouTube VOD link." : "");
+            const invalid = !vodInput.disabled && Boolean(vodInput.value.trim()) && !isVodUrl(vodInput.value);
+            vodInput.setCustomValidity(invalid ? invalidVodMessage : "");
+            if (invalid && showHint) showSourceError(invalidVodMessage, false, true);
             return !invalid;
         };
         vodInput.addEventListener("input", () => {
-            vodHelper.querySelector("[data-vod-server-errors]")?.replaceChildren();
+            clearSourceError();
             vodInput.setCustomValidity("");
             clearTimeout(typingTimer);
-            typingTimer = setTimeout(validateVod, 500);
+            typingTimer = setTimeout(() => validateVod(true), 500);
         });
-        vodInput.addEventListener("blur", validateVod);
-        sourceChoice?.addEventListener("change", validateVod, {signal: pageSignal});
+        vodInput.addEventListener("blur", () => validateVod(true));
+        sourceChoice?.addEventListener("change", () => {
+            clearSourceError();
+            validateVod();
+        }, {signal: pageSignal});
+        const selectedVideo = submissionForm.querySelector("#id_evidence_video");
+        selectedVideo?.addEventListener("change", clearSourceError);
+        exportTextarea?.addEventListener("input", clearSourceError);
         // Handle native constraints ourselves so hidden export fields can be revealed.
         submissionForm.noValidate = true;
-        submissionForm.addEventListener("submit", (event) => {
-            validateVod();
+        submissionForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (pending) return;
+            feedback.hidden = true;
+            clearSourceError();
+            if (!validateVod()) {
+                showSourceError(invalidVodMessage, true, true);
+                return;
+            }
             const invalid = [...submissionForm.elements].find((field) => field.willValidate && !field.validity.valid);
             if (invalid) {
-                event.preventDefault();
                 invalid.setAttribute("aria-invalid", "true");
                 notifyErrors(invalid);
                 showFieldError(invalid);
+                return;
+            }
+            const data = new FormData(submissionForm);
+            const source = data.get("evidence_source");
+            const submittedExport = data.get("run_export");
+            const evidence = source === "channel" ? data.get("evidence_video") : data.get("manual_evidence_url");
+            const evidenceRequired = submissionForm.hasAttribute("data-evidence-always-required") ||
+                requiredEvidenceExport === submittedExport;
+            if (!evidence?.trim() && evidenceRequired) {
+                showSourceError(source === "channel"
+                    ? "This challenge requires evidence. Select a broadcast from your channel."
+                    : "This challenge requires evidence. Enter a Twitch or YouTube VOD URL.");
+                return;
+            }
+            const submit = submissionForm.querySelector('button[type="submit"]:not([form])');
+            const originalLabel = submit.textContent;
+            let navigating = false;
+            pending = true;
+            submit.disabled = true;
+            submit.textContent = "Verifying...";
+            try {
+                const response = await fetch(submissionForm.action, {
+                    method: "POST",
+                    body: data,
+                    credentials: "same-origin",
+                    headers: {"Accept": "application/json"},
+                    signal: pageSignal,
+                });
+                const payload = await response.json();
+                if (response.ok && payload.ok && payload.redirect) {
+                    window.location.assign(payload.redirect);
+                    navigating = true;
+                    return;
+                }
+                if (!payload.errors) throw new Error("Submission response could not be verified.");
+                if (payload.blocked_html) {
+                    const container = document.querySelector("[data-submission-blocked-content]");
+                    container.innerHTML = payload.blocked_html;
+                    container.dispatchEvent(new Event("run:dialogs-added", {bubbles: true}));
+                    openBlockedDialog(container.querySelector("[data-submission-blocked-dialog]"));
+                    return;
+                }
+                const errors = Object.entries(payload.errors);
+                const currentEvidence = source === "channel" ? selectedVideo?.value : vodInput.value;
+                const sourceError = errors.find(([name]) => sourceErrors.has(name));
+                if (sourceError?.[1].some(({code}) => code === "required_evidence")) {
+                    requiredEvidenceExport = submittedExport;
+                }
+                if (sourceError && sourceInput?.value === source && exportTextarea.value === submittedExport &&
+                    (currentEvidence || "") === (evidence || "")) {
+                    showSourceError(sourceError[1][0].message, true, source === "url");
+                    return;
+                }
+                for (const [name, messages] of errors) {
+                    if (sourceErrors.has(name)) continue;
+                    const field = fieldForError(name);
+                    if (field) {
+                        if (!field.matches("input, textarea, select, button")) field.tabIndex = -1;
+                        revealError(field);
+                        showFieldError(field, messages[0].message);
+                    } else {
+                        showFeedback(messages[0].message);
+                    }
+                    return;
+                }
+                showFeedback("Review your evidence selection and submit again.");
+            } catch {
+                if (!pageSignal.aborted) {
+                    showFeedback("Could not confirm the submission. Your form is still here. Check your dashboard before trying again.");
+                }
+            } finally {
+                if (!navigating) {
+                    pending = false;
+                    submit.disabled = false;
+                    submit.textContent = originalLabel;
+                }
             }
         });
         submissionForm.addEventListener("input", (event) => {
@@ -227,11 +334,14 @@ window.RatRacePages.register((pageSignal) => {
             }
         });
         if (serverError && !document.querySelector("[data-submission-blocked-dialog]")) {
-            const field = serverFields[0]?.field || serverErrorField;
-            if (field) field.setAttribute("aria-invalid", "true");
-            notifyErrors(field || vodInput);
-            if (serverFields.length) showFieldError(serverFields[0].field, serverFields[0].message);
-            validateVod();
+            const first = serverFields[0];
+            const field = first?.field || serverErrorField;
+            if (first?.source) {
+                showSourceError(first.message);
+            } else if (field) {
+                notifyErrors(field);
+                if (first) showFieldError(field, first.message);
+            }
         }
         pageSignal.addEventListener("abort", () => {
             clearTimeout(typingTimer);
@@ -338,8 +448,8 @@ window.RatRacePages.register((pageSignal) => {
         element.textContent = formatDuration(element.dataset.durationSeconds);
     });
 
-    const blockedDialog = document.querySelector("[data-submission-blocked-dialog]");
-    if (blockedDialog) {
+    function openBlockedDialog(blockedDialog) {
+        if (!blockedDialog) return;
         blockedDialog.querySelectorAll("[data-submission-blocked-close]").forEach((button) => {
             button.addEventListener("click", () => blockedDialog.close());
         });
@@ -352,6 +462,7 @@ window.RatRacePages.register((pageSignal) => {
         if (typeof blockedDialog.showModal === "function") blockedDialog.showModal();
         else blockedDialog.setAttribute("open", "");
     }
+    openBlockedDialog(document.querySelector("[data-submission-blocked-dialog]"));
 
     const videoSelect = document.querySelector("#id_evidence_video");
     const videoPicker = document.querySelector("[data-video-picker]");
