@@ -20,13 +20,20 @@ from the four known board paths and bounded state. Browser Back also
 restores the board. Direct runs link to the corresponding mode board.
 Breadcrumbs describe the page hierarchy on either journey.
 
-The prior staging checkpoint is `0fce1cbe`. Desktop and mobile browser
-fixtures covered the populated Hall of Fame journey through profile and
-run, keyboard tabs, the build dialog, and explicit and browser Back
-restoration. A read-only staging query confirmed Truman McLain's approved
-record, starting build and progress. The signed-out in-app browser
-encountered the existing construction gate, so the real row still needs
-signed-in visual review.
+Staging web and worker run `1e52bc80` through proxy 8009. The guarded
+handoff verified checkpoint `backup-20261209T040014Z-37374c30` and stored
+rollback for `0fce1cbe` under
+`G:\RatRace_Staging\backup-operations\paired-deploy-1e52bc80`. Staging
+readiness and both served assets matched the release. Production remained
+ready on `c387c8ef` with signup returning HTTP 200.
+
+All 68 Django tests passed. Desktop and mobile browser fixtures covered
+the populated Hall of Fame journey through profile and run, keyboard
+tabs, the build dialog, and explicit and browser Back restoration. A
+read-only staging query confirmed Truman McLain's approved record,
+starting build and progress. The signed-out in-app browser encountered
+the existing construction gate, so the real row still needs signed-in
+visual review.
 
 ## In-place tracker submission validation (10 December 2026)
 
