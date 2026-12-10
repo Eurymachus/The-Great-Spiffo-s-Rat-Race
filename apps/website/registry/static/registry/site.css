@@ -4435,13 +4435,18 @@ html.menu-enhanced .site-header-controls .notification-popup-footer a { display:
     inset-inline-end: .25rem;
     transform: translateY(-50%);
 }
-.ranking-survivor-name { display: inline-flex; align-items: center; gap: .35rem; }
+.rankings-page .managed-ranking-panel .managed-ranking-column-survivor { min-width: 11rem; }
+.ranking-survivor-name { display: flex; align-items: center; gap: .45rem; }
+.ranking-survivor-label { min-width: 0; overflow-wrap: anywhere; }
+.ranking-survivor-label .leaderboard-text-action { width: auto; text-align: start; }
 .ranking-survivor-name .leaderboard-build-action {
     flex: 0 0 auto;
+    width: auto;
     min-width: 1.75rem;
     min-height: 1.75rem;
     padding: .15rem;
     border: 0;
+    cursor: pointer;
 }
 .ranking-survivor-name .leaderboard-build-action img { width: 1.4rem; height: 1.4rem; }
 .ranking-survivor-name .leaderboard-build-action:focus-visible {

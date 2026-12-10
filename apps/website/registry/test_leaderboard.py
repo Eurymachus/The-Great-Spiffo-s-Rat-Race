@@ -67,6 +67,7 @@ class LeaderboardTests(TestCase):
                         self.assertNotContains(response, f"Survivor {suffix}")
                 if survivor == "42":
                     self.assertNotContains(response, "data-build-open")
+                    self.assertContains(response, '<span class="ranking-survivor-label">')
         path = "/rankings/rr2/standard/"
         guest = self.client.get(path)
         self.assertContains(guest, 'aria-label="Show Survivor 41 build" aria-haspopup="dialog"')
@@ -78,6 +79,9 @@ class LeaderboardTests(TestCase):
         dialog_id = re.search(r'data-build-open="([^"]+)"', cell[1])[1]
         self.assertTrue(dialog_id.endswith(str(standard.pk)))
         self.assertIn(f'id="{dialog_id}" aria-labelledby="{dialog_id}-title"', signed_in)
+        self.assertIn('<span class="ranking-survivor-label">', cell[1])
+        self.assertNotIn("Profession_custom.png", cell[1])
+        self.assertIn("Profession_custom.png", signed_in.split(f'id="{dialog_id}"', 1)[1].split("</dialog>", 1)[0])
         self.assertLess(cell[1].index("data-build-open"), cell[1].index(">Survivor 41</a>"))
         self.assertEqual(self.client.get("/rankings/rr1/cdda/").status_code, 404)
         for path in ("leaderboard", "hall-of-fame", "legacyleaderboard", "legacyhalloffame"):

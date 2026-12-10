@@ -60,8 +60,9 @@
             <td class="managed-ranking-column-survivor" data-sort-value="{{ entry.survivor }}">
               {% if combined %}<span class="ranking-survivor-name">{% endif %}
               {% if show_inline_build and entry.has_starting_build %}{% include "registry/includes/ranking_build_button.html" %}{% endif %}
+              {% if combined %}<span class="ranking-survivor-label">{% endif %}
               {% if entry.run and config.show_details %}{% if request.user.is_authenticated %}<a href="{% url 'registry:public_run_detail' entry.run.pk %}">{{ entry.survivor }}</a>{% else %}<button type="button" class="leaderboard-text-action" data-access-prompt-open data-access-title="Sign in to view survivor details" data-access-message="Create a Rat Race account or sign in to view this survivor's detailed character and run information." data-access-destination="{% url 'registry:public_run_detail' entry.run.pk %}">{{ entry.survivor }}</button>{% endif %}{% else %}{{ entry.survivor|default:"-" }}{% endif %}
-              {% if combined %}</span>{% endif %}
+              {% if combined %}</span></span>{% endif %}
             </td>
           {% elif column == "build" %}<td class="managed-ranking-build">{% if entry.run and config.show_build %}{% include "registry/includes/ranking_build_button.html" %}{% else %}-{% endif %}</td>
           {% elif column == "progress" %}<td class="managed-ranking-column-progress" data-sort-value="{{ entry.completion }}"><div class="managed-ranking-progress"><span style="width:{{ entry.completion }}%"></span><strong>{{ entry.completion|floatformat:2 }}%</strong></div></td>
