@@ -22,7 +22,7 @@
       </section>
       <div class="run-record-strip">
           <p>Submitted by <strong>{% if can_view_strip_participant %}<a href="{% url 'admin:registry_participant_change' original.submitter_id %}?return_to={{ request.get_full_path|urlencode }}">{{ original.submitter|default:"Former Rat Racer" }}</a>{% else %}{{ original.submitter|default:"Former Rat Racer" }}{% endif %}</strong></p>
-        <div class="run-banner-statuses">
+        <div class="run-banner-statuses" id="submission-review-reasons">
           <span class="run-review-status status-{{ original.status }}">{{ original.moderator_status }}</span>
           {% if review_unavailable %}<span class="run-review-status finding-warning">Review unavailable: run {{ original.run.get_lifecycle_status_display|lower }}</span>{% endif %}
           {% for reason in current_review_reasons %}

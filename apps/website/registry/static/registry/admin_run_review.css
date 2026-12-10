@@ -528,6 +528,10 @@ a.run-context-button:hover { background: var(--button-hover-bg); }
 .challenge-run-more-filter-fields { max-height: 70vh; overflow-y: auto; }
 
 .challenge-run-results td small { display: block; margin-top: .35rem; }
+.challenge-run-registry #result_list tbody tr > :is(th, td) { vertical-align: top; }
+.challenge-run-registry #result_list thead th:nth-child(n+2) { width: auto; }
+.challenge-run-registry #result_list tbody th { overflow-wrap: anywhere; }
+.challenge-run-submission-summary { min-width: 8rem; }
 
 
 .run-table-tabs { display:flex; align-items:stretch; gap:1rem; border-bottom:1px solid var(--hairline-color); background:var(--darkened-bg); padding: .5rem .75rem 0; }

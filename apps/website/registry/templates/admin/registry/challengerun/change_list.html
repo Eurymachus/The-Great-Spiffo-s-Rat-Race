@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20260912-chips-5">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-review-summary">
 {% endblock %}
 
 {% block breadcrumbs %}
@@ -70,7 +70,14 @@
           <td>{% if run.status == "official" %}<span class="run-review-list-badge status-approved"><span aria-hidden="true">✓</span> Verified</span>{% else %}<span class="run-review-list-badge finding-warning">Pending first approval</span>{% endif %}</td>
           <td>{{ run.current_kills }}</td>
           <td>{{ run.event_sequence }}</td>
-          <td><span data-submission-count="{{ run.submission_count }}">{{ run.submission_count }}</span>{% if run.needs_review %}<small>Review required</small>{% endif %}{% if run.needs_evidence %}<small>Awaiting evidence</small>{% endif %}{% for finding in run.review_findings %}<small>{{ finding }}</small>{% endfor %}</td>
+          <td class="challenge-run-submission-summary">
+            <span data-submission-count="{{ run.submission_count }}">{{ run.submission_count }}</span>
+            {% if run.needs_review %}<small>Review required</small>{% endif %}
+            {% if run.needs_evidence %}<small>Awaiting evidence</small>{% endif %}
+            {% if run.review_finding_count %}
+              <small>{% if run.review_findings_url %}<a href="{{ run.review_findings_url }}#submission-review-reasons">{% endif %}{{ run.review_finding_count }} review finding{{ run.review_finding_count|pluralize }}{% if run.review_findings_url %}</a>{% endif %}</small>
+            {% endif %}
+          </td>
           <td>{{ run.updated_at|date:"j M Y, H:i" }}</td>
           <td><a class="run-context-button" href="{% if run.direct_review_url %}{{ run.direct_review_url }}{% else %}{% url 'admin:registry_challengerun_change' run.pk %}?tab={% if run.needs_review or run.needs_evidence %}submissions{% elif selected_audit or selected_vod %}audits{% else %}overview{% endif %}{% endif %}">{% if run.needs_review %}Review{% elif run.needs_evidence %}View evidence{% elif selected_audit or selected_vod %}Open audits{% else %}Open run{% endif %}</a></td>
         </tr>

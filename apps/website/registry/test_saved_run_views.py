@@ -63,6 +63,36 @@ class SavedRunViewTests(TestCase):
         self.submission(generated=1784800200)
         self.assertEqual(self.client.get(self.url, {"view": RunSavedView.objects.get(system_key="review").pk}).context_data["filtered_count"], 1)
 
+    def test_review_queue_compacts_findings_and_keeps_full_review_permission(self):
+        from django.contrib.auth.models import Permission
+        from .run_review import current_review_reasons
+
+        submission = self.submission()
+        warnings = [f"Sample mod {number:02d} has no approved ruling" for number in range(1, 33)]
+        submission.routing_reasons = [*warnings, warnings[0]]
+        submission.save(update_fields=["routing_reasons"])
+        findings = current_review_reasons(submission)
+        detail_url = reverse("admin:registry_runsubmission_change", args=(submission.pk,))
+        self.client.force_login(self.staff)
+        queue = self.client.get(self.url)
+        self.assertContains(queue, f"{len(findings)} review findings")
+        self.assertContains(queue, "#submission-review-reasons")
+        self.assertNotContains(queue, warnings[0])
+        self.assertNotContains(queue, warnings[-1])
+        detail = self.client.get(detail_url)
+        self.assertContains(detail, 'id="submission-review-reasons"')
+        for warning in warnings:
+            self.assertContains(detail, warning)
+
+        self.owner.is_staff = True
+        self.owner.save(update_fields=["is_staff"])
+        self.owner.user_permissions.add(Permission.objects.get(codename="view_challengerun"))
+        self.client.force_login(self.owner)
+        limited_queue = self.client.get(self.url)
+        self.assertContains(limited_queue, f"{len(findings)} review findings")
+        self.assertNotContains(limited_queue, detail_url)
+        self.assertEqual(self.client.get(detail_url).status_code, 403)
+
     def test_vod_window_and_unknown_date(self):
         from django.utils import timezone
         from datetime import timedelta

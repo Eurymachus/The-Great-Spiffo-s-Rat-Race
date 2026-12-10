@@ -23,7 +23,7 @@ from django.template.response import TemplateResponse
 from django.urls import reverse
 from django.utils import timezone
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 
 from .models import (
@@ -1495,15 +1495,22 @@ class ChallengeRunAdmin(RunModerationHistoryMixin, admin.ModelAdmin):
             page_number = 1
         page = paginator.get_page(page_number)
         from django.db.models import Prefetch
+        from .run_review import current_review_reasons
         page.object_list = page.object_list.prefetch_related(Prefetch(
             "submissions", queryset=RunSubmission.objects.filter(status__in=("received", "awaiting_evidence")).order_by("submitted_at", "pk"), to_attr="pending_reviews"))
+        submission_admin = self.admin_site._registry[RunSubmission]
         for run in page.object_list:
             oldest = run.pending_reviews[0] if run.pending_reviews else None
-            run.direct_review_url = (reverse("admin:registry_runsubmission_change", args=(oldest.pk,)) + "?return_to_run=1&run_tab=submissions") if oldest and params.get("work") == "review" else ""
-            if params.get("audit") and not run.direct_review_url and run.approved_submission_id:
+            run.review_findings_url = ""
+            if oldest and submission_admin.has_view_or_change_permission(request, oldest):
+                run.review_findings_url = reverse("admin:registry_runsubmission_change", args=(oldest.pk,)) + "?return_to_run=1&run_tab=submissions"
+            run.direct_review_url = run.review_findings_url if params.get("work") == "review" else ""
+            if (
+                params.get("audit") and not run.direct_review_url and run.approved_submission_id
+                and submission_admin.has_view_or_change_permission(request, run.approved_submission)
+            ):
                 run.direct_review_url = reverse("admin:registry_runsubmission_change", args=(run.approved_submission_id,)) + "?return_to_run=1&run_tab=audits"
-            from .run_review import current_review_reasons
-            run.review_findings = current_review_reasons(oldest) if oldest else []
+            run.review_finding_count = len(current_review_reasons(oldest)) if oldest else 0
 
 
 
