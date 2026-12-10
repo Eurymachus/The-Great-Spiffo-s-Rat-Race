@@ -348,6 +348,21 @@
     color: var(--body-fg);
     box-shadow: 0 8px 24px #0006;
 }
+@supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
+    .run-review-finding-popover {
+        position: fixed;
+        position-anchor: auto;
+        position-area: block-end span-inline-end;
+        position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+        position-try-order: most-block-size;
+        inset: auto;
+        margin: .45rem .5rem;
+        align-self: start;
+        justify-self: start;
+        max-inline-size: calc(100% - 1rem);
+        max-block-size: min(75vh, 42rem, calc(100% - .9rem));
+    }
+}
 .run-review-finding-popover > header {
     position: sticky;
     top: 0;
