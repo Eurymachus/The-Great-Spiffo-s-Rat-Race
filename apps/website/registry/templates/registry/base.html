@@ -73,9 +73,10 @@
             }
         })();
     </script>
-  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261211-account-navigation">
+  <link rel="stylesheet" href="{% static 'registry/site.css' %}?v=20261211-grid-borders">
     <script src="{% static 'registry/page_lifecycle.js' %}?v=20260926-1" defer></script>
-    <script src="{% static 'registry/leaderboard.js' %}?v=20261211-account-navigation" defer></script>
+    <script src="{% static 'registry/anchored_hint.js' %}?v=20260927-3" defer></script>
+    <script src="{% static 'registry/leaderboard.js' %}?v=20261211-progress-tooltip" defer></script>
     <script src="{% static 'registry/build_dialog.js' %}?v=20261015-position-1" defer></script>
     <script src="{% static 'registry/privacy_modal.js' %}?v=20261130-url-1" defer></script>
     <script src="{% static 'registry/about_modal.js' %}?v=20261130-1" defer></script>
@@ -86,7 +87,7 @@
     <script src="{% static 'registry/connection_modal.js' %}?v=20260926-1" defer></script>
     <script src="{% static 'registry/gallery.js' %}?v=20260926-2" defer></script>
     <script src="{% static 'registry/community_stats.js' %}?v=20260926-2" defer></script>
-    <script src="{% static 'registry/managed_tabs.js' %}?v=20261211-account-navigation" defer></script>
+    <script src="{% static 'registry/managed_tabs.js' %}?v=20261211-progress-tooltip" defer></script>
     {% if site_theme %}
     <style>
         :root {
@@ -134,7 +135,6 @@
         }
     </style>
     <script src="{% static 'registry/feedback_toast.js' %}?v=20261130-feedback-1" defer></script>
-    <script src="{% static 'registry/anchored_hint.js' %}?v=20260927-3" defer></script>
     <script src="{% static 'registry/injury-body.js' %}?v=20261015-native-1" defer></script>
     <script src="{% static 'registry/run_details.js' %}?v=20261210-submission-dialog" defer></script>
     <script src="{% static 'registry/weight_chart.js' %}?v=20261015-kill-delta-1" defer></script>

@@ -172,7 +172,7 @@ class LeaderboardTests(TestCase):
         for label in ("Outposts", "Kills", "Skills", "Days", "Updated"):
             self.assertContains(sample, f'>{label}<span class="managed-ranking-sort-indicator"', count=2)
         self.assertContains(sample, 'data-ranking-progress-info', count=2)
-        self.assertContains(sample, 'role="tooltip" hidden>Weighted progress combines zombie kills (50%), outposts (25%), and skills (25%).', count=2)
+        self.assertContains(sample, 'role="tooltip" hidden>Weighted progress combines zombie kills (40%), skills (25%), outposts (20%), and expeditions (15%).', count=2)
         self.assertNotContains(sample, '<small>(weighted)</small>')
         self.assertContains(sample, 'data-tabs-instant')
         self.assertContains(sample, 'aria-controls="ranking-panel-hall-of-fame"')
@@ -292,7 +292,7 @@ class LeaderboardTests(TestCase):
         submission.save(update_fields=("projection",))
         entry = build_current_leaderboard()[0]
         self.assertEqual(entry["outposts_completed"], 0)
-        self.assertEqual(entry["completion"], round(25 * 1.5 / 13, 2))
+        self.assertEqual(entry["completion"], round(20 * 1.5 / 13, 2))
         from .run_public import build_public_run_context
         from .models import RunOutpost
         progress = next(item for item in build_public_run_context(run)["progress"] if item["id"] == "outposts")
@@ -303,35 +303,38 @@ class LeaderboardTests(TestCase):
         self.assertAlmostEqual(progress["ratio"], 0.333333 / 13)
 
 
-    def test_weighted_completion_gives_kills_half_of_the_score(self):
+    def test_weighted_completion_gives_kills_forty_percent_of_the_score(self):
         progress = [
             {"id": "kills", "ratio": 1},
             {"id": "outposts", "ratio": 0},
             {"id": "skills", "ratio": 0},
             {"id": "landmarks", "ratio": 1},
         ]
-        self.assertEqual(weighted_completion(progress), 50.0)
+        self.assertEqual(weighted_completion(progress), 40.0)
 
     def test_sparse_export_uses_approved_progress_and_ignores_old_summary(self):
         run = self.create_run("1", {"kills": 0.2, "outposts": 0, "skills": 0.5})
         submission = run.approved_submission
         submission.projection.pop("challengeProgress")
         submission.save(update_fields=("projection",))
-        self.assertEqual(build_current_leaderboard()[0]["completion"], round(10 + 12.5 + 25 / 13, 2))
+        self.assertEqual(build_current_leaderboard()[0]["completion"], round(8 + 12.5 + 20 / 13, 2))
         submission.projection["challengeProgress"] = {"categories": {
             key: {"available": True, "progress": 1}
             for key in ("kills", "outposts", "skills")
         }}
         submission.save(update_fields=("projection",))
-        self.assertEqual(build_current_leaderboard()[0]["completion"], round(10 + 12.5 + 25 / 13, 2))
+        self.assertEqual(build_current_leaderboard()[0]["completion"], round(8 + 12.5 + 20 / 13, 2))
 
     def test_weighted_completion_preserves_precision_and_missing_categories(self):
         self.assertEqual(weighted_completion([]), 0.0)
+        self.assertEqual(weighted_completion([{"id": "expeditions", "ratio": 1}]), 15.0)
+        self.assertEqual(weighted_completion([{"id": key, "ratio": 1} for key in ("kills", "skills", "outposts", "expeditions")]), 100.0)
+        self.assertEqual(weighted_completion([{"id": key, "ratio": 1} for key in ("kills", "skills", "outposts")]), 85.0)
         self.assertEqual(weighted_completion([
             {"id": "kills", "ratio": 0.056222},
             {"id": "skills", "ratio": 0.3},
             {"id": "outposts", "ratio": 0},
-        ]), 10.31)
+        ]), 9.75)
 
     def test_leaderboard_uses_active_personal_best_from_approved_snapshot(self):
         self.create_run("1", {"kills": 0.2, "outposts": 0.2, "skills": 0.2})
@@ -343,7 +346,7 @@ class LeaderboardTests(TestCase):
 
         self.assertEqual(len(entries), 1)
         self.assertEqual(entries[0]["run"], best)
-        self.assertEqual(entries[0]["completion"], round(40 + 20 + 25 / 13, 2))
+        self.assertEqual(entries[0]["completion"], round(32 + 20 + 20 / 13, 2))
         self.assertEqual(entries[0]["outposts_completed"], 1)
         self.assertEqual(entries[0]["maxed_skills"], 0)
 

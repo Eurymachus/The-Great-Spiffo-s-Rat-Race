@@ -6,9 +6,10 @@ from zomboid_catalogue.models import CatalogueAsset
 
 
 LEADERBOARD_CATEGORY_WEIGHTS = {
-    "kills": 2,
-    "outposts": 1,
-    "skills": 1,
+    "kills": 40,
+    "outposts": 20,
+    "skills": 25,
+    "expeditions": 15,
 }
 
 
@@ -19,13 +20,12 @@ def _ratio(value):
 def weighted_completion(progress):
     categories = {category["id"]: category for category in progress}
     weighted_total = 0.0
-    applied_weight = 0.0
+    applied_weight = sum(LEADERBOARD_CATEGORY_WEIGHTS.values())
     for key, weight in LEADERBOARD_CATEGORY_WEIGHTS.items():
         category = categories.get(key)
         if category is None:
             continue
         weighted_total += _ratio(category.get("ratio")) * weight
-        applied_weight += weight
     return round(weighted_total / applied_weight * 100, 2) if applied_weight else 0.0
 
 

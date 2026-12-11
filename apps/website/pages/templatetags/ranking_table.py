@@ -31,9 +31,8 @@ def progress_help(source):
         for category, weight in LEADERBOARD_CATEGORY_WEIGHTS.items()
     }
     return (
-        f"Weighted progress combines zombie kills ({weights['kills']}), outposts ({weights['outposts']}), "
-        f"and skills ({weights['skills']}). If a category is unavailable, the remaining weights "
-        "are adjusted proportionally."
+        f"Weighted progress combines zombie kills ({weights['kills']}), skills ({weights['skills']}), "
+        f"outposts ({weights['outposts']}), and expeditions ({weights['expeditions']})."
     )
 
 

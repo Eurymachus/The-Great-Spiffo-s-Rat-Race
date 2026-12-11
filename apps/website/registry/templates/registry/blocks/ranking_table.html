@@ -9,7 +9,7 @@
     {% if config.show_heading and config.heading %}<h2>{{ config.heading }}</h2>{% endif %}
     {% if config.introduction %}<p>{{ config.introduction }}</p>{% endif %}
     {% if show_legacy_update_invitation %}<p>Have a claimed, active Rat Race 1.0 run? Submit an update from your account.</p>{% endif %}
-    {% if config.show_weighting %}<p class="leaderboard-weighting"><strong>Score weighting:</strong> zombie kills 50%, outposts 25%, skills 25%.</p>{% endif %}
+    {% if config.show_weighting %}<p class="leaderboard-weighting"><strong>Score weighting:</strong> {% if config.source == "verified_runs" %}zombie kills 40%, skills 25%, outposts 20%, expeditions 15%.{% else %}zombie kills 50%, outposts 25%, skills 25%.{% endif %}</p>{% endif %}
   </header>
   {% endif %}
   {% endif %}{% endif %}

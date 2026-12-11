@@ -4645,3 +4645,28 @@ contract and remaining host-specific work live in
 - Normal artwork worker now imports health-body textures from the approved catalogue review game installation before wiki/world artwork reconciliation, including missing-only runs.
 - Health import verifies all 38 assets exist in storage; missing source packs or incomplete textures fail the job visibly. Existing valid files and manual artwork remain protected.
 - 26 focused injury-body and catalogue-review tests pass, including repeat import, missing-file repair and worker failure reporting. User authorized staging rollout and sync; live remains unchanged.
+
+## Combined community statistics (local, 11 December 2026)
+
+- Banner aggregates enabled editions independently: RR2 official approved runs and RR1 approved current results, falling back to approved personal best only when no current result exists. Unclaimed RR1 records count too; submissions and best/current snapshots are never summed twice.
+- RR1 contributes kills, survival days, outposts and known lifecycle counts. RR1 represents imported/current records, not a complete historical survivor ledger. Real play hours remain RR2-only, labelled when combined and hidden for RR1-only display.
+- 19 community-statistics and release-control tests pass. Local only, not committed or deployed.
+
+## RR2 progress weights (local, 11 December 2026)
+
+- Approved RR2 weights: kills 40%, skills 25%, outposts 20%, expeditions 15%. Ranking calculation and explanations updated; RR1 calculation and tooltip unchanged.
+- Missing categories do not redistribute their weight. Expedition contribution is reserved at zero until authoritative expedition progress is implemented in the public-run context; the scoring function accepts its ratio. Expedition gameplay/data integration remains unfinished.
+- 16 ranking tests pass, including expedition-only 15%, all categories 100%, and three complete categories without expeditions 85%. Local only.
+
+## RR1 local visibility import (11 December 2026)
+
+- Current Google workbook has one tab, Rat Race S1; historical gid 1891335124 exports successfully, while the former Active Runs Only gid 1499062142 fails.
+- User requested both Leaderboard and Hall of Fame. Used the current sheet for both inputs via the existing import command: 222 source rows each, 217 merged racers, five repeated-name rows reduced to the strongest result. All 217 are active under these input semantics; the sheet itself does not distinguish current lifecycle.
+- Local SQLite backup retained under outputs/rr1-local-import-20261211/before-import.sqlite3. Every approved current/best result verified against the preview; local rankings returned HTTP 200 and rendered ShivasBR. No staging or live changes.
+
+## Corrected RR1 local reimport (11 December 2026)
+
+- Supersedes the single-tab import above. User restored Active Runs Only and Historical Leaderboard, then requested a local RR1 wipe and reimport.
+- Downloaded both restored tabs and XLSX into outputs/rr1-local-reimport-20261211. Active rows 1-21 include all 17 runs; excluded blank row 22 and farewell footer rows 23-24. Historical CSV has 217 source records; five duplicate-name rows collapse under the established importer.
+- Backed up local SQLite before clearing one local RR1 claim and replacing imported records transactionally. Result: 214 merged racers, 17 active, 197 inactive. Hall of Fame includes best results from either source, as designed.
+- Verified every current/best value against the preview and confirmed RR2 records unchanged. Local rankings HTTP 200; Rats in the Race is now 18 (17 RR1 plus one RR2). Staging and live unchanged.
