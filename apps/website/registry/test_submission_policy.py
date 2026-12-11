@@ -15,6 +15,69 @@ from .vod_evidence import parse_vod_url
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
 class SubmissionPolicyTests(TestCase):
+    def make_owner_reviewer(self):
+        self.owner.is_staff = True
+        self.owner.save(update_fields=['is_staff'])
+        self.owner.user_permissions.add(Permission.objects.get(codename='change_runsubmission'))
+
+    def test_non_superuser_cannot_approve_own_run_in_service_or_post(self):
+        self.make_owner_reviewer()
+        sub = self.submission()
+        with self.assertRaisesMessage(ApprovalBlocked, 'cannot approve your own run'):
+            approve_submission(sub.pk, self.owner)
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('admin:registry_runsubmission_approve', args=(sub.pk,)))
+        self.assertEqual(response.status_code, 302)
+        sub.refresh_from_db()
+        self.assertEqual(sub.status, RunSubmission.Status.RECEIVED)
+        self.assertIsNone(sub.reviewed_by_id)
+        self.assertIsNone(sub.run.approved_submission_id)
+
+    def test_original_submitter_cannot_self_review_after_owner_changes(self):
+        self.make_owner_reviewer()
+        sub = self.submission()
+        sub.run.participant = self.staff
+        sub.run.save(update_fields=['participant'])
+        with self.assertRaisesMessage(ApprovalBlocked, 'cannot approve your own run'):
+            approve_submission(sub.pk, self.owner)
+        sub.status = RunSubmission.Status.APPROVED
+        sub.save(update_fields=['status'])
+        self.client.force_login(self.owner)
+        self.client.post(reverse('admin:registry_runsubmission_audit', args=(sub.pk,)),
+                         {'outcome': 'passed', 'audit_note': 'Matches', 'evidence_intervals': '00:00 to 00:10'})
+        self.assertFalse(SubmissionAuditEntry.objects.filter(submission=sub).exists())
+
+    def test_non_superuser_cannot_audit_own_run_but_can_review_another(self):
+        self.make_owner_reviewer()
+        sub = self.baseline()
+        self.client.force_login(self.owner)
+        url = reverse('admin:registry_runsubmission_audit', args=(sub.pk,))
+        data = {'outcome': 'passed', 'audit_note': 'Matches', 'evidence_intervals': '00:00 to 00:10'}
+        self.client.post(url, data)
+        self.assertFalse(SubmissionAuditEntry.objects.filter(submission=sub).exists())
+        self.staff.is_superuser = False
+        self.staff.save(update_fields=['is_superuser'])
+        self.staff.user_permissions.add(Permission.objects.get(codename='change_runsubmission'))
+        self.client.force_login(self.staff)
+        self.client.post(url, data)
+        self.assertEqual(SubmissionAuditEntry.objects.get(submission=sub).reviewer, self.staff)
+        update = self.submission(generated=1784800200)
+        approve_submission(update.pk, self.staff)
+        update.refresh_from_db()
+        self.assertEqual(update.reviewed_by, self.staff)
+
+    def test_superuser_can_approve_and_audit_own_run(self):
+        self.owner.is_staff = self.owner.is_superuser = True
+        self.owner.save(update_fields=['is_staff', 'is_superuser'])
+        sub = self.submission()
+        approve_submission(sub.pk, self.owner)
+        sub.refresh_from_db()
+        self.assertEqual(sub.reviewed_by, self.owner)
+        self.client.force_login(self.owner)
+        self.client.post(reverse('admin:registry_runsubmission_audit', args=(sub.pk,)),
+                         {'outcome': 'passed', 'audit_note': 'Matches', 'evidence_intervals': '00:00 to 00:10'})
+        self.assertEqual(SubmissionAuditEntry.objects.get(submission=sub).reviewer, self.owner)
+
     def test_invalid_approved_export_does_not_crash_run_tabs(self):
         sub = self.submission(events=self.events)
         sub.raw_export = "LOCAL SYNTHETIC UI DEMO: not a genuine tracker export."
@@ -40,8 +103,15 @@ class SubmissionPolicyTests(TestCase):
         self.valid.start()
         self.addCleanup(self.valid.stop)
 
-    @override_settings(STAGING_ENVIRONMENT=True)
+    @override_settings(STAGING_ENVIRONMENT=True, DEBUG=False)
     def test_staging_admin_preview_allows_only_manual_approval(self):
+        self.assert_preview_allows_only_manual_approval()
+
+    @override_settings(STAGING_ENVIRONMENT=False, DEBUG=True)
+    def test_local_admin_preview_allows_only_manual_approval(self):
+        self.assert_preview_allows_only_manual_approval()
+
+    def assert_preview_allows_only_manual_approval(self):
         from administration.models import ReleaseConfiguration
 
         controls = ReleaseConfiguration.objects.create(rr2=False, rr2_admin_preview=True)
@@ -50,7 +120,7 @@ class SubmissionPolicyTests(TestCase):
         for reviewer, automatic in ((None, False), (self.owner, False), (self.staff, True)):
             with self.assertRaisesMessage(ApprovalBlocked, "not open yet"):
                 approve_submission(submission.pk, reviewer, automatic=automatic)
-        with self.settings(STAGING_ENVIRONMENT=False):
+        with self.settings(STAGING_ENVIRONMENT=False, DEBUG=False):
             with self.assertRaisesMessage(ApprovalBlocked, "not open yet"):
                 approve_submission(submission.pk, self.staff)
         controls.rr2_admin_preview = False

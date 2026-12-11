@@ -132,6 +132,7 @@ def managed_ranking_table(context, block, combined=False):
                 entry["claim_state"] = "available"
     return {
         "request": request,
+        "ranking_query": context.get("ranking_query", ""),
         "block": block,
         "config": config,
         "entries": entries,

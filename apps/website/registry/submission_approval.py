@@ -19,10 +19,18 @@ class ApprovalBlocked(Exception):
         self.related_run = related_run
 
 
+def is_self_review(submission, reviewer):
+    return bool(
+        reviewer is not None
+        and not reviewer.is_superuser
+        and reviewer.pk in (submission.run.participant_id, submission.submitter_id)
+    )
+
+
 @transaction.atomic
 def approve_submission(submission_id, reviewer=None, *, automatic=False):
     if not enabled("rr2") and not (
-        getattr(settings, "STAGING_ENVIRONMENT", False)
+        (settings.DEBUG or getattr(settings, "STAGING_ENVIRONMENT", False))
         and not automatic
         and reviewer is not None
         and reviewer.is_staff
@@ -37,6 +45,8 @@ def approve_submission(submission_id, reviewer=None, *, automatic=False):
     run = ChallengeRun.objects.select_for_update().get(pk=submission.run_id)
     submission = RunSubmission.objects.select_for_update().get(pk=submission_id)
     submission.run = run
+    if is_self_review(submission, reviewer):
+        raise ApprovalBlocked('You cannot approve your own run. Another reviewer must approve it.')
     if run.lifecycle_status == ChallengeRun.Lifecycle.INVALIDATED:
         raise ApprovalBlocked(f'This run is {run.get_lifecycle_status_display().lower()} and cannot accept approvals.')
     from .vod_evidence import parse_vod_url

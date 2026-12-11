@@ -213,6 +213,12 @@ def home(request, *, privacy_auto_open=False, about_auto_open=False):
 
 
 def page_detail(request, page_path):
+    from .ranking_pages import RETIRED_RANKING_PATHS
+    retired = RETIRED_RANKING_PATHS.get(page_path.strip("/"))
+    if retired:
+        edition, mode, tab = retired
+        return redirect(reverse("registry:mode_rankings", args=(edition, mode)) + "#" + tab, permanent=True)
+
     page = get_object_or_404(
         managed_page_queryset(), public_path=page_path.strip("/"), is_published=True
     )
@@ -253,7 +259,7 @@ def page_detail(request, page_path):
 
 
 def legacy_page(request, slug):
-    page = get_object_or_404(Page, slug=slug, is_published=True)
+    page = get_object_or_404(Page, slug=slug)
     if not page.is_visible_to(request.user):
         raise Http404
     return redirect(page.get_absolute_url(), permanent=True)
@@ -806,6 +812,8 @@ def account(request):
 @login_required
 @require_http_methods(["GET"])
 def participant_profile(request, participant_id):
+    from .ranking_pages import ranking_context
+    navigation = ranking_context(request)
     participant = get_object_or_404(
         Participant,
         pk=participant_id,
@@ -841,13 +849,16 @@ def participant_profile(request, participant_id):
         "registry/participant_profile.html",
         {
             "profile_participant": participant,
+            "return_url": (reverse("registry:account") if request.GET.get("origin") == "dashboard" or (not request.GET.get("board") and participant.pk == request.user.pk) else navigation["ranking_url"]),
+            "return_label": ("dashboard" if request.GET.get("origin") == "dashboard" or (not request.GET.get("board") and participant.pk == request.user.pk) else navigation["ranking_label"]),
+            "ranking_query": navigation["ranking_query"] + ("&profile_origin=dashboard" if request.GET.get("origin") == "dashboard" or (not request.GET.get("board") and participant.pk == request.user.pk) else ""),
             "personal_best": personal_best,
             "active_runs": active_runs,
             "past_runs": past_runs,
             "legacy_run": legacy_run,
             "legacy_submission": legacy_submission,
             "journey_items": (
-                {"label": "Rankings", "url": reverse("registry:leaderboard")} if enabled("rr2", request.user) else {"label": "Home", "url": reverse("registry:home")},
+                *(navigation["ranking_ancestors"] if enabled("rr2", request.user) else ({"label": "Home", "url": reverse("registry:home")},)),
                 {"label": participant.nickname, "url": ""},
             ),
         },
@@ -929,11 +940,17 @@ def public_run_detail(request, run_id):
         approved_submission__isnull=False,
     )
     context = build_public_run_context(run)
-    profile_url = reverse("registry:participant_profile", args=(run.participant_id,))
+    from .ranking_pages import ranking_context
+    navigation = ranking_context(request, run)
+    profile_url = reverse("registry:participant_profile", args=(run.participant_id,)) + navigation["ranking_query"]
+    if request.GET.get("profile_origin") == "dashboard":
+        profile_url += "&origin=dashboard"
     context.update({
         "participant_profile_url": profile_url,
+        "return_url": navigation["ranking_url"] if request.GET.get("board") and request.GET.get("origin") != "profile" else profile_url,
+        "return_label": navigation["ranking_label"] if request.GET.get("board") and request.GET.get("origin") != "profile" else run.participant.nickname,
         "journey_items": (
-            {"label": "Rankings", "url": reverse("registry:leaderboard")},
+            *navigation["ranking_ancestors"],
             {"label": run.participant.nickname, "url": profile_url},
             {"label": run.character_name or "Rat Race survivor", "url": ""},
         ),
@@ -954,7 +971,7 @@ def public_run_detail(request, run_id):
 
 @require_http_methods(["GET"])
 def leaderboard(request):
-    return page_detail(request, "leaderboard")
+    return redirect("registry:mode_rankings", edition="rr2", mode="standard", permanent=True)
 
 
 @require_http_methods(["GET"])
@@ -968,7 +985,7 @@ def mode_rankings(request, edition, mode):
     mode_name, mode_key = variant
     sample = request.GET.get("preview")
     if not (
-        getattr(settings, "STAGING_ENVIRONMENT", False)
+        (settings.DEBUG or getattr(settings, "STAGING_ENVIRONMENT", False))
         and request.user.is_active and request.user.is_superuser
         and sample in {"sample", "empty"}
     ):
@@ -980,7 +997,7 @@ def mode_rankings(request, edition, mode):
     )
     tabs = []
     for slug, label, tab_id in zip(sources, ("Leaderboard", "Hall of Fame"), ("leaderboard", "hall-of-fame")):
-        page = get_object_or_404(managed_page_queryset(), slug=slug, is_published=True)
+        page = get_object_or_404(managed_page_queryset(), slug=slug)
         if not page.is_visible_to(request.user):
             raise Http404
         block = next((
@@ -1002,6 +1019,12 @@ def mode_rankings(request, edition, mode):
         tabs.append({"page": page, "block": block, "label": label, "id": tab_id})
     return render(request, "registry/mode_rankings.html", {
         "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
+        "ranking_query": f"?board={edition}/{mode}",
+        "journey_items": (
+            {"label": "Home", "url": reverse("registry:home")},
+            {"label": RANKING_EDITIONS[edition], "url": ""},
+            {"label": mode_name, "url": ""},
+        ),
         "heading": mode_name,
         "ranking_tabs": tabs, "sample": sample,
         "offshoot": edition == "rr2" and mode != "standard",

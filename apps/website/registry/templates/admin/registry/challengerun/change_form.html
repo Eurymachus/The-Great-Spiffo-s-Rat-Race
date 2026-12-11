@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20260912-7">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-ledger-svg-icons">
 {% endblock %}
 
 {% block bodyclass %}{{ block.super }} challenge-run-page{% endblock %}
@@ -91,7 +91,7 @@
                 <tr class="ledger-row-{{ event.review_level }}">
                   <td>{{ event.sequence }}</td>
                   <td>{{ event.day|default:"Not recorded" }}</td>
-                  <td><strong>{{ event.label }}</strong><small>{{ event.event_type }}</small>{% if event.review_reason %}<span class="ledger-finding finding-{{ event.review_level }}"><span aria-hidden="true">{% if event.review_level == "danger" %}!{% elif event.review_level == "warning" %}△{% else %}✓{% endif %}</span> {{ event.review_reason }}</span>{% endif %}</td>
+                  <td><strong>{{ event.label }}</strong><small>{{ event.event_type }}</small>{% if event.review_reason %}<span class="ledger-finding finding-{{ event.review_level }}"><span class="ledger-finding-icon" aria-hidden="true">{% include "registry/includes/review_status_icon.html" with level=event.review_level only %}</span> {{ event.review_reason }}</span>{% endif %}</td>
                   <td>{{ event.summary }}{% if event.identifiers %}<small>{{ event.identifiers }}</small>{% endif %}</td>
                   <td>{% if event.occurred_at %}{{ event.occurred_at|date:"j M Y, H:i:s" }}{% else %}Not recorded{% endif %}</td>
                 </tr>

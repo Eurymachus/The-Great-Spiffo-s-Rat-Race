@@ -2,6 +2,7 @@ window.RatRacePages.register((pageSignal) => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     document.querySelectorAll("[data-managed-tabs]").forEach((group) => {
+        const boardStorageKey = group.closest("[data-mode-rankings]") ? `rat-race-board-tab:${location.pathname}` : (group.dataset.rememberTabs ? `rat-race-tabs:${group.dataset.rememberTabs}:${location.pathname}` : null);
         const instant = group.hasAttribute("data-tabs-instant");
         const tabs = [...group.querySelectorAll(':scope > [role="tablist"] > [role="tab"]')];
         const panels = [...group.querySelectorAll(":scope > .managed-tab-panels > [role=\"tabpanel\"]")];
@@ -40,6 +41,9 @@ window.RatRacePages.register((pageSignal) => {
                 tab.tabIndex = selected ? 0 : -1;
             });
             activeTab = nextTab;
+            if (boardStorageKey) {
+                try { sessionStorage.setItem(boardStorageKey, nextTab.dataset.tabSlug); } catch { /* Storage is optional. */ }
+            }
             if (focus) nextTab.focus({preventScroll: instant});
             if (tabList.scrollWidth > tabList.clientWidth + 1) {
                 const maximumLeft = tabList.scrollWidth - tabList.clientWidth;
@@ -79,7 +83,11 @@ window.RatRacePages.register((pageSignal) => {
         group.classList.add("is-enhanced");
         panels.forEach((panel) => { panel.hidden = panel !== panelFor(activeTab); });
 
-        const hashSlug = decodeURIComponent(window.location.hash.slice(1));
+        let savedSlug = "";
+        if (boardStorageKey) {
+            try { savedSlug = sessionStorage.getItem(boardStorageKey) || ""; } catch { /* Storage is optional. */ }
+        }
+        const hashSlug = decodeURIComponent(window.location.hash.slice(1)) || savedSlug;
         const hashTab = tabs.find((tab) => tab.dataset.tabSlug === hashSlug);
         activate(hashTab || activeTab, {updateHash: false, animate: false});
 

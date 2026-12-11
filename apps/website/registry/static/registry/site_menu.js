@@ -258,7 +258,8 @@
             const desktopHoverNavigation = window.matchMedia("(hover: hover) and (pointer: fine)").matches
                 && getComputedStyle(toggle).display === "none";
             const utilityItem = submenuToggle.closest(".site-utility-item");
-            if (desktopHoverNavigation && !utilityItem && event.detail !== 0) {
+            const hoverMenu = !utilityItem || utilityItem.classList.contains("site-account-item");
+            if (desktopHoverNavigation && hoverMenu && event.detail !== 0 && event.pointerType !== "touch") {
                 submenuToggle.blur();
                 return;
             }
@@ -371,7 +372,12 @@
         }
     });
     document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape" && menu.classList.contains("is-open")) {
+        if (event.key !== "Escape") return;
+        const openToggle = submenuToggles.find((button) => button.getAttribute("aria-expanded") === "true");
+        if (openToggle) {
+            closeSubmenus();
+            openToggle.focus();
+        } else if (menu.classList.contains("is-open")) {
             closeMenu(true);
         }
     });

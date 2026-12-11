@@ -7,10 +7,10 @@
   <section class="dashboard-panel personal-best-panel">
     <div class="dashboard-panel-heading">
       <div>
-        <p class="dashboard-panel-kicker">Strongest result</p>
+        <p class="dashboard-panel-kicker">Bragging rights</p>
         <h3>Personal Best</h3>
       </div>
-      <span class="dashboard-coming-soon">{% if personal_best %}Verified{% else %}No result yet{% endif %}</span>
+      {% if not personal_best %}<span class="dashboard-coming-soon">No result yet</span>{% endif %}
     </div>
     {% if personal_best %}
     {% include "registry/includes/profile_run_card.html" with run=personal_best private_view=True show_progress=True %}
@@ -27,7 +27,7 @@
 
   <section class="dashboard-panel">
     <div class="dashboard-panel-heading">
-      <div><p class="dashboard-panel-kicker">In progress</p><h3>Active Runs</h3></div>
+      <div><p class="dashboard-panel-kicker">Still in the race</p><h3>Active Runs</h3></div>
     </div>
     {% if active_runs %}
     <div class="dashboard-run-list">
@@ -44,7 +44,7 @@
 
   <section class="dashboard-panel">
     <div class="dashboard-panel-heading">
-      <div><p class="dashboard-panel-kicker">Previous attempts</p><h3>Past Runs</h3></div>
+      <div><p class="dashboard-panel-kicker">Lessons Learned</p><h3>Past Runs</h3></div>
     </div>
     {% if past_runs %}
     <div class="dashboard-run-list">

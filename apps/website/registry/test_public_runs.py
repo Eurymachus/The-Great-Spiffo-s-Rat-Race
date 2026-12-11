@@ -635,7 +635,7 @@ class PublicRunDetailTests(TestCase):
             content.index('aria-label="Breadcrumb"'),
             content.index('class="account-dashboard-header run-public-hero"'),
         )
-        self.assertContains(response, profile_url, count=2)
+        self.assertContains(response, profile_url + "?board=rr2/standard", count=2)
         self.assertContains(response, "Back to RatRacer")
         self.assertContains(response, "Esteban Grossman")
         self.assertContains(response, "RatRacer")
@@ -655,7 +655,7 @@ class PublicRunDetailTests(TestCase):
         self.assertContains(response, "Passive")
         self.assertContains(response, "Starts with +1 Lightfoot and +1 Nimble.")
         self.assertContains(response, "Gained")
-        self.assertContains(response, "No longer effective")
+        self.assertContains(response, "is-lost")
         self.assertContains(response, "Lost")
         self.assertContains(response, "is-passive")
         self.assertContains(response, 'role="tablist"')
@@ -682,7 +682,7 @@ class PublicRunDetailTests(TestCase):
         self.assertContains(response, 'id="run-outpost-dialog"')
         self.assertContains(response, 'data-skills-dialog-open="run-skills-dialog"')
         self.assertContains(response, 'id="run-skills-dialog"')
-        self.assertContains(response, "1 / 12 towns visited.")
+        self.assertContains(response, "Towns · 1/12")
         self.assertNotContains(response, "World progress")
         self.assertNotContains(response, 'class="run-public-summary"')
         self.assertLess(

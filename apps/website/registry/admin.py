@@ -1940,7 +1940,13 @@ class RunSubmissionAdmin(RunModerationHistoryMixin, admin.ModelAdmin):
         if request.method != "POST":
             return HttpResponseNotAllowed(("POST",))
         submission = self.review_submission(request, object_id)
+        run = ChallengeRun.objects.select_for_update().get(pk=submission.run_id)
         submission = RunSubmission.objects.select_for_update().get(pk=submission.pk)
+        submission.run = run
+        from .submission_approval import is_self_review
+        if is_self_review(submission, request.user):
+            self.message_user(request, "You cannot audit your own run. Another reviewer must audit it.", level=messages.ERROR)
+            return self.redirect_to_review(request, submission)
         outcome = request.POST.get("outcome", "")
         intervals = request.POST.get("evidence_intervals", "").strip()
         note = request.POST.get("audit_note", "").strip()

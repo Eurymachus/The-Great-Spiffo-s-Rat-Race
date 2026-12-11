@@ -2,7 +2,7 @@
         aria-label="Show {{ entry.survivor }} build" aria-haspopup="dialog" title="Show Build: {{ entry.profession }}"{% if not request.user.is_authenticated %}
         data-access-title="Sign in to view survivor builds"
         data-access-message="Create a Rat Race account or sign in to view this survivor's starting profession and selected traits."
-        data-access-destination="{% url 'registry:public_run_detail' entry.run.pk %}"{% endif %}>
+        data-access-destination="{% url 'registry:public_run_detail' entry.run.pk %}{{ ranking_query }}"{% endif %}>
   {% if entry.profession_icon_url %}<img src="{{ entry.profession_icon_url }}" alt="">
   {% elif combined and entry.build_header_icon_url %}<img src="{{ entry.build_header_icon_url }}" alt="">
   {% elif combined %}<span aria-hidden="true">⚒</span>

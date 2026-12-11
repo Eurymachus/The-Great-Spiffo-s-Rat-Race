@@ -1,3 +1,4 @@
 <div class="dashboard-header-actions stock-page-header-actions">
-  <a class="dashboard-header-action journey-back-link" href="{% url 'registry:account' %}">&lsaquo; Return to dashboard</a>
+  {% url "registry:account" as dashboard_url %}
+    {% include "registry/includes/browse_return_action.html" with return_url=dashboard_url return_label="dashboard" %}
 </div>

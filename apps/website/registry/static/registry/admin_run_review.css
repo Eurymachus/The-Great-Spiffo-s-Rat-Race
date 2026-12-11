@@ -141,6 +141,13 @@
 .challenge-run-results { overflow-x: auto; }
 /* Fixed columns keep saved views aligned regardless of their row contents. */
 .challenge-run-registry #result_list { min-width: 82rem; table-layout: fixed; }
+.challenge-run-registry #result_list .run-review-list-badge {
+    box-sizing: border-box;
+    max-width: 100%;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
 .challenge-run-registry #result_list th:first-child { width: 20%; }
 .challenge-run-registry #result_list th:nth-child(2) { width: 11%; }
 .challenge-run-registry #result_list th:nth-child(3) { width: 10%; }
@@ -393,10 +400,8 @@
     width: 1.7rem;
     height: 1.7rem;
     place-items: center;
-    border: 1px solid currentColor;
-    border-radius: 50%;
-    font-weight: 700;
 }
+.finding-icon svg { display: block; width: 100%; height: 100%; }
 .finding-pass { color: #72c879; }
 .finding-warning { color: #f0c36b; }
 .finding-danger { color: #e58b91; }
@@ -595,6 +600,7 @@ a.run-context-button:hover { background: var(--button-hover-bg); }
 .challenge-run-results td small { display: block; margin-top: .35rem; }
 .challenge-run-registry #result_list tbody tr > :is(th, td) { vertical-align: top; }
 .challenge-run-registry #result_list thead th:nth-child(n+2) { width: auto; }
+.challenge-run-registry #result_list thead th:nth-child(4) { width: 12rem; }
 .challenge-run-registry #result_list tbody th { overflow-wrap: anywhere; }
 .challenge-run-submission-summary { min-width: 8rem; }
 
@@ -678,6 +684,8 @@ a.run-context-button:hover { background: var(--button-hover-bg); }
 .run-event-table .ledger-row-warning { background:rgba(240,195,107,.07); border-left:3px solid #f0c36b; }
 .run-event-table .ledger-row-danger { background:rgba(229,139,145,.10); border-left:3px solid #e58b91; }
 .ledger-finding { display:block; margin-top:.5rem; font-size:.85rem; }
+.ledger-finding-icon { display:inline-block; width:1em; height:1em; vertical-align:-.125em; }
+.ledger-finding-icon svg { display:block; width:100%; height:100%; }
 
 .challenge-run-submissions .run-event-table td { vertical-align: middle; }
 

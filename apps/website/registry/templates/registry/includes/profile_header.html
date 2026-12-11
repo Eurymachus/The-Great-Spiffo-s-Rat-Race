@@ -3,5 +3,7 @@
   <p>{% if release_controls.rr2 %}Approved Rat Race 2.0 and Rat Race 1.0 records.{% else %}Rat Racer profile and approved Rat Race 1.0 records.{% endif %}</p>
 {% endblock %}
 {% block actions %}
-  {% if request.user.pk == profile_participant.pk %}{% include "registry/includes/dashboard_return_action.html" %}{% endif %}
+  <div class="dashboard-header-actions stock-page-header-actions">
+    {% include "registry/includes/browse_return_action.html" %}
+  </div>
 {% endblock %}

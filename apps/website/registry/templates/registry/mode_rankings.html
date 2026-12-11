@@ -7,7 +7,7 @@
     <div class="account-dashboard-grid mods-page-body rankings-body">
         {% if sample %}
             <p class="rankings-sample" role="status">
-                Staging preview. {% if sample == "sample" %}All rows shown are fictional.{% else %}Empty board example.{% endif %}
+                Layout preview. {% if sample == "sample" %}All rows shown are fictional.{% else %}Empty board example.{% endif %}
                 <a href="?{% if sample == "sample" %}preview=empty{% else %}preview=sample{% endif %}">{% if sample == "sample" %}Show empty example{% else %}Show sample racers{% endif %}</a>
                 <a href="{{ request.path }}">Return to actual standings</a>
             </p>

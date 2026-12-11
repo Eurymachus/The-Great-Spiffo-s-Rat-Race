@@ -3,7 +3,7 @@
 
 {% block extrastyle %}
   {{ block.super }}
-  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-finding-status-icons">
+  <link rel="stylesheet" href="{% static 'registry/admin_run_review.css' %}?v=20261210-ledger-svg-icons">
 {% endblock %}
 
 {% block content_title %}{% if not original or not run_review %}{{ block.super }}{% endif %}{% endblock %}
@@ -51,7 +51,7 @@
               <div class="run-review-finding-group">
                 <button type="button" class="run-review-finding-trigger" popovertarget="review-finding-group-{{ forloop.counter }}">
                   <span class="run-review-finding-trigger-label">
-                    <span class="finding-icon finding-{{ group.level }}" aria-hidden="true">{% if group.level == "danger" %}!{% elif group.level == "warning" %}△{% elif group.level == "info" %}i{% else %}✓{% endif %}</span>
+                    <span class="finding-icon finding-{{ group.level }}" aria-hidden="true">{% include "registry/includes/review_status_icon.html" with level=group.level only %}</span>
                     <span class="visually-hidden">{% if group.level == "danger" %}Blocker{% elif group.level == "warning" %}Warning{% elif group.level == "info" %}Information{% else %}Passed{% endif %}: </span>
                     <strong>{{ group.label }}</strong>
                   </span>
@@ -65,7 +65,7 @@
                 {% if group.shared_message %}<p class="run-review-finding-group-note">{{ group.shared_message }}</p>{% endif %}
                 {% for finding in group.items %}
               <article class="run-review-finding finding-{{ finding.level }}">
-                <span class="finding-icon" aria-hidden="true">{% if finding.level == "pass" %}✓{% elif finding.level == "danger" %}!{% elif finding.level == "warning" %}△{% else %}i{% endif %}</span>
+                <span class="finding-icon" aria-hidden="true">{% include "registry/includes/review_status_icon.html" with level=finding.level only %}</span>
                 <div>{% if finding.level == "danger" %}<span class="visually-hidden">Blocker: </span>{% elif finding.level == "warning" %}<span class="visually-hidden">Warning: </span>{% endif %}{% if finding.event_sequences %}<a class="run-event-review-link" href="#ledger-event-{{ finding.first_sequence }}" data-event-review="{{ finding.event_sequences }}" aria-haspopup="dialog"><strong>{{ finding.title }}</strong></a>{% else %}<strong>{{ finding.title }}</strong>{% endif %}{% if finding.message and not group.shared_message %}<p>{{ finding.message }}</p>{% endif %}</div>
               </article>
                 {% endfor %}
@@ -138,7 +138,7 @@
         <header><div><p class="run-review-kicker">Stream evidence</p><h3>Broadcast and clips</h3></div></header>
         {% if original.resolved_evidence_url %}
         <div class="run-evidence-notice run-section-finding {% if original.evidence_check.state == 'valid' and not vod.expired %}finding-pass{% else %}finding-warning{% endif %}">
-          <span class="finding-icon" aria-hidden="true">{% if original.evidence_check.state == 'valid' and not vod.expired %}✓{% else %}△{% endif %}</span>
+          <span class="finding-icon" aria-hidden="true">{% if original.evidence_check.state == 'valid' and not vod.expired %}{% include 'registry/includes/review_status_icon.html' with level='pass' only %}{% else %}{% include 'registry/includes/review_status_icon.html' with level='warning' only %}{% endif %}</span>
           <div><strong>{% if vod.expired %}Audit window elapsed{% elif original.evidence_check.state == 'valid' %}Video link verified{% else %}Evidence needs checking{% endif %}</strong><p>{{ vod.reason }}</p>
         {% if vod.deadline %}<p>VOD audit window: {{ vod.deadline|date:"j M Y, H:i" }}{% if vod.expired %} (elapsed; later disputes require team discussion){% endif %}</p>{% else %}<p>Broadcast date unknown. Check footage availability promptly.</p>{% endif %}
         </div></div>
@@ -166,10 +166,10 @@
               </div>
             {% endif %}
           {% else %}
-            <div class="run-section-finding {% if original.challenge_mode.evidence_required %}finding-warning{% else %}finding-info{% endif %}"><span class="finding-icon" aria-hidden="true">{% if original.challenge_mode.evidence_required %}△{% else %}i{% endif %}</span><div><strong>No stream evidence attached</strong><p>{% if original.challenge_mode.evidence_required %}A VOD link is required before approval. Request evidence from the participant.{% else %}Evidence is optional in this challenge. Clean updates can be approved automatically after the first review.{% endif %}</p></div></div>
+            <div class="run-section-finding {% if original.challenge_mode.evidence_required %}finding-warning{% else %}finding-info{% endif %}"><span class="finding-icon" aria-hidden="true">{% if original.challenge_mode.evidence_required %}{% include 'registry/includes/review_status_icon.html' with level='warning' only %}{% else %}{% include 'registry/includes/review_status_icon.html' with level='info' only %}{% endif %}</span><div><strong>No stream evidence attached</strong><p>{% if original.challenge_mode.evidence_required %}A VOD link is required before approval. Request evidence from the participant.{% else %}Evidence is optional in this challenge. Clean updates can be approved automatically after the first review.{% endif %}</p></div></div>
           {% endif %}
           {% if original.evidence_request_note %}
-            <div class="run-section-finding finding-warning"><span class="finding-icon" aria-hidden="true">△</span><div><strong>Evidence requested</strong><p>{{ original.evidence_request_note }}</p></div></div>
+            <div class="run-section-finding finding-warning"><span class="finding-icon" aria-hidden="true">{% include "registry/includes/review_status_icon.html" with level="warning" only %}</span><div><strong>Evidence requested</strong><p>{{ original.evidence_request_note }}</p></div></div>
           {% endif %}
           {% if original.evidence_revisions.count > 1 %}
             <details class="run-review-evidence">
@@ -205,7 +205,7 @@
                 <tr id="ledger-event-{{ event.sequence }}" class="ledger-row-{{ event.review_level }}">
                   <td>{{ event.sequence }}</td>
                   <td>{% if event.day %}{{ event.day }}{% else %}Not recorded{% endif %}</td>
-                  <td><a class="run-event-review-link" href="#event-evidence-{{ event.sequence }}" data-event-review="{{ event.sequence }}" aria-haspopup="dialog"><strong>{{ event.label }}</strong></a><small>{{ event.event_type }}</small>{% if event.review_reason %}<span class="ledger-finding finding-{{ event.review_level }}"><span aria-hidden="true">{% if event.review_level == "danger" %}!{% elif event.review_level == "warning" %}△{% else %}✓{% endif %}</span> <a class="run-event-review-link" href="#event-evidence-{{ event.sequence }}" data-event-review="{{ event.sequence }}" aria-haspopup="dialog">{{ event.review_reason }}</a></span>{% endif %}</td>
+                  <td><a class="run-event-review-link" href="#event-evidence-{{ event.sequence }}" data-event-review="{{ event.sequence }}" aria-haspopup="dialog"><strong>{{ event.label }}</strong></a><small>{{ event.event_type }}</small>{% if event.review_reason %}<span class="ledger-finding finding-{{ event.review_level }}"><span class="ledger-finding-icon" aria-hidden="true">{% include "registry/includes/review_status_icon.html" with level=event.review_level only %}</span> <a class="run-event-review-link" href="#event-evidence-{{ event.sequence }}" data-event-review="{{ event.sequence }}" aria-haspopup="dialog">{{ event.review_reason }}</a></span>{% endif %}</td>
                   <td>{{ event.summary }}{% if event.identifiers %}<small>{{ event.identifiers }}</small>{% endif %}
                     <details id="event-evidence-{{ event.sequence }}" class="run-event-evidence">
                       <summary>View event evidence</summary>

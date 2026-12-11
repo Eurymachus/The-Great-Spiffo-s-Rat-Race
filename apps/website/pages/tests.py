@@ -1287,12 +1287,12 @@ class ManagedPageTests(TestCase):
 
     def test_code_managed_navigation_highlights_only_the_current_route(self):
         NavigationItem.objects.all().delete()
-        leaderboard = Page.objects.get(public_path="leaderboard")
+        leaderboard = Page.objects.create(title="Navigation example", slug="navigation-example", public_path="navigation-example", is_published=True)
         mods = CodeManagedPage.objects.get(key="mods")
         NavigationItem.objects.create(label="Leaderboard", page=leaderboard)
         NavigationItem.objects.create(label="Mods", code_page=mods)
 
-        response = self.client.get(reverse("registry:leaderboard"))
+        response = self.client.get(leaderboard.get_absolute_url())
         menu = response.content.decode().split(
             '<nav class="site-nav"', 1
         )[1].split("</nav>", 1)[0]

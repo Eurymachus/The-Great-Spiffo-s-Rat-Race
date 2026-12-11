@@ -121,6 +121,17 @@ TOWN_PRESENTATION_CATALOGUE = (
 )
 
 
+# Representative town points from the RR2 town registry (42.23).
+TOWN_MAP_POINTS = {
+    "brandenburg": (2101, 6076), "echo_creek": (3518, 10926),
+    "ekron": (545, 9754), "fallas_lake": (7276, 8345),
+    "irvington": (2498, 14253), "louisville": (12970, 2230),
+    "march_ridge": (10121, 12720), "muldraugh": (10782, 9950),
+    "riverside": (6443, 5281), "rosewood": (8107, 11576),
+    "valley_station": (13515, 5082), "west_point": (11697, 6834),
+}
+
+
 def _presented_outpost_deliverables(outpost):
     rows = [
         {
@@ -598,6 +609,9 @@ def build_public_run_context(run):
             landmarks.append({"id": record.raw_location_id,
                               "name": record.catalogue_entry.display_name if record.catalogue_entry_id else _name(record.raw_location_id),
                               "visited": True})
+    for landmark in landmarks:
+        if landmark["id"].casefold() == "scarlett_oak_airport":
+            landmark["name"] = "Scarlet Oak Distillery (Airport)"
     landmarks.sort(key=lambda row: (not row["visited"], row["name"].casefold()))
     visited_landmarks = len(landmark_records)
 
@@ -670,6 +684,7 @@ def build_public_run_context(run):
             {
                 "id": stable_id,
                 "name": display_name,
+                "map_url": "https://map.projectzomboid.com?%sx%sx0" % TOWN_MAP_POINTS[stable_id],
                 "visited": bool(observed_towns.get(stable_id, {}).get("visited")),
             }
             for stable_id, display_name in TOWN_PRESENTATION_CATALOGUE

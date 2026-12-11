@@ -37,9 +37,10 @@
     </div>
     <div class="run-public-hero-actions">
       {% if return_to_dashboard %}
-      <a class="dashboard-header-action journey-back-link" href="{% url 'registry:account' %}">&lsaquo; Return to dashboard</a>
+      {% url "registry:account" as dashboard_url %}
+      {% include "registry/includes/browse_return_action.html" with return_url=dashboard_url return_label="dashboard" %}
       {% else %}
-      <a class="dashboard-header-action journey-back-link" href="{{ participant_profile_url }}">&lsaquo; Return to {{ rat_racer }}</a>
+      {% include "registry/includes/browse_return_action.html" %}
       {% endif %}
       <p class="run-public-challenge">{{ run.challenge_mode_display }}.</p>
     </div>
@@ -53,12 +54,13 @@
   <section class="run-public-section">
     <header><p class="dashboard-panel-kicker">Challenge progress</p><h3>The long road</h3></header>
     <div class="run-progress-grid">
-      {% for item in progress %}
+      {% for item in progress %}{% if item.id != "landmarks" %}
       {% if item.id == "kills" %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-kill-delta-dialog" aria-haspopup="dialog">{% elif item.id == "outposts" and outposts %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-outpost-dialog" aria-haspopup="dialog">{% elif item.id == "landmarks" and landmarks %}<button type="button" class="run-progress-card run-progress-card-action" data-outpost-dialog-open="run-landmarks-dialog" aria-haspopup="dialog">{% elif item.id == "skills" and skills %}<button type="button" class="run-progress-card run-progress-card-action" data-skills-dialog-open="run-skills-dialog" aria-haspopup="dialog">{% else %}<article class="run-progress-card">{% endif %}
         <div><strong>{{ item.name }}</strong><span>{{ item.current_display }} / {{ item.target_display }}</span></div>
         <div class="run-labelled-progress" role="img" aria-label="{{ item.name }} progress: {{ item.percent }}%"><span style="width: {{ item.percent }}%"></span><strong>{{ item.percent }}%</strong></div>
       {% if item.id == "kills" or item.id == "outposts" and outposts or item.id == "skills" and skills or item.id == "landmarks" and landmarks %}</button>{% else %}</article>{% endif %}
-      {% endfor %}
+      {% endif %}{% endfor %}
+      <article class="run-progress-card expedition-placeholder"><strong>Expeditions</strong><small>Not yet available</small></article>
     </div>
   </section>
   {% endif %}
@@ -83,20 +85,30 @@
   {% include "registry/includes/run_breakdowns/skills.html" with dialog_id="run-skills-dialog" title_id="run-skills-dialog-title" title="Skill details" section="Challenge progress" description="" skills_close=True %}
   {% endif %}
 
-  {% if landmarks %}
-  {% include "registry/includes/run_breakdowns/landmarks.html" with dialog_id="run-landmarks-dialog" title_id="run-landmarks-title" title="Landmarks" section="Challenge progress" description="" skills_close=False %}
-  {% endif %}
-
   {% if outposts %}
   {% include "registry/includes/run_breakdowns/outpost.html" with dialog_id="run-outpost-dialog" title_id="run-outpost-dialog-title" title="Outpost details" section="Challenge progress" description="All outposts are shown." skills_close=False %}
   {% endif %}
 
   <section class="run-public-section">
-    <header><p class="dashboard-panel-kicker">Exploration</p><h3>Town visits</h3><p>{{ visited_town_count }} / {{ towns|length }} towns visited.</p></header>
-    <ul class="run-town-grid">
-      {% for town in towns %}<li class="{% if town.visited %}is-visited{% endif %}"><span aria-hidden="true">{% if town.visited %}✓{% else %}○{% endif %}</span>{{ town.name }}</li>{% empty %}
-      <li>No town data recorded.</li>{% endfor %}
-    </ul>
+    <header><p class="dashboard-panel-kicker">Exploration</p><h3>Optional Exploration</h3></header>
+    <div class="managed-tabs ranking-tabs run-exploration-tabs" data-managed-tabs data-tabs-instant data-remember-tabs="exploration">
+      <div class="managed-tab-list" role="tablist" aria-label="Optional exploration">
+        <button type="button" id="exploration-towns-tab" class="ranking-tab is-active" role="tab" data-tab-slug="towns" aria-controls="exploration-towns" aria-selected="true" tabindex="0">Towns · {{ visited_town_count }}/{{ towns|length }}</button>
+        <button type="button" id="exploration-landmarks-tab" class="ranking-tab" role="tab" data-tab-slug="landmarks" aria-controls="exploration-landmarks" aria-selected="false" tabindex="-1">Landmarks · {{ visited_landmark_count }}/{{ landmarks|length }}</button>
+      </div>
+      <div class="managed-tab-panels">
+        <section id="exploration-towns" class="managed-tab-panel is-active" role="tabpanel" aria-labelledby="exploration-towns-tab" tabindex="0">
+          <ul class="run-town-grid">
+            {% for town in towns %}{% include "registry/includes/exploration_cell.html" with location=town %}{% empty %}<li>No town data recorded.</li>{% endfor %}
+          </ul>
+        </section>
+        <section id="exploration-landmarks" class="managed-tab-panel" role="tabpanel" aria-labelledby="exploration-landmarks-tab" tabindex="0">
+          <ul class="run-town-grid" aria-label="Landmark visits">
+            {% for landmark in landmarks %}{% include "registry/includes/exploration_cell.html" with location=landmark %}{% empty %}<li>No landmark data recorded.</li>{% endfor %}
+          </ul>
+        </section>
+      </div>
+    </div>
   </section>
 
   <section class="run-public-section">

@@ -85,7 +85,7 @@ class LeaderboardTests(TestCase):
         self.assertLess(cell[1].index("data-build-open"), cell[1].index(">Survivor 41</a>"))
         self.assertEqual(self.client.get("/rankings/rr1/cdda/").status_code, 404)
         for path in ("leaderboard", "hall-of-fame", "legacyleaderboard", "legacyhalloffame"):
-            self.assertEqual(self.client.get(f"/{path}/").status_code, 200)
+            self.assertEqual(self.client.get(f"/{path}/").status_code, 301)
         sections = next(
             node["ranking_sections"] for node in response.context["site_navigation_items"]
             if "ranking_sections" in node
@@ -94,6 +94,54 @@ class LeaderboardTests(TestCase):
             [(section["label"], [link["label"] for link in section["links"]]) for section in sections],
             [("Rat Race 2.0", ["Standard", "CDDA", "Sprinters"]), ("Rat Race 1.0", ["Standard"])],
         )
+
+    @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
+    def test_retired_pages_redirect_and_unpublished_configuration_still_works(self):
+        from .ranking_pages import RETIRED_RANKING_PATHS, ranking_context
+        from django.test import RequestFactory
+        self.publish_ranking_tables()
+        Page.objects.filter(slug__in=["current-leaderboard", "hall-of-fame", "legacy-leaderboard", "legacy-hall-of-fame"]).update(is_published=False)
+        for path, (edition, mode, tab) in RETIRED_RANKING_PATHS.items():
+            response = self.client.get(f"/{path}/")
+            self.assertEqual(response.status_code, 301)
+            self.assertTrue(response.url.startswith(f"/rankings/{edition}/{mode}/"))
+        for edition in ("rr1", "rr2"):
+            response = self.client.get(f"/rankings/{edition}/standard/")
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.context["journey_items"][1]["label"], "Rat Race 1.0" if edition == "rr1" else "Rat Race 2.0")
+        factory = RequestFactory()
+        self.assertEqual(ranking_context(factory.get("/?board=rr1/standard"))["ranking_query"], "?board=rr1/standard")
+        self.assertEqual(ranking_context(factory.get("/?board=https://evil.example"))["ranking_query"], "?board=rr2/standard")
+
+    @override_settings(RR2_ENABLED=True)
+    def test_return_actions_follow_board_profile_and_dashboard(self):
+        run = self.create_run("45", {"kills": .1, "outposts": .1, "skills": .1})
+        self.client.force_login(self.racer)
+        profile = reverse("registry:participant_profile", args=(self.racer.pk,))
+        detail = reverse("registry:public_run_detail", args=(run.pk,))
+        board = "/rankings/rr2/cdda/"
+        response = self.client.get(profile + "?board=rr2/cdda")
+        self.assertEqual(response.context["return_url"], board)
+        response = self.client.get(detail + "?board=rr2/cdda")
+        self.assertEqual(response.context["return_url"], board)
+        response = self.client.get(detail + "?board=rr2/cdda&origin=profile")
+        self.assertEqual(response.context["return_url"], profile + "?board=rr2/cdda")
+        response = self.client.get(profile + "?origin=dashboard")
+        self.assertEqual(response.context["return_url"], reverse("registry:account"))
+        response = self.client.get(detail + "?board=rr2/cdda&origin=profile&profile_origin=dashboard")
+        self.assertEqual(response.context["return_url"], profile + "?board=rr2/cdda&origin=dashboard")
+
+    @override_settings(RR2_ENABLED=True, STAGING_ENVIRONMENT=False)
+    def test_sample_preview_requires_development_and_superuser(self):
+        self.publish_ranking_tables()
+        owner = Participant.objects.create_superuser("local-preview@example.invalid", "Local preview", "test-password")
+        self.client.force_login(owner)
+        with self.settings(DEBUG=False):
+            self.assertNotContains(self.client.get("/rankings/rr2/standard/?preview=sample"), "Sample Racer")
+        with self.settings(DEBUG=True):
+            self.assertContains(self.client.get("/rankings/rr2/standard/?preview=sample"), "Sample Racer")
+            self.client.force_login(self.racer)
+            self.assertNotContains(self.client.get("/rankings/rr2/standard/?preview=sample"), "Sample Racer")
 
     @override_settings(RR2_ENABLED=True, STAGING_ENVIRONMENT=True)
     def test_rankings_examples_are_staging_superuser_only_and_keep_rank_values(self):
@@ -301,7 +349,10 @@ class LeaderboardTests(TestCase):
 
     def test_public_page_prompts_guests_and_shows_build_to_participants(self):
         run = self.create_run("5", {"kills": 0.5, "outposts": 0.5, "skills": 0.5})
-        url = reverse("registry:leaderboard")
+        run.challenge_mode = ChallengeMode.objects.get(key="TGSRR")
+        run.save(update_fields=["challenge_mode"])
+        self.publish_ranking_tables()
+        url = reverse("registry:mode_rankings", args=("rr2", "standard"))
 
         guest = self.client.get(url)
         self.assertEqual(guest.status_code, 200)
@@ -310,7 +361,7 @@ class LeaderboardTests(TestCase):
 
         self.client.force_login(self.racer)
         signed_in = self.client.get(url)
-        self.assertContains(signed_in, "Show Build")
+        self.assertContains(signed_in, "data-build-open")
         self.assertContains(signed_in, "Selected starting traits")
         self.assertContains(signed_in, "Negative traits")
         self.assertContains(signed_in, "Positive traits")
@@ -356,7 +407,7 @@ class LeaderboardTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Rat Racer profile")
         self.assertContains(response, 'aria-label="Breadcrumb"')
-        self.assertContains(response, reverse("registry:leaderboard"))
+        self.assertContains(response, reverse("registry:mode_rankings", args=("rr2", "standard")))
         self.assertContains(response, "Personal Best")
         self.assertContains(response, "Active Runs")
         self.assertContains(response, "Past Runs")
@@ -368,12 +419,12 @@ class LeaderboardTests(TestCase):
         self.assertContains(
             response, reverse("registry:public_run_detail", args=(active.pk,))
         )
-        self.assertNotContains(response, "Return to dashboard")
+        self.assertNotContains(response, "Back to dashboard")
 
         self.client.force_login(self.racer)
         own_profile = self.client.get(url)
         self.assertContains(own_profile, reverse("registry:account"))
-        self.assertContains(own_profile, "Return to dashboard")
+        self.assertContains(own_profile, "Back to dashboard")
 
     def test_participant_profile_shows_the_linked_legacy_record(self):
         legacy_run = LegacyRun.objects.create(

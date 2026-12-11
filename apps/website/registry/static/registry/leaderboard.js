@@ -141,6 +141,9 @@ window.RatRacePages.register((pageSignal) => {
     });
 
     document.querySelectorAll("[data-mode-rankings]").forEach((board) => {
+        const stateKey = `rat-race-board:${location.pathname}`;
+        let savedState = {};
+        try { savedState = JSON.parse(sessionStorage.getItem(stateKey) || "{}") || {}; } catch { /* Storage is optional. */ }
         let pageSize = "20";
         const storageKey = "rat-race-ranking-page-size";
         try {
@@ -151,10 +154,11 @@ window.RatRacePages.register((pageSignal) => {
             // The table remains usable when storage is blocked.
         }
 
+        if (["10", "20", "50", "100", "All"].includes(savedState.size)) pageSize = savedState.size;
         const panels = [...board.querySelectorAll('[role="tabpanel"]')].map((panel) => {
             const table = panel.querySelector("[data-sortable-ranking]");
             return {
-                table, ...tables.get(table), pageNumber: 1,
+                table, ...tables.get(table), id: panel.id, pageNumber: 1,
                 toolbar: panel.querySelector("[data-ranking-toolbar]"),
                 sizes: [...panel.querySelectorAll("[data-ranking-page-size]")],
                 footer: panel.querySelector("[data-ranking-footer]"),
@@ -166,10 +170,19 @@ window.RatRacePages.register((pageSignal) => {
             };
         });
 
+        const saveState = () => {
+            const state = {size: pageSize, panels: {}};
+            panels.forEach((panel) => {
+                const selected = panel.headers.find((header) => header.getAttribute("aria-sort") !== "none");
+                state.panels[panel.id] = {page: panel.pageNumber, key: selected?.dataset.sortKey, direction: selected?.getAttribute("aria-sort")};
+            });
+            try { sessionStorage.setItem(stateKey, JSON.stringify(state)); } catch { /* Storage is optional. */ }
+        };
         const renderPage = (panel) => {
             const {rows, previous, next} = panel;
             const size = Number(pageSize) || Math.max(rows.length, 1);
             const pageCount = Math.max(1, Math.ceil(rows.length / size));
+            panel.pageNumber = Math.max(1, Math.min(panel.pageNumber, pageCount));
             const start = (panel.pageNumber - 1) * size;
             const end = Math.min(start + size, rows.length);
             rows.forEach((row, index) => { row.hidden = index < start || index >= end; });
@@ -186,6 +199,7 @@ window.RatRacePages.register((pageSignal) => {
             next.disabled = panel.pageNumber === pageCount;
             if (focused === previous && previous.disabled && !next.disabled) next.focus();
             if (focused === next && next.disabled && !previous.disabled) previous.focus();
+            saveState();
         };
 
         const resetPages = () => panels.forEach((panel) => {
@@ -223,7 +237,13 @@ window.RatRacePages.register((pageSignal) => {
             });
             resetPages();
         });
-        resetPages();
+        panels.forEach((panel) => {
+            const saved = savedState.panels?.[panel.id];
+            const header = panel.headers.find((column) => column.dataset.sortKey === saved?.key);
+            if (header && ["ascending", "descending"].includes(saved.direction)) panel.sortRows(header, saved.direction);
+            if (Number.isSafeInteger(saved?.page) && saved.page > 0) panel.pageNumber = saved.page;
+        });
+        panels.forEach(renderPage);
     });
 
     document.querySelectorAll("[data-build-open]").forEach((button) => {

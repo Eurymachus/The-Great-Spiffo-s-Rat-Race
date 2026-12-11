@@ -1,5 +1,142 @@
 # Website: Current Focus
 
+## Local preview reference catalogue (10 December 2026)
+
+- Found the local catalogue contained only the 21 locations and 13 outposts.
+  Run skill evidence was intact, but public progress requires skill catalogue
+  entries and therefore omitted Skills entirely.
+- Installed Steam build had advanced to `27293603`, identified by Core as
+  `42.23.0-RC4`. Local reference job 6 completed the matching decompile at
+  `tgsrr_decompiled/build-27293603-job-6`; older decompiles were preserved.
+- Approved local catalogue review 1 for version `42.23`: 5,343 additions,
+  including 35 skills, 95 traits, 25 occupations, 5,093 items, 34 animals and
+  61 fluids. Installed the bundled 35 skill icons and 38 health artwork assets.
+- Browser verified the local test run now displays Skills `1 / 35`, with
+  7.2% overall skill progress. Artwork reconciliation job 1 completed in
+  approximately 18 minutes: 4,775 wiki images, 326 exact game world sprites,
+  and 36 protected manual icons. All 5,175 populated asset files exist.
+  All 35 skills, 95 traits and 25 occupations have artwork.
+- Remaining artwork exclusions: 198 hidden character overlays, seven
+  placeholder icons requiring suitable world artwork, and one missing wiki
+  image. Detailed report: `outputs/local-reference-preview-20261210/artwork-report.json`.
+  Final checks: local HTTP 200 and one logical reference-worker process tree.
+- Bulk import encountered SQLite writer contention and stopped the local
+  worker; the canonical launcher restarted it and artwork processing resumed.
+- Pre-import SQLite backup: `outputs/local-reference-preview-20261210/before-catalogue.sqlite3`.
+  This is local preparation only; hosted services and mod source are unchanged.
+
+## Local presentation and content matched to staging (10 December 2026)
+
+- Imported a fresh read-only export from staging release `0fce1cbe`,
+  transferred in `6231d130`, plus sanitized public Workshop rulings from
+  `6e919c90`. Hosted runtime, data and canonical remote branch were unchanged.
+- Staging presentation SHA-256:
+  `16a586f61d471f8473b5764d2ace231973e610cccff411963689a5020ac2e9f1`.
+- Re-export verified exact themes, branding, eight image hashes, page bodies,
+  layouts, challenge modes and exploit rulings. Navigation matched after
+  normalizing generated IDs/order, including labels, hierarchy and targets.
+- Current staging mode settings explicitly require evidence for all three
+  modes. Local release controls and their admin previews were preserved.
+- Imported the two published Mods rulings and public cached Steam metadata
+  by Workshop ID and mod ID. Private review data, identities and votes were
+  excluded. No hosted accounts or runs were copied.
+- One pre-existing hidden empty text block fails current importer validation.
+  The first import rolled back; the local import then preserved that exact
+  inactive block via a one-off validation adapter, without changing shipped
+  code or making the block visible.
+- Before browser verification, table fingerprints confirmed accounts, runs,
+  release controls and operational tables unchanged. All original uncommitted
+  files still match their preservation hashes apart from reconciled docs.
+- Home, Rules, Exploits, Mods and all four mode pages returned HTTP 200 under
+  local admin preview. Browser review verified homepage styling, menu groups
+  and ranking layout. Django checks passed. Application source matches
+  staging `0fce1cbe` apart from the pre-existing local RC3 test adjustment.
+- Intentional differences: local accounts/runs/statistics, release switches,
+  service settings, notification state and local game/reference catalogue.
+  Staging has 5,376 active catalogue entries and 5,137 imported assets; these
+  were not imported over the local RC3 reference environment.
+- Recovery: `outputs/local-website-sync-20261210/` contains SQLite backups,
+  original presentation export, per-table fingerprints and before/after data.
+  Local remains on port 8001; future UI iteration is local first.
+
+## Local website synchronized (10 December 2026)
+
+- Canonical local branch fast-forwarded to committed OSWALD checkpoint
+  `56d8848e`, including the run/profile redesign rollback. No hosted
+  deployment, live change or staging change was made.
+- All pre-existing uncommitted files outside the two reconciled documents
+  matched their saved SHA-256 hashes, including mod work and the local
+  RC3 event-evidence test adjustment. Local and incoming DECISIONS and
+  WEBSITE_NOW sections were retained.
+- Recovery copies, original patches and an integrity-checked pre-migration
+  SQLite backup are in `outputs/local-website-sync-20261210/`. The named
+  documentation stash is retained as an additional recovery point.
+- Eight pending local migrations applied. Canonical launcher serves port
+  8001 with HTTP 200, current CSS and one logical reference-worker tree.
+- Focused rankings/public-run/event-evidence verification: 35 of 36 passed.
+  The remaining assertion expects `Back to RatRacer`, which differs from
+  the restored run template. No profile redesign was introduced to satisfy it.
+- Select `DJANGO_SETTINGS_MODULE=config.settings_test` before invoking tests.
+  The current manage.py imports checkpoint code before parsing --settings,
+  so that command-line option alone initializes the default closed gates.
+- Local SQLite data is retained; hosted test runs were not copied locally.
+  Future UI iteration is local first, with staging reserved for review.
+
+## Local RC3 reference completed (9 December 2026)
+
+- Existing local queue/decompilation pipeline job 5 validated installed
+  42.23.0-RC3, Steam build `27261418`, at
+  `tgsrr_decompiled/build-27261418-job-5` under the local game installation.
+- Local reference-source installed/decompiled IDs both read `27261418`.
+  RC2 `build-27118762-job-4` remains intact. No catalogue import, website
+  settings change, deployment or hosted action was performed.
+- [Compatibility audit](../diagnostics/rc3-compatibility-audit/README.md)
+  records the mod's required indirect save-metadata fix and runtime checks.
+
+## Rankings navigation design agreed (9 December 2026)
+
+- One flat Rankings dropdown with non-clickable edition headers: Rat Race 2.0
+  (Standard, CDDA, Sprinters), then Rat Race 1.0 (Standard). No nested submenu.
+- Each edition/mode has its own page with Leaderboard and Hall of Fame tabs
+  updating the table in place. Keep the selected edition/mode clear and data
+  separate. For-fun offshoots retain their own boards.
+- OSWALD deployed staging web and worker release `48bbe29c`; deployment and
+  rollback are recorded in remote commit `901663fe`. Its 27-test suite passed,
+  and all four authenticated views rendered against hosted staging data.
+- Sign in at `https://dev.tgsrr.com/admin/login/` with a staging superuser,
+  then visit `/rankings/rr2/standard/`, `/rankings/rr2/cdda/`,
+  `/rankings/rr2/sprinters/` or `/rankings/rr1/standard/` on that host.
+  Signed-in desktop/mobile browser interactions remain for owner review.
+- Live remains `c387c8ef`, with readiness and signup HTTP 200 verified by
+  OSWALD. Existing construction and edition release controls were preserved.
+  The remote implementation was imported locally on 10 December 2026.
+
+## Rules and Exploits launch preparation (9 December 2026)
+
+- Owner confirmed Rules cover Rat Race 2.0. Standard is the primary official
+  challenge; CDDA and Sprinters are for-fun offshoots. Recorded in DECISIONS.md.
+- RULES_LAUNCH_REVIEW.md holds participant wording for review and the remaining
+  gates. The older victory paragraph omits mandatory Expeditions; their exact
+  deliveries and implementation are still pending and must not be presented
+  as finalized. Avoid a fixed count of 35 dynamically discovered skills.
+- OSWALD prepared commit 7a93adda to render existing managed edition and
+  fair-play guidance alongside the Exploits catalogue. Six focused tests passed.
+  Included in staging release `48bbe29c`, but not imported locally or live.
+- Live Rules and Exploits remain closed. No content or release controls were
+  changed on hosted environments. Review participant wording before publication.
+
+## Local RC2 decompilation completed (5 December 2026)
+
+- Canonical local dev on port 8001 and one logical reference worker ran
+  decompilation job 4 through the existing queue. Status: Updated. Installed
+  and decompiled build IDs now both read 27118762 (42.23.0-RC2).
+- Validated output: `tgsrr_decompiled/build-27118762-job-4` beneath the local
+  Project Zomboid installation. Build marker and key game sources verified;
+  previous RC1 output preserved. This did not update the installed game.
+- Local SQLite was behind `operations.0005`; applied that existing migration
+  after an integrity-checked backup in `outputs/rc2-decompile/`. Other pending
+  local migrations were not part of this task. Live/staging were untouched.
+
 ## Racer profile and run redesign rolled back (10 December 2026)
 
 Staging web and worker are back on `0fce1cbe`. The guarded paired
@@ -4459,3 +4596,46 @@ contract and remaining host-specific work live in
   This supersedes the earlier report of missing Custom Occupation artwork.
   Staging construction stays on, intake stays off, and live remains untouched
   on 6582cc4. Both staging shutdown logs were sealed and hash-verified.
+
+## Local ranking navigation retirement (10 December 2026)
+
+- Legacy leaderboard and Hall of Fame URLs permanently redirect to their edition's mode rankings and appropriate tab. The standalone managed pages are unpublished locally and in the deployment presentation package; their ranking blocks remain as configuration for the combined boards.
+- Deployment presentation links and manifest checksums updated. No hosted deployment performed.
+- Breadcrumbs now include Home, edition, mode, participant and survivor as applicable. Validated board context travels through profile/run links; direct visits default to a valid board, with run mode inferred when available.
+- All 14 ranking tests passed, including unpublished configuration and redirect coverage. Browser verified RR1 parent, old leaderboard redirect, and RR2 board/profile/run hierarchy. Public-run suite retains an unrelated outdated 'No longer effective' expectation.
+
+## Local browse return actions (11 December 2026)
+
+- Profile return actions follow the originating board or dashboard. Run return actions distinguish direct board links from profile links; dashboard origin survives a profile/run round trip. Destinations are constructed from validated board keys and fixed routes.
+- Shared return action uses an SVG chevron, consistent gap and left-aligned content. Character-sheet breadcrumb matches the profile content inset.
+- All 15 ranking tests pass; browser verified board/profile/run destinations. Local only, no staging or live deployment.
+
+## Local board state and action edges (11 December 2026)
+
+- Ranking boards remember selected tab, sort column/direction, page size and each tab's page in session storage, scoped by board URL. Explicit tab hashes take precedence. Pagination clamps to the available pages if results change; unavailable storage leaves controls usable.
+- Profile and run header action borders align with the cards below (1rem outer inset), preserving the overview text inset. Browser measured matching button/card right edges and verified Hall of Fame, Kills descending and 50 entries after a profile round trip. Current real board has one row, so multi-page return was not exercised in-browser. JavaScript syntax checks passed. Local only.
+
+## Local optional exploration presentation (11 December 2026)
+
+- Run sheet now groups Towns and Landmarks under Exploration / Optional Exploration, with visited counts, instant accessible tabs and remembered selection. Existing landmark map links and visit data retained.
+- Dashboard/profile and run progress replace optional Landmarks with an Expeditions placeholder labelled Not yet available. No invented completion values, scoring or gameplay changes. Outposts and Expeditions remain adjacent.
+- Recorded totals header now rounds only its top corners. Browser verified 6/12 towns, all 21 landmark rows, tab switching and reload persistence, placeholder and square lower header corners. Local only.
+
+## Consolidated local acceptance (11 December 2026)
+
+- 38 focused ranking, public-run and presentation-package tests pass. Updated obsolete Back labels, town-count copy and removed-trait heading expectations; lost-trait state remains asserted.
+- Existing fictional ranking preview now also supports DEBUG local development, restricted to active superusers. Regression coverage confirms it remains unavailable to ordinary users and production configurations. No database sample rows were inserted.
+- Browser verified Hall of Fame, Kills ascending, 10 entries and page 3 (21-27 of 27) survive leaving and reopening the sample board. Previous/next boundaries correct. Returning to actual one-row data clamps the page to 1.
+- Actual board -> profile -> run -> profile -> board navigation passed, preserving the selected board tab. Profile/run expedition placeholders render without invented progress.
+- Responsive checks at normal desktop and viewport overrides 700, 600 and 390 pixels: no document overflow; narrow board table remains scrollable; exploration resolves to three, two and one columns. Final odd landmark spans both columns in the two-column layout. Viewport override reset.
+- Sample rows have no real profile links, so multi-page persistence was checked via navigation away and reopening the sample URL; the actual linked round trip was checked separately with the real run.
+- Live and staging unchanged. No commit or deployment performed.
+
+- 11 December follow-up: restored the profile/run Back action to the standard header inset, matching other site buttons inside their containers. This supersedes the card-edge alignment above. Compact Back copy and caret sizing/optical alignment are retained. Local only.
+
+## Website staging checkpoint (11 December 2026)
+
+- User approved committing the local website refinements and deploying to OSWALD staging only. Live must remain unchanged.
+- Includes browse-aware Back actions, board state retention, retired ranking redirects, exploration tabs/map cells, expedition placeholders, review SVGs and self-review protections.
+- Challenge dropdown groups RR2 Rules/Exploits and RR1 Discord. Account follows desktop hover behaviour with touch and keyboard toggles retained. Submit and Settings use shared Back controls.
+- 88 focused ranking, public-run, submission-policy and presentation-package tests pass. Mod work and its version-specific event-evidence test adjustment are excluded from this checkpoint.
