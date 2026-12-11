@@ -78,6 +78,10 @@ class DeploymentRepositoryConfigurationTests(SimpleTestCase):
         self.assertLess(preparation_position, installation_position)
 
 
+@patch(
+    "operations.management.commands.check_production_deployment.release_state",
+    new=lambda: {"rr2": False},
+)
 class ProductionDeploymentCommandTests(SimpleTestCase):
     @patch(
         "operations.management.commands.check_production_deployment."
@@ -89,6 +93,7 @@ class ProductionDeploymentCommandTests(SimpleTestCase):
 
         call_command("check_production_deployment", stdout=output)
 
+        self.assertIn("[FEATURE] rr2: disabled", output.getvalue())
         self.assertIn("[PASS] database", output.getvalue())
         self.assertIn("Production deployment check passed.", output.getvalue())
 
