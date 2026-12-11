@@ -81,3 +81,34 @@ class InjuryBodyTests(TestCase):
             self.assertEqual(image.size, (8, 9))
             self.assertEqual(image.getpixel((3, 4))[3], 255)
             self.assertEqual(image.getpixel((0, 0))[3], 0)
+
+
+class HealthArtworkImportTests(TestCase):
+    def test_import_is_repeatable_and_repairs_missing_files(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+        from django.core.management import call_command
+        from django.test import override_settings
+        with tempfile.TemporaryDirectory() as folder, override_settings(MEDIA_ROOT=folder):
+            pack = Path(folder) / "media/texturepacks/UI2.pack"
+            pack.parent.mkdir(parents=True)
+            pack.write_bytes(b"fixture")
+            def source(path, wanted):
+                return ((name, b"artwork") for name in wanted)
+            with patch("zomboid_catalogue.management.commands.import_health_body_artwork.textures", side_effect=source):
+                call_command("import_health_body_artwork", game_root=folder, game_version="test")
+                asset = CatalogueAsset.objects.filter(entry__kind="body_part").first()
+                original = asset.file.name
+                call_command("import_health_body_artwork", game_root=folder, game_version="test")
+                asset.refresh_from_db()
+                self.assertEqual(asset.file.name, original)
+                asset.file.storage.delete(asset.file.name)
+                call_command("import_health_body_artwork", game_root=folder, game_version="test")
+                asset.refresh_from_db()
+                self.assertTrue(asset.file.storage.exists(asset.file.name))
+                self.assertEqual(CatalogueAsset.objects.count(), 38)
+                with patch("zomboid_catalogue.management.commands.import_health_body_artwork.textures", return_value=[]):
+                    from django.core.management.base import CommandError
+                    with self.assertRaisesMessage(CommandError, "Missing health textures"):
+                        call_command("import_health_body_artwork", game_root=folder, game_version="test")

@@ -4639,3 +4639,9 @@ contract and remaining host-specific work live in
 - Includes browse-aware Back actions, board state retention, retired ranking redirects, exploration tabs/map cells, expedition placeholders, review SVGs and self-review protections.
 - Challenge dropdown groups RR2 Rules/Exploits and RR1 Discord. Account follows desktop hover behaviour with touch and keyboard toggles retained. Submit and Settings use shared Back controls.
 - 88 focused ranking, public-run, submission-policy and presentation-package tests pass. Mod work and its version-specific event-evidence test adjustment are excluded from this checkpoint.
+
+## Health artwork sync repair (11 December 2026)
+
+- Normal artwork worker now imports health-body textures from the approved catalogue review game installation before wiki/world artwork reconciliation, including missing-only runs.
+- Health import verifies all 38 assets exist in storage; missing source packs or incomplete textures fail the job visibly. Existing valid files and manual artwork remain protected.
+- 26 focused injury-body and catalogue-review tests pass, including repeat import, missing-file repair and worker failure reporting. User authorized staging rollout and sync; live remains unchanged.

@@ -77,6 +77,12 @@ def run_wiki_icon_sync(job, *, missing_only=False):
     unavailable_artwork = []
     try:
         call_command(
+            "import_health_body_artwork",
+            game_version=job.catalogue_review.game_version,
+            game_root=job.catalogue_review.install_root,
+            stdout=output, stderr=output, no_color=True,
+        )
+        call_command(
             "import_pzwiki_icons",
             game_version=job.catalogue_review.game_version,
             game_root=job.catalogue_review.install_root,

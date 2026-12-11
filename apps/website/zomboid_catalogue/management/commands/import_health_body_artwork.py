@@ -59,6 +59,7 @@ class Command(BaseCommand):
         parser.add_argument("--game-version", required=True)
 
     def handle(self, *args, **options):
+        options["game_root"] = Path(options["game_root"])
         wanted = {}
         for sex in ("male", "female"):
             wanted[f"{sex}_base_white"] = (sex, "body")
@@ -66,6 +67,9 @@ class Command(BaseCommand):
             for part, filename in PARTS.items():
                 wanted[f"bps_{sex}_{filename}"] = (sex, part)
         found = {}
+        pack = options["game_root"] / "media/texturepacks/UI2.pack"
+        if not pack.is_file():
+            raise CommandError(f"Health artwork source pack is missing: {pack}")
         for filename in ("UI2.pack",):
             path = options["game_root"] / "media/texturepacks" / filename
             found.update(textures(path, wanted))
@@ -88,4 +92,13 @@ class Command(BaseCommand):
             asset.source_checksum = checksum
             asset.availability = "imported"
             asset.save()
+        incomplete = []
+        for sex, part in wanted.values():
+            assets = CatalogueAsset.objects.filter(entry__kind="body_part",
+                entry__stable_id=f"{sex}:{part}", entry__introduced_in=options["game_version"],
+                availability="imported").exclude(file="")
+            if not any(asset.file.storage.exists(asset.file.name) for asset in assets):
+                incomplete.append(f"{sex}:{part}")
+        if incomplete:
+            raise CommandError("Health artwork is incomplete: " + ", ".join(incomplete))
         self.stdout.write(f"Health artwork ready: {len(found)} catalogue assets.")

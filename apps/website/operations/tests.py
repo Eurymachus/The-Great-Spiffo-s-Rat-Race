@@ -1286,6 +1286,9 @@ class CatalogueImportReviewTests(TestCase):
             "operations.management.commands.run_reference_update_worker.call_command"
         ) as command:
             def complete_sync(*args, **kwargs):
+                if args[0] == "import_health_body_artwork":
+                    kwargs["stdout"].write("Health artwork ready: 38 catalogue assets.\n")
+                    return
                 kwargs["report_output"].append(
                     {
                         "kind": "item",
@@ -1302,6 +1305,8 @@ class CatalogueImportReviewTests(TestCase):
 
             command.side_effect = complete_sync
             run_wiki_icon_sync(job, missing_only=True)
+            self.assertEqual(command.call_args_list[0].args, ("import_health_body_artwork",))
+            self.assertEqual(command.call_args_list[0].kwargs["game_root"], review.install_root)
             self.assertTrue(command.call_args.kwargs["missing_only"])
             self.assertEqual(command.call_args.kwargs["game_root"], review.install_root)
 
@@ -1313,6 +1318,20 @@ class CatalogueImportReviewTests(TestCase):
             job.unavailable_artwork[0]["reason"],
             "not_found_on_pzwiki",
         )
+
+    def test_missing_health_artwork_fails_sync(self):
+        review = self.review()
+        job = PZWikiArtworkSyncJob.objects.create(source=review.source,
+            catalogue_review=review, status=PZWikiArtworkSyncJob.Status.RUNNING,
+            trigger=PZWikiArtworkSyncJob.Trigger.CATALOGUE_APPROVAL)
+        with patch("operations.management.commands.run_reference_update_worker.call_command",
+                   side_effect=ValueError("Health artwork source pack is missing")) as command:
+            run_wiki_icon_sync(job, missing_only=True)
+        job.refresh_from_db()
+        self.assertEqual(job.status, PZWikiArtworkSyncJob.Status.FAILED)
+        self.assertIn("Health artwork source pack is missing", job.summary)
+        self.assertEqual(command.call_count, 1)
+
 
 
 class SteamAuthenticationApprovalTests(TestCase):
