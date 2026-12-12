@@ -4,6 +4,7 @@ param(
     [Parameter(Mandatory=$true)][ValidatePattern('^[a-f0-9]{64}$')][string]$ArchiveHash
 )
 $ErrorActionPreference = 'Stop'
+& (Join-Path $PSScriptRoot 'Test-RatRaceDeploymentScript.ps1') -Path $PSCommandPath
 $root = 'G:\RatRace'
 $candidate = Join-Path $root "releases\$Release"
 $headers = @{Host='tgsrr.com';'X-Forwarded-Proto'='https'}

@@ -1,5 +1,19 @@
 # Production Deployment Contract
 
+## PowerShell preflight before Live maintenance
+
+Run the following in the deployment PowerShell version against the final handoff
+script and any generated PowerShell helpers after all substitutions. Supply their
+paths in `$scriptPaths`. Stop on failure and repeat after edits.
+
+```powershell
+& ./deployment/windows/Test-RatRaceDeploymentScript.ps1 -Path $scriptPaths
+```
+
+Use `$homepageResponse` for the homepage probe. PowerShell treats `$home` as
+read-only `$HOME`, which interrupted the pre-reopen checks for `ba9b54be`.
+This static check complements the runtime readiness and data checks.
+
 ## Live coordinated web and worker handoff (7 December 2026)
 
 The guarded paired handoff verified rollback package
