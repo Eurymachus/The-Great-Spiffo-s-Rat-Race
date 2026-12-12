@@ -1087,7 +1087,12 @@ class RegistrationTests(TestCase):
         self.assertContains(response, "Configured Former Player")
         self.assertContains(response, "Configured disclaimer.")
         self.assertNotContains(response, "Sentinel Tech Ltd")
-        self.assertNotContains(response, "The Great Spiffo&#x27;s Rat Race")
+        # The privacy dialog shares the homepage with independently authored copy.
+        self.assertContains(response, "<h1>Configured Challenge</h1>", html=True)
+        self.assertContains(
+            response,
+            "Configured Challenge is an unofficial Project Zomboid community challenge operated by Configured Operator Ltd.",
+        )
 
     def test_database_branding_overrides_environment_defaults(self):
         SiteBranding.objects.update_or_create(
@@ -1631,10 +1636,19 @@ class RegistrationTests(TestCase):
             account=account,
             kind=StreamingMedia.Kind.VIDEO,
             provider_media_id="youtube-video-42",
+            metadata_snapshot={"status": {"privacyStatus": "public"}},
             title="A Rat Race run",
             canonical_url="https://www.youtube.com/watch?v=youtube-video-42",
             published_at=timezone.now(),
         )
+        for privacy in ("private", "unlisted", None):
+            StreamingMedia.objects.create(
+                account=account, kind=StreamingMedia.Kind.VIDEO,
+                provider_media_id=f"hidden-{privacy}", title="Unavailable video",
+                canonical_url=f"https://www.youtube.com/watch?v=hidden-{privacy}",
+                metadata_snapshot={"status": {"privacyStatus": privacy}} if privacy else {},
+                published_at=timezone.now(),
+            )
         refresh_media.return_value = (1, 0)
         self.client.force_login(participant)
 
@@ -1647,7 +1661,7 @@ class RegistrationTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.json()["ok"])
         self.assertEqual(response.json()["provider"], StreamingAccount.Provider.YOUTUBE)
-        self.assertIn(str(media.id), [item["value"] for item in response.json()["videos"]])
+        self.assertEqual([item["value"] for item in response.json()["videos"]], ["", str(media.id)])
         returned_media = next(
             item for item in response.json()["videos"] if item["value"] == str(media.id)
         )
@@ -2652,7 +2666,7 @@ class RegistrationTests(TestCase):
         self.assertContains(response, 'class="admin-sidebar-home"')
         self.assertTrue(response.context["admin_home_current"])
         self.assertNotContains(response, 'id="nav-filter"')
-        menu_urls = [item["url"] for section in response.context["admin_menu"] for item in section["items"]]
+        menu_urls = [item["url"] for section in response.context["admin_menu"] for group in section["groups"] for item in group["items"]]
         expected_urls = [model.get("admin_url") or model.get("add_url")
                          for app in response.context["available_apps"] for model in app["models"]
                          if model.get("admin_url") or model.get("add_url")]
@@ -2661,12 +2675,12 @@ class RegistrationTests(TestCase):
         expected_urls = [url for url in expected_urls if url not in legacy_urls] + [reverse("admin:registry_legacyrun_changelist")]
         self.assertCountEqual(menu_urls, expected_urls)
         system_urls = [item["url"] for section in response.context["admin_menu"]
-                       if section["id"] == "system" for item in section["items"]]
+                       if section["id"] == "system" for group in section["groups"] for item in group["items"]]
         self.assertIn(reverse("admin:operations_dailyleaderboardschedule_changelist"), system_urls)
         self.assertIn(reverse("admin:operations_dailyleaderboardjob_changelist"), system_urls)
         detail = self.client.get(reverse("admin:registry_legacyrun_change", args=(legacy_run.pk,)))
         current_items = [item for section in detail.context["admin_menu"]
-                         for item in section["items"] if item["current"]]
+                         for group in section["groups"] for item in group["items"] if item["current"]]
         self.assertEqual([item["title"] for item in current_items], ["Runs and reviews"])
         self.assertNotContains(response, 'dashboard-sections-heading')
         self.assertNotContains(response, 'admin/css/dashboard.css')

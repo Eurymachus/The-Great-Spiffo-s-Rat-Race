@@ -37,6 +37,7 @@ from .run_block_cache import decode_run_export_cached
 from .run_authority import refresh_initial_run_authority
 from .run_exports import InvalidRunExport, decode_run_export
 from .run_review import build_run_review, capture_preapproval_assessment
+from .submission_approval import ApprovalBlocked, approve_submission
 
 
 def current_entertainment_fixture(projection):
@@ -1496,7 +1497,12 @@ class RunSubmissionTests(TestCase):
 
         overview = self.client.get(reverse("admin:registry_runsubmission_changelist"), follow=True)
         self.assertContains(overview, "Pending first approval")
-        self.assertContains(overview, "No URL or VOD provided")
+        detail = reverse("admin:registry_runsubmission_change", args=(submission.pk,))
+        self.assertContains(overview, detail)
+        self.assertContains(overview, "#submission-review-reasons")
+        self.assertContains(self.client.get(detail), "No URL or VOD provided")
+        with self.assertRaisesMessage(ApprovalBlocked, "Supply valid VOD evidence"):
+            approve_submission(submission.pk, reviewer=administrator)
         self.assertEqual(
             submission.preapproval_state, RunSubmission.PreapprovalState.ORANGE
         )
@@ -1519,7 +1525,8 @@ class RunSubmissionTests(TestCase):
         run_queue = reverse(
             "admin:registry_runsubmission_run_queue", args=(submission.run_id,)
         )
-        self.client.post(run_queue, {ACTION_CHECKBOX_NAME: [str(submission.pk)]})
+        self.assertContains(self.client.get(run_queue), "finding-warning")
+        self.assertEqual(self.client.post(run_queue, {ACTION_CHECKBOX_NAME: [str(submission.pk)]}).status_code, 405)
         submission.refresh_from_db()
         self.assertEqual(submission.status, RunSubmission.Status.RECEIVED)
 
@@ -1534,7 +1541,8 @@ class RunSubmissionTests(TestCase):
                 "message": "The export contains invalid outpost lifecycle summaries.",
             }
         ]
-        submission.save(update_fields=("preapproval_state", "preapproval_findings"))
+        submission.raw_export = "invalid historical export"
+        submission.save(update_fields=("preapproval_state", "preapproval_findings", "raw_export"))
         administrator = Participant.objects.create_superuser(
             email="invalid-export-reviewer@example.com",
             nickname="Invalid Export Reviewer",
@@ -1547,12 +1555,20 @@ class RunSubmissionTests(TestCase):
         ):
             overview = self.client.get(reverse("admin:registry_runsubmission_changelist"), follow=True)
             self.assertEqual(overview.status_code, 200)
-            self.assertContains(overview, "Invalid export")
+            detail = reverse("admin:registry_runsubmission_change", args=(submission.pk,))
+            self.assertContains(overview, detail)
+            self.assertContains(overview, "#submission-review-reasons")
             run_queue = reverse(
                 "admin:registry_runsubmission_run_queue", args=(submission.run_id,)
             )
-            self.client.post(run_queue, {ACTION_CHECKBOX_NAME: [str(submission.pk)]})
+            queue = self.client.get(run_queue)
+            self.assertContains(queue, "Invalid export")
+            self.assertContains(queue, "finding-danger")
+            self.assertEqual(self.client.post(run_queue, {ACTION_CHECKBOX_NAME: [str(submission.pk)]}).status_code, 405)
 
+        self.assertContains(self.client.get(detail), "Export could not be validated")
+        with self.assertRaisesMessage(ApprovalBlocked, "blocking integrity finding"):
+            approve_submission(submission.pk, reviewer=administrator)
         submission.refresh_from_db()
         self.assertEqual(submission.status, RunSubmission.Status.RECEIVED)
 

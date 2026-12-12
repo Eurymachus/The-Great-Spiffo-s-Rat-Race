@@ -15,7 +15,7 @@ from pages.site_presentation import import_presentation
 from registry.models import ChallengeRun, LegacyRun, LegacyRunClaim, LegacyRunSubmission, Participant, RunSubmission
 
 
-@override_settings(DEBUG=False, RR2_ENABLED=False, REGISTRATION_ENABLED=False, WORKSHOP_SUBMISSIONS_ENABLED=False, RR1_SUBMISSIONS_ENABLED=False)
+@override_settings(DEBUG=False, RULES_ENABLED=False, RR2_ENABLED=False, REGISTRATION_ENABLED=False, WORKSHOP_SUBMISSIONS_ENABLED=False, RR1_SUBMISSIONS_ENABLED=False)
 class FirstReleaseInstallationTests(TestCase):
     def test_packaged_seed_and_roles_repeat_on_a_fresh_database_with_no_participant_data(self):
         package = Path(__file__).resolve().parents[3] / "deployment" / "site-presentation"
@@ -36,22 +36,24 @@ class FirstReleaseInstallationTests(TestCase):
                     item["fields"].pop("required_release", None)
                 with patch("pages.site_presentation.load_and_validate_package", return_value=(legacy_package, package)):
                     import_presentation(package)
-                self.assertEqual(Page.objects.get(slug="challenge-rules").required_release, "rr2")
+                self.assertEqual(Page.objects.get(slug="challenge-rules").required_release, "rules")
                 self.assertEqual(self.client.get("/").status_code, 200)
                 homepage = self.client.get("/")
                 self.assertContains(homepage, 'href="/mods/"')
-                for path in ("/rules/", "/halloffame/"):
-                    self.assertEqual(self.client.get(path).status_code, 404)
+                for path in ("/rules/", "/exploits/", "/rankings/rr2/standard/"):
+                    self.assertEqual(self.client.get(path).status_code, 403)
                     self.assertNotContains(homepage, f'href="{path}"')
-                self.assertEqual(self.client.get("/exploits/").status_code, 403)
+                self.assertRedirects(self.client.get("/halloffame/"), "/rankings/rr2/standard/#hall-of-fame",
+                                     status_code=301, fetch_redirect_response=False)
                 for path in ("/legacyleaderboard/", "/legacyhalloffame/"):
                     self.assertEqual(self.client.get(path).status_code, 403)
                     self.assertNotContains(homepage, f'href="{path}"')
                 self.assertContains(self.client.get("/mods/"), "which is in development")
                 administrator = Participant.objects.create_superuser(email="editor@example.test", nickname="Editor", password="test-only")
                 self.client.force_login(administrator)
-                self.assertEqual(self.client.get("/rules/").status_code, 404)
                 with override_settings(RR2_ENABLED=True):
+                    self.assertEqual(self.client.get("/rules/").status_code, 403)
+                with override_settings(RULES_ENABLED=True):
                     self.assertEqual(self.client.get("/rules/").status_code, 200)
 
     def test_empty_static_root_can_collect_and_resolve_admin_assets(self):

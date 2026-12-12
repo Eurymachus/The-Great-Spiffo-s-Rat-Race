@@ -16,5 +16,13 @@ $testModules = @(
 # settings_test uses disposable SQLite test storage. It does not load a host
 # environment file or migrate the existing development database.
 $settings = if ($PostgreSQL) { 'config.settings_test_postgresql' } else { 'config.settings_test' }
-& $pythonPath $managePath test @testModules "--settings=$settings" --noinput --verbosity $Verbosity
-exit $LASTEXITCODE
+# The file checkpoint wrapper accesses settings before Django parses --settings.
+$previousSettings = $env:DJANGO_SETTINGS_MODULE
+try {
+    $env:DJANGO_SETTINGS_MODULE = $settings
+    & $pythonPath $managePath test @testModules "--settings=$settings" --noinput --verbosity $Verbosity
+    $testExitCode = $LASTEXITCODE
+} finally {
+    $env:DJANGO_SETTINGS_MODULE = $previousSettings
+}
+exit $testExitCode
