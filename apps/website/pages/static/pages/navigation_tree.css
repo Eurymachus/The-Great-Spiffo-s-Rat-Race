@@ -110,3 +110,6 @@
     .navigation-tree-fields { grid-template-columns: 1fr; }
     .navigation-tree-visible { grid-column: auto; }
 }
+
+.navigation-tree-editor [data-target-badge][hidden], .navigation-tree-editor [data-url-field][hidden] { display: none; }
+.navigation-tree-editor [data-external-url] { width: 100%; box-sizing: border-box; }

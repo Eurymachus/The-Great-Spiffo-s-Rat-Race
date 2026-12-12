@@ -7,7 +7,7 @@ from django.utils.safestring import mark_safe
 
 from pages.community_stats import build_community_stats
 from pages.models import SectionItem
-from config.release_controls import destination_available, enabled
+from config.release_controls import destination_available
 
 
 register = template.Library()
@@ -97,6 +97,5 @@ def visible_managed_cards(context, block):
 def managed_community_stats(context, block):
     return {
         "request": context.get("request"),
-        "rr2_enabled": enabled("rr2", context["request"].user),
         "stats": build_community_stats(block.community_stats_config, user=context["request"].user),
     }

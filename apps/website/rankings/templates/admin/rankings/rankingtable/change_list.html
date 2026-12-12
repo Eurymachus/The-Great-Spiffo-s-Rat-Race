@@ -1,0 +1,23 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/css/forms.css' %}">
+  <link rel="stylesheet" href="{% static 'registry/admin_legacy_claim_review.css' %}">
+  <link rel="stylesheet" href="{% static 'rankings/editor.css' %}">
+{% endblock %}
+{% block content %}
+  {{ block.super }}
+  <dialog id="ranking-editor" class="claim-detail-dialog" aria-labelledby="ranking-title">
+    <header class="claim-dialog-header">
+      <div class="claim-dialog-section-bar">
+        <p>Rankings</p>
+        <button type="button" class="claim-dialog-close" aria-label="Close" data-close>&times;</button>
+      </div>
+      <div class="claim-dialog-heading"><h2 id="ranking-title"></h2></div>
+    </header>
+    <p role="alert" hidden></p>
+    <form method="post"></form>
+  </dialog>
+  <script src="{% static 'rankings/editor.js' %}" defer></script>
+{% endblock %}

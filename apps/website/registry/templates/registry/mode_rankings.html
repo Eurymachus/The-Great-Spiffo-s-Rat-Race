@@ -5,6 +5,9 @@
 <section class="card card-wide account-dashboard mods-page rankings-page" data-mode-rankings>
     {% include "registry/includes/rankings_header.html" with kicker=edition_name breadcrumb_title=heading %}
     <div class="account-dashboard-grid mods-page-body rankings-body">
+        {% if not ranking_tabs %}
+            <p role="status">Rankings are currently unavailable.</p>
+        {% else %}
         {% if sample %}
             <p class="rankings-sample" role="status">
                 Layout preview. {% if sample == "sample" %}All rows shown are fictional.{% else %}Empty board example.{% endif %}
@@ -26,13 +29,12 @@
                 {% for tab in ranking_tabs %}
                     <section id="ranking-panel-{{ tab.id }}" class="managed-tab-panel{% if forloop.first %} is-active{% endif %}"
                              role="tabpanel" aria-labelledby="ranking-tab-{{ tab.id }}" tabindex="0">
-                        {% with managed_page=tab.page %}
-                            {% managed_ranking_table tab.block combined=True %}
-                        {% endwith %}
+                        {% managed_ranking_table tab.block combined=True %}
                     </section>
                 {% endfor %}
             </div>
         </div>
+        {% endif %}
     </div>
 </section>
 {% endblock %}

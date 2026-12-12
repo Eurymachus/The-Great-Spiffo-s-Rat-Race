@@ -32,6 +32,18 @@ TINY_PNG = base64.b64decode(
 
 
 class SitePresentationPackageTests(TestCase):
+    def test_packaged_rankings_import_without_retired_pages(self):
+        from rankings.models import RankingTable
+
+        package = settings.BASE_DIR.parents[1] / "deployment/site-presentation"
+        with tempfile.TemporaryDirectory() as media, override_settings(MEDIA_ROOT=media):
+            RankingTable.objects.all().delete()
+            import_presentation(package)
+            self.assertEqual(set(RankingTable.objects.values_list("board", flat=True)), set(RankingTable.Board.values))
+            self.assertFalse(Page.objects.filter(slug__in=RankingTable.Board.values).exists())
+            self.assertTrue(NavigationItem.objects.filter(target="rr1/standard").exists())
+
+
     def test_export_import_reconstructs_presentation_without_operational_data(self):
         temporary_root = settings.BASE_DIR / "tmp"
         temporary_root.mkdir(exist_ok=True)
@@ -375,34 +387,20 @@ class ManagedPageTests(TestCase):
                 )
                 self.assertNotContains(response, "[[home-invitations]]")
 
-    def test_rr1_rankings_keep_managed_handover_notice_and_gate_update_invitation(self):
-        package = settings.BASE_DIR.parents[1] / "deployment/site-presentation/presentation.json"
-        pages = {page["key"]: page for page in json.loads(package.read_text(encoding="utf-8"))["pages"]}
-        notice = "Rat Race 1.0 is still running. Existing results are being prepared for transfer to this website."
-        invitation = "Have a claimed, active Rat Race 1.0 run? Submit an update from your account."
-        for slug in ("legacy-leaderboard", "legacy-hall-of-fame"):
-            page_data = pages[slug]
-            page, _ = Page.objects.update_or_create(slug=slug, defaults=page_data["fields"])
-            section = PageSection.objects.create(page=page, name="Handover ranking")
-            config = page_data["sections"][0]["blocks"][0]["fields"]["ranking_config"]
-            block = PageBlock.objects.create(
-                section=section, block_type=PageBlock.BlockType.RANKING_TABLE, ranking_config=config,
-            )
-            for intake in (False, True):
-                with self.subTest(page=slug, intake=intake), override_settings(RR1_SUBMISSIONS_ENABLED=intake):
-                    response = self.client.get(page.get_absolute_url())
-                    self.assertContains(response, notice)
-                    if intake:
-                        self.assertContains(response, invitation)
-                    else:
-                        self.assertNotContains(response, invitation)
-                    self.assertContains(response, "Verified runs matching this table")
-                    if slug == "legacy-leaderboard":
-                        self.assertContains(response, "Score weighting:")
+    @override_settings(RR1_SUBMISSIONS_ENABLED=True)
+    def test_rr1_rankings_use_table_introductions_and_gate_access(self):
+        from rankings.models import RankingTable
 
-            block.ranking_config = {**config, "introduction": "Transfer completed."}
-            block.save(update_fields=["ranking_config"])
-            self.assertNotContains(self.client.get(page.get_absolute_url()), notice)
+        for table in RankingTable.objects.filter(board__startswith="legacy-"):
+            table.ranking_config["introduction"] = f"Welcome to {table.board}."
+            table.save()
+        url = "/rankings/rr1/standard/"
+        response = self.client.get(url)
+        self.assertContains(response, "Welcome to legacy-leaderboard.")
+        self.assertContains(response, "Welcome to legacy-hall-of-fame.")
+        self.assertContains(response, "Have a claimed, active Rat Race 1.0 run?")
+        with override_settings(RR1_SUBMISSIONS_ENABLED=False):
+            self.assertEqual(self.client.get(url).status_code, 403)
 
     def test_community_statistics_use_only_approved_canonical_runs(self):
         participant = Participant.objects.create_user(
@@ -1055,6 +1053,9 @@ class ManagedPageTests(TestCase):
         response = self.client.get(reverse("admin:pages_navigationitem_changelist"))
 
         self.assertEqual(response.status_code, 200)
+        paths = set(response.context["navigation_pages"].values_list("public_path", flat=True))
+        self.assertIn("", paths)
+        self.assertFalse(paths.intersection({"leaderboard", "halloffame", "legacyleaderboard", "legacyhalloffame"}))
         self.assertContains(response, "Navigation structure")
         self.assertContains(response, 'data-navigation-tree')
         self.assertContains(response, 'data-navigation-item', count=2)
@@ -1215,15 +1216,47 @@ class ManagedPageTests(TestCase):
         self.assertEqual(run_detail.availability, CodeManagedPage.Availability.AVAILABLE)
         self.assertFalse(run_detail.is_navigation_target)
 
-    def test_current_leaderboard_is_a_managed_page_with_ranking_block(self):
-        leaderboard = Page.objects.get(public_path="leaderboard")
+    def test_ranking_audiences_preserve_access(self):
+        from rankings.upgrade import merge_audiences
 
-        self.assertTrue(leaderboard.is_published)
-        self.assertEqual(leaderboard.get_absolute_url(), reverse("registry:page", kwargs={"page_path": "leaderboard"}))
-        ranking = PageBlock.objects.get(
-            section__page=leaderboard,
-            block_type=PageBlock.BlockType.RANKING_TABLE,
-        )
+        users = {"everyone": {1, 2, 3}, "visitors": {1}, "signed_in": {2, 3}, "staff": {3}}
+        for page in users:
+            for block in ("everyone", "signed_in", "visitors"):
+                audience, visible = merge_audiences(page, block, True)
+                self.assertEqual(users[audience] if visible else set(), users[page] & users[block])
+                self.assertFalse(merge_audiences(page, block, False)[1])
+
+    def test_ranking_admin_replaces_retired_pages(self):
+        from rankings.models import RankingTable
+
+        self.login_superuser("rankings-editor@example.com")
+        self.assertFalse(Page.objects.filter(slug__in=RankingTable.Board.values).exists())
+        response = self.client.get(reverse("admin:rankings_rankingtable_changelist"))
+        self.assertContains(response, 'data-menu-dropdown="rankings"')
+        for table in RankingTable.objects.all():
+            self.assertContains(response, table.get_board_display())
+            url = reverse("admin:rankings_rankingtable_change", args=[table.pk])
+            editor = self.client.get(url)
+            self.assertContains(editor, 'name="columns"')
+            self.assertContains(editor, 'name="audience"', count=1)
+            self.assertNotContains(editor, 'table_audience')
+            if table.board.startswith("legacy-"):
+                self.assertEqual(table.required_release, "rr1_submissions")
+                self.assertContains(editor, '<option value="rr1_submissions" selected>Rat Race 1.0</option>', html=True)
+            form = editor.context["adminform"].form
+            data = {name: value for name, value in form.initial.items() if name in form.fields and value is not False}
+            data["limit"] = 42
+            headers = {"HTTP_X_RANKING_DIALOG": "1"}
+            self.assertContains(self.client.get(url, **headers), "data-ranking-fields")
+            invalid = self.client.post(url, {**data, "limit": 0}, **headers)
+            self.assertContains(invalid, "errornote")
+            saved = self.client.post(url, data, **headers)
+            self.assertEqual(saved.status_code, 204)
+            from pages.ranking_config import validate_ranking_config
+            expected = validate_ranking_config({**table.ranking_config, "limit": 42})
+            table.refresh_from_db()
+            self.assertEqual(table.ranking_config, expected)
+        ranking = RankingTable.objects.get(board="current-leaderboard")
         self.assertEqual(ranking.ranking_config["lifecycles"], ["active"])
         self.assertEqual(ranking.ranking_config["selection"], "best_per_participant")
 

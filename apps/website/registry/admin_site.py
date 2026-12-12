@@ -41,6 +41,7 @@ class RatRaceAdminSite(AdminSite):
                 ("PZWikiArtworkSyncJob", "Artwork sync jobs"),
             )),
         ),
+        "rankings": (("", (("RankingTable", "Ranking tables"),)),),
         "website": (("", (
             ("Page", "Pages"),
             ("NavigationItem", "Navigation"),
@@ -96,6 +97,7 @@ class RatRaceAdminSite(AdminSite):
             for key, title, icon in (
                 ("rr2", "Rat Race 2.0", "2"),
                 ("rr1", "Rat Race 1.0", "1"),
+                ("rankings", "Rankings", "rankings"),
                 ("people", "Community", "people"),
                 ("rules", "Rules and mods", "rules"),
                 ("catalogue", "Game data", "catalogue"),

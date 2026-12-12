@@ -3,6 +3,7 @@
 {% block heading %}
   <div class="rankings-heading">
     <h2>{{ heading }}</h2>
+    {% if ranking_tabs %}
     <button type="button" class="mod-ruling-info" popovertarget="rankings-info" aria-label="How rankings work">{% include "registry/includes/info_icon.html" %}</button>
     <div id="rankings-info" class="mod-ruling-popover" popover="auto" role="region" aria-labelledby="rankings-info-title">
       <header>
@@ -11,5 +12,6 @@
       </header>
       {% for tab in ranking_tabs %}{% ranking_explanation tab %}{% endfor %}
     </div>
+    {% endif %}
   </div>
 {% endblock %}

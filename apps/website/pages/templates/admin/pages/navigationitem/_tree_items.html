@@ -6,7 +6,9 @@
         <button type="button" class="navigation-tree-edit-icon" data-navigation-name-trigger aria-label="Edit {{ node.item.label }}">&#9998;</button>
         <strong class="navigation-tree-label" data-navigation-summary-label data-navigation-name-trigger>{{ node.item.label }}</strong>
         <input class="navigation-tree-name-input" type="text" maxlength="80" value="{{ node.item.label }}" data-navigation-label hidden aria-label="Navigation label">
-        {% if node.item.page %}
+        {% if node.item.target %}
+        <span class="navigation-tree-destination-info" data-navigation-destination tabindex="0" aria-label="{{ node.item.get_target_display }}" data-tooltip="{{ node.item.external_url|default:node.item.get_target_display }}">i</span>
+        {% elif node.item.page %}
         <span class="navigation-tree-destination-info" data-navigation-destination tabindex="0" aria-label="Destination: Editorial page, {% if node.item.page.slug == 'home' %}/{% else %}/{{ node.item.page.public_path }}/{% endif %}" data-tooltip="Editorial page: {% if node.item.page.slug == 'home' %}/{% else %}/{{ node.item.page.public_path }}/{% endif %}">i</span>
         {% if not node.item.page.is_published %}<span class="navigation-tree-badge is-warning" data-navigation-draft>Draft page</span>{% endif %}
         {% elif node.item.code_page %}
@@ -14,6 +16,7 @@
         {% else %}
         <span class="navigation-tree-destination-info" data-navigation-destination tabindex="0" aria-label="Destination: Menu group" data-tooltip="Menu group: no page destination">i</span>
         {% endif %}
+        <span class="navigation-tree-badge" data-target-badge{% if not node.item.target %} hidden{% endif %}>{{ node.item.get_target_display }}</span>
         {% if not node.item.is_visible %}<span class="navigation-tree-badge is-warning" data-navigation-hidden>Hidden</span>{% endif %}
         {% if node.item.audience != "everyone" %}<span class="navigation-tree-badge" data-navigation-audience-badge>{{ node.item.get_audience_display }}</span>{% endif %}
         {% if node.depth < 3 %}<button type="button" class="navigation-tree-add-child" data-navigation-add-child data-add-child-url="{% url 'admin:pages_navigationitem_add_child' node.item.pk %}" aria-label="Add child navigation item inside {{ node.item.label }}" title="Add child navigation item">+</button>{% endif %}
@@ -24,6 +27,9 @@
             <label for="navigation-page-{{ node.item.pk }}">Destination</label>
             <select id="navigation-page-{{ node.item.pk }}" data-navigation-page>
                 <option value="">Menu group (no destination)</option>
+                {% for value, label in node.item.Target.choices %}
+                <option value="{{ value }}" data-type="target"{% if node.item.target == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
                 <optgroup label="Editorial pages">
                     {% for page in navigation_pages %}
                     <option value="page:{{ page.pk }}" data-type="page" data-address="{% if page.slug == 'home' %}/{% else %}/{{ page.public_path }}/{% endif %}" data-published="{{ page.is_published|yesno:'true,false' }}"{% if node.item.page_id == page.pk %} selected{% endif %}>{{ page.title }}: {% if page.slug == "home" %}/{% else %}/{{ page.public_path }}/{% endif %}{% if not page.is_published %} (draft){% endif %}</option>
@@ -35,6 +41,11 @@
                     {% endfor %}
                 </optgroup>
             </select>
+        </div>
+        <div class="navigation-tree-field">
+            <label data-url-field{% if node.item.target != "external" %} hidden{% endif %}>External URL
+                <input type="url" data-external-url maxlength="500" value="{{ node.item.external_url }}">
+            </label>
         </div>
         <div class="navigation-tree-field">
             <label for="navigation-audience-{{ node.item.pk }}">Audience</label>

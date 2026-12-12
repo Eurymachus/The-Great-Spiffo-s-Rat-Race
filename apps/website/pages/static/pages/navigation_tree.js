@@ -215,6 +215,9 @@ document.addEventListener("DOMContentLoaded", () => {
     });
     editor.addEventListener("change", (event) => {
         if (!event.target.closest("[data-navigation-fields]")) return;
+        if (event.target.matches("[data-navigation-page]")) {
+            event.target.closest("[data-navigation-fields]").querySelector("[data-url-field]").hidden = event.target.value !== "external";
+        }
         markDirty();
     });
     editor.addEventListener("keydown", (event) => {
@@ -424,6 +427,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     position: index * 10,
                     label,
                     destination_type: destinationType,
+                    external_url: destinationType === "external" ? item.querySelector("[data-external-url]").value.trim() : "",
                     destination_id: destinationId ? Number(destinationId) : null,
                     audience: item.querySelector("[data-navigation-audience]").value,
                     is_visible: item.querySelector("[data-navigation-visible]").checked,
@@ -458,7 +462,12 @@ document.addEventListener("DOMContentLoaded", () => {
                 const destinationLabel = selected.dataset.type === "code"
                     ? "Code-managed page"
                     : "Editorial page";
-                const destinationDescription = page.value
+                const badge = item.querySelector("[data-target-badge]");
+                badge.hidden = selected.dataset.type !== "target";
+                badge.textContent = badge.hidden ? "" : selected.textContent;
+                const destinationDescription = !badge.hidden
+                    ? (page.value === "external" ? item.querySelector("[data-external-url]").value : selected.textContent)
+                    : page.value
                     ? `${destinationLabel}: ${selected.dataset.address}`
                     : "Menu group: no page destination";
                 destination.dataset.tooltip = destinationDescription;

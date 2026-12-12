@@ -215,56 +215,27 @@ class LegacyDataImportTests(TestCase):
     def test_legacy_verified_column_is_labelled_last_approved(self):
         review, reviewer = self.create_review()
         apply_legacy_import(review, reviewer)
-        block = PageBlock.objects.get(
-            section__page__public_path="legacyhalloffame",
-            block_type=PageBlock.BlockType.RANKING_TABLE,
-        )
+        from rankings.models import RankingTable
+        block = RankingTable.objects.get(board="legacy-hall-of-fame")
         config = dict(block.ranking_config)
         config["columns"] = [*config["columns"], "verified"]
         block.ranking_config = config
         block.save(update_fields=("ranking_config",))
 
-        response = self.client.get("/legacyhalloffame/", HTTP_HOST="127.0.0.1")
+        response = self.client.get("/rankings/rr1/standard/", HTTP_HOST="127.0.0.1")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Last approved")
-        self.assertNotContains(response, "Last verified")
+        self.assertContains(response, 'aria-label="Updated (last approved)"')
+        self.assertNotContains(response, 'aria-label="Updated (last verified)"')
         self.assertNotContains(response, "Not recorded")
 
     def test_legacy_pages_render_when_survivor_names_are_empty(self):
         review, reviewer = self.create_review()
         apply_legacy_import(review, reviewer)
 
-        hall_block = PageBlock.objects.get(
-            section__page__public_path="legacyhalloffame",
-            block_type=PageBlock.BlockType.RANKING_TABLE,
-        )
-        leaderboard_page = Page.objects.create(
-            title="Rat Race 1.0 Leaderboard",
-            public_path="legacyleaderboard",
-            is_published=True,
-        )
-        leaderboard_section = PageSection.objects.create(
-            page=leaderboard_page,
-            name="Legacy rankings",
-            position=0,
-        )
-        leaderboard_config = dict(hall_block.ranking_config)
-        leaderboard_config["source"] = "legacy_leaderboard"
-        PageBlock.objects.create(
-            section=leaderboard_section,
-            position=0,
-            block_type=PageBlock.BlockType.RANKING_TABLE,
-            ranking_config=leaderboard_config,
-        )
-
-        for path in ("/legacyleaderboard/", "/legacyhalloffame/"):
-            with self.subTest(path=path):
-                response = self.client.get(path, HTTP_HOST="127.0.0.1")
-
-                self.assertEqual(response.status_code, 200)
-                self.assertContains(response, "Active Racer")
-                self.assertNotContains(response, "/runs//")
+        response = self.client.get("/rankings/rr1/standard/", HTTP_HOST="127.0.0.1")
+        self.assertContains(response, "Active Racer")
+        self.assertNotContains(response, "/runs//")
 
     def test_declined_claim_can_be_submitted_again(self):
         review, reviewer = self.create_review()
@@ -323,14 +294,14 @@ class LegacyDataImportTests(TestCase):
         claim = LegacyRunClaim.objects.create(run=legacy_run, participant=participant)
         self.client.force_login(participant)
 
-        response = self.client.get("/legacyhalloffame/", HTTP_HOST="127.0.0.1")
+        response = self.client.get("/rankings/rr1/standard/", HTTP_HOST="127.0.0.1")
         self.assertContains(response, 'class="managed-ranking-claim"')
 
         claim.status = LegacyRunClaim.Status.APPROVED
         claim.save(update_fields=("status",))
         legacy_run.claimed_participant = participant
         legacy_run.save(update_fields=("claimed_participant", "updated_at"))
-        response = self.client.get("/legacyhalloffame/", HTTP_HOST="127.0.0.1")
+        response = self.client.get("/rankings/rr1/standard/", HTTP_HOST="127.0.0.1")
 
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, 'class="managed-ranking-claim"')

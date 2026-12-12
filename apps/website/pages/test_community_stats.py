@@ -29,6 +29,19 @@ class CombinedCommunityStatsTests(TestCase):
         self.legacy.best_submission = self.best
         self.legacy.save()
 
+    def test_public_strip_tracks_available_editions(self):
+        for rr1, rr2, kills in ((True, False, 200), (False, True, 100), (True, True, 300), (False, False, None)):
+            with self.subTest(rr1=rr1, rr2=rr2), self.settings(
+                RR1_SUBMISSIONS_ENABLED=rr1, RR2_ENABLED=rr2, SITE_MAINTENANCE_MODE=False,
+            ):
+                response = self.client.get("/")
+                if kills is None:
+                    self.assertNotContains(response, 'class="community-stats"')
+                    continue
+                self.assertContains(response, 'class="community-stats"', count=1)
+                self.assertContains(response, f"<dd>{kills}</dd>")
+                self.assertEqual(b"community-stat-real_hours_raced" in response.content, rr2)
+
     def stats(self, rr1=True, rr2=True):
         with patch("pages.community_stats.enabled", side_effect=lambda key, user: rr2 if key == "rr2" else rr1):
             return {row["key"]: row for row in build_community_stats()["metrics"]}

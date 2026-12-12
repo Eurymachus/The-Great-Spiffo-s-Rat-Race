@@ -167,9 +167,6 @@
                 </button>
                 <nav class="site-nav" id="primary-menu" aria-label="Primary navigation" data-site-menu>
                 <ul class="site-nav-list">
-                    <li class="site-nav-item">
-                    <a href="{% url 'registry:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Home</a>
-                    </li>
                     {% include "registry/_navigation_items.html" with nodes=site_navigation_items %}
                 {% if not request.user.is_authenticated %}
                     <li class="site-nav-item site-utility-item site-sign-in-item has-children">

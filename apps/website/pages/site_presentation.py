@@ -19,6 +19,8 @@ from pages.models import (
     PageSection,
     SectionItem,
 )
+from rankings.models import RankingTable
+from rankings.upgrade import merge_audiences, migrate_tables
 from registry.models import (
     ChallengeMode,
     ChallengeModeAlias,
@@ -181,6 +183,7 @@ def build_presentation():
         "themes": themes,
         "managed_images": images,
         "pages": pages,
+        "rankings": [_ordinary_fields(table) for table in RankingTable.objects.all()],
         "navigation": navigation,
         "challenge_modes": challenge_modes,
         "exploit_rulings": exploit_rulings,
@@ -404,6 +407,37 @@ def import_presentation(package_path):
             progress = True
         if not progress:
             raise PresentationPackageError("Navigation contains a missing or circular parent reference.")
+
+    if navigation and all("target" not in row["fields"] for row in presentation["navigation"]):
+        from .navigation_upgrade import upgrade_navigation
+        upgrade_navigation(NavigationItem.objects, Page.objects)
+
+    if "rankings" in presentation:
+        rows = presentation["rankings"]
+        if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+            raise PresentationPackageError("Expected a list of ranking tables.")
+        if len(rows) != len(RankingTable.Board.values) or {row.get("board") for row in rows} != set(RankingTable.Board.values):
+            raise PresentationPackageError("Include each of the four ranking tables once.")
+        for row in rows:
+            table = RankingTable.objects.filter(board=row["board"]).first() or RankingTable()
+            if "table_audience" in row and {"audience", "is_visible"} <= row.keys():
+                row = row.copy()
+                row["audience"], row["is_visible"] = merge_audiences(
+                    row["audience"], row.pop("table_audience"), row["is_visible"]
+                )
+            if row.keys() != _ordinary_fields(table).keys():
+                raise PresentationPackageError("Invalid ranking table fields.")
+            for name, value in row.items():
+                setattr(table, name, value)
+            _validated(table)
+    else:
+        # Older packages stored the table settings in standalone pages.
+        RankingTable.objects.filter(board__in=pages).delete()
+    migrate_tables(Page.objects.all(), RankingTable.objects.all(), single_audience=True)
+    if "rankings" not in presentation:
+        RankingTable.objects.filter(board__startswith="legacy-", required_release="").update(
+            required_release="rr1_submissions"
+        )
 
     for item in presentation["challenge_modes"]:
         mode, _ = ChallengeMode.objects.update_or_create(key=item["key"], defaults=item["fields"])

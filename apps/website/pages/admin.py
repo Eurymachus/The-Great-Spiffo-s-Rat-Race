@@ -9,6 +9,8 @@ from django.template.loader import render_to_string
 from django.urls import path, reverse
 from django.utils import timezone
 
+from registry.ranking_pages import RETIRED_RANKING_PATHS
+
 from .forms import PageEditorForm
 from .models import (
     CodeManagedPage,
@@ -18,6 +20,10 @@ from .models import (
     PageSection,
     SectionItem,
 )
+
+
+def navigation_pages():
+    return Page.objects.exclude(public_path__in=RETIRED_RANKING_PATHS).order_by("title", "public_path")
 
 
 @admin.register(CodeManagedPage)
@@ -47,6 +53,11 @@ class CodeManagedPageAdmin(admin.ModelAdmin):
 
 @admin.register(Page)
 class PageAdmin(admin.ModelAdmin):
+    def get_search_results(self, request, queryset, search_term):
+        if (request.GET.get("app_label"), request.GET.get("model_name"), request.GET.get("field_name")) == ("pages", "navigationitem", "page"):
+            queryset = queryset.exclude(public_path__in=RETIRED_RANKING_PATHS)
+        return super().get_search_results(request, queryset, search_term)
+
     form = PageEditorForm
     change_form_template = "admin/pages/page/change_form.html"
     list_display = (
@@ -211,6 +222,11 @@ class PageAdmin(admin.ModelAdmin):
 
 @admin.register(NavigationItem)
 class NavigationItemAdmin(admin.ModelAdmin):
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        if db_field.name == "page":
+            kwargs["queryset"] = navigation_pages()
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
     change_list_template = "admin/pages/navigationitem/change_list.html"
     list_display = ("menu_location", "destination", "audience", "position", "is_visible")
     list_editable = ("position", "is_visible")
@@ -222,7 +238,7 @@ class NavigationItemAdmin(admin.ModelAdmin):
     autocomplete_fields = ("page", "code_page", "parent")
     ordering = ("parent_id", "position", "label")
     fieldsets = (
-        ("Menu entry", {"fields": ("label", "page", "code_page", "parent")}),
+        ("Menu entry", {"fields": ("label", "target", "external_url", "page", "code_page", "parent")}),
         ("Presentation", {"fields": ("audience", "position", "is_visible")}),
     )
 
@@ -266,7 +282,7 @@ class NavigationItemAdmin(admin.ModelAdmin):
             "admin/pages/navigationitem/_tree_items.html",
             {
                 "nodes": [node],
-                "navigation_pages": Page.objects.order_by("title", "public_path"),
+                "navigation_pages": navigation_pages(),
                 "navigation_code_pages": CodeManagedPage.objects.filter(
                     availability=CodeManagedPage.Availability.AVAILABLE
                 ).exclude(route_name="").order_by("title"),
@@ -302,7 +318,7 @@ class NavigationItemAdmin(admin.ModelAdmin):
         extra_context = {
             **(extra_context or {}),
             "navigation_tree": roots,
-            "navigation_pages": Page.objects.order_by("title", "public_path"),
+            "navigation_pages": navigation_pages(),
             "navigation_code_pages": CodeManagedPage.objects.filter(
                 availability=CodeManagedPage.Availability.AVAILABLE
             ).exclude(route_name="").order_by("title"),
@@ -321,6 +337,7 @@ class NavigationItemAdmin(admin.ModelAdmin):
                     "parent_id": int(row["parent_id"]) if row.get("parent_id") is not None else None,
                     "position": int(row["position"]),
                     "label": str(row["label"]).strip(),
+                    "external_url": str(row.get("external_url") or "").strip(),
                     "destination_type": str(row.get("destination_type") or ""),
                     "destination_id": int(row["destination_id"]) if row.get("destination_id") is not None else None,
                     "audience": str(row.get("audience") or NavigationItem.Audience.EVERYONE),
@@ -333,7 +350,7 @@ class NavigationItemAdmin(admin.ModelAdmin):
 
         items = list(NavigationItem.objects.all())
         item_ids = {item.pk for item in items}
-        page_ids = set(Page.objects.values_list("pk", flat=True))
+        page_ids = set(navigation_pages().values_list("pk", flat=True))
         code_page_ids = set(
             CodeManagedPage.objects.filter(
                 availability=CodeManagedPage.Availability.AVAILABLE
@@ -347,13 +364,13 @@ class NavigationItemAdmin(admin.ModelAdmin):
                 return JsonResponse({"saved": False, "error": "Every navigation item needs a label of 80 characters or fewer."}, status=400)
             destination_type = update["destination_type"]
             destination_id = update["destination_id"]
-            if destination_type not in ("", "page", "code"):
+            if destination_type not in ("", "page", "code", *NavigationItem.Target.values):
                 return JsonResponse({"saved": False, "error": "A destination type was not recognised."}, status=400)
             if destination_type == "page" and destination_id not in page_ids:
                 return JsonResponse({"saved": False, "error": "A selected editorial page no longer exists."}, status=400)
             if destination_type == "code" and destination_id not in code_page_ids:
                 return JsonResponse({"saved": False, "error": "That code-managed page is not an available navigation destination."}, status=400)
-            if not destination_type and destination_id is not None:
+            if destination_type not in ("page", "code") and destination_id is not None:
                 return JsonResponse({"saved": False, "error": "A menu group cannot have a destination."}, status=400)
             if parent_id is not None and parent_id not in item_ids:
                 return JsonResponse({"saved": False, "error": "A parent menu item no longer exists."}, status=400)
@@ -378,12 +395,23 @@ class NavigationItemAdmin(admin.ModelAdmin):
             destination_id = updates[item.pk]["destination_id"]
             item.page_id = destination_id if destination_type == "page" else None
             item.code_page_id = destination_id if destination_type == "code" else None
+            item.target = destination_type if destination_type in NavigationItem.Target.values else ""
+            item.external_url = updates[item.pk]["external_url"]
             item.audience = updates[item.pk]["audience"]
             item.is_visible = updates[item.pk]["is_visible"]
         with transaction.atomic():
+            from django.core.exceptions import ValidationError
+            by_id = {item.pk: item for item in items}
+            for item in items:
+                item.parent = by_id.get(item.parent_id)
+            try:
+                for item in items:
+                    item.full_clean()
+            except ValidationError as exc:
+                return JsonResponse({"saved": False, "error": " ".join(exc.messages)}, status=400)
             NavigationItem.objects.bulk_update(
                 items,
-                ("parent", "position", "label", "page", "code_page", "audience", "is_visible"),
+                ("parent", "position", "label", "page", "code_page", "target", "external_url", "audience", "is_visible"),
             )
         return JsonResponse({"saved": True})
 

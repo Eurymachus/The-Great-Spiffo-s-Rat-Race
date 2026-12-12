@@ -3,7 +3,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from config.ip_preview import normalize_addresses
 
-from pages.models import NavigationItem, Page
+from pages.models import NavigationItem
 from registry.models import Participant
 
 from .models import ReleaseConfiguration
@@ -148,32 +148,23 @@ class IPPreviewTests(TestCase):
         routes = ("/legacyleaderboard/", "/legacyhalloffame/")
         slugs = ("legacy-leaderboard", "legacy-hall-of-fame")
         aliases = tuple(f"/pages/{slug}/" for slug in slugs)
-        for route, slug in zip(routes, slugs):
-            page, _ = Page.objects.update_or_create(
-                slug=slug,
-                defaults={"title": "Rat Race 1.0 ranking", "public_path": route.strip("/"),
-                          "is_published": True},
-            )
-            NavigationItem.objects.get_or_create(page=page, label="Rat Race 1.0 ranking")
-        for route in (*routes, *aliases):
-            with self.subTest(route=route):
-                self.assertEqual(self.client.get(route, **self.headers).status_code, 403)
-        homepage = self.client.get("/", **self.headers)
-        for route in routes:
-            self.assertNotContains(homepage, f'href="{route}"')
+        board = "/rankings/rr1/standard/"
+        NavigationItem.objects.create(target="rr1/standard", label="Rat Race 1.0 ranking")
+        for route in (*routes, *aliases, board):
+            self.assertEqual(self.client.get(route, **self.headers).status_code, 403)
+        self.assertNotContains(self.client.get("/", **self.headers), f'href="{board}"')
         self.controls.rr1_submissions_admin_preview = True
         self.controls.save(update_fields=["rr1_submissions_admin_preview"])
-        homepage = self.client.get("/", **self.headers)
-        for route, alias in zip(routes, aliases):
-            self.assertContains(self.client.get(route, **self.headers), "Admin preview: release closed")
-            self.assertContains(homepage, f'href="{route}"')
-            self.assertRedirects(self.client.get(alias, **self.headers), route, status_code=301,
-                                 fetch_redirect_response=False)
+        self.assertContains(self.client.get(board, **self.headers), "Admin preview: release closed")
+        self.assertContains(self.client.get("/", **self.headers), f'href="{board}"')
+        for route, alias, tab in zip(routes, aliases, ("leaderboard", "hall-of-fame")):
+            for path in (route, alias):
+                self.assertRedirects(self.client.get(path, **self.headers), board + "#" + tab,
+                                     status_code=301, fetch_redirect_response=False)
         self.controls.construction = False
         self.controls.rr1_submissions = True
         self.controls.save(update_fields=["construction", "rr1_submissions"])
-        for route in routes:
-            self.assertEqual(self.client.get(route, HTTP_HOST="tgsrr.com").status_code, 200)
+        self.assertEqual(self.client.get(board, HTTP_HOST="tgsrr.com").status_code, 200)
 
     def test_admin_input_normalizes_and_rejects_invalid_or_empty_enabled_list(self):
         self.controls.ip_preview_addresses = " 1.1.1.1\n2606:4700:4700:0::1111\n1.1.1.1 "

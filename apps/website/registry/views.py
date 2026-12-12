@@ -259,6 +259,9 @@ def page_detail(request, page_path):
 
 
 def legacy_page(request, slug):
+    from rankings.upgrade import PATHS
+    if slug in PATHS:
+        return page_detail(request, PATHS[slug][0])
     page = get_object_or_404(Page, slug=slug)
     if not page.is_visible_to(request.user):
         raise Http404
@@ -976,7 +979,7 @@ def leaderboard(request):
 
 @require_http_methods(["GET"])
 def mode_rankings(request, edition, mode):
-    from copy import copy
+    from rankings.models import RankingTable
     from .ranking_pages import RANKING_EDITIONS, RANKING_MODES
 
     variant = RANKING_MODES.get(edition, {}).get(mode)
@@ -995,28 +998,18 @@ def mode_rankings(request, edition, mode):
         ("current-leaderboard", "hall-of-fame") if edition == "rr2"
         else ("legacy-leaderboard", "legacy-hall-of-fame")
     )
+    tables = RankingTable.objects.in_bulk(sources, field_name="board")
     tabs = []
     for slug, label, tab_id in zip(sources, ("Leaderboard", "Hall of Fame"), ("leaderboard", "hall-of-fame")):
-        page = get_object_or_404(managed_page_queryset(), slug=slug)
-        if not page.is_visible_to(request.user):
-            raise Http404
-        block = next((
-            block for section in page.sections.all() if section.is_visible
-            for block in section.blocks.all()
-            if block.block_type == PageBlock.BlockType.RANKING_TABLE and block.is_visible
-            and (block.audience == PageBlock.Audience.EVERYONE or
-                 block.audience == (PageBlock.Audience.SIGNED_IN if request.user.is_authenticated
-                                    else PageBlock.Audience.VISITORS))
-        ), None)
-        if block is None:
-            raise Http404
-        block = copy(block)
+        block = tables.get(slug)
+        if not block or not block.is_visible_to(request.user):
+            continue
         block.ranking_config = {**block.ranking_config, "show_heading": False}
         if mode_record:
             block.ranking_config.update(source="verified_runs", challenge_modes=[mode_record.pk])
         else:
             block.ranking_config.update(source=slug.replace("-", "_"))
-        tabs.append({"page": page, "block": block, "label": label, "id": tab_id})
+        tabs.append({"block": block, "label": label, "id": tab_id})
     return render(request, "registry/mode_rankings.html", {
         "edition_name": RANKING_EDITIONS[edition], "mode_name": mode_name,
         "ranking_query": f"?board={edition}/{mode}",

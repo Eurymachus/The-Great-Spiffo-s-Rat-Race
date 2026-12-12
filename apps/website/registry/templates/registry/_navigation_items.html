@@ -1,9 +1,13 @@
 {% for node in nodes %}
-<li class="site-nav-item{% if node.children or node.ranking_sections or node.supplementary_sections %} has-children{% endif %}">
+{% if node.item.target == "heading" %}
+<li class="site-nav-item ranking-menu-heading">{{ node.item.label }}</li>
+{% include "registry/_navigation_items.html" with nodes=node.children %}
+{% else %}
+<li class="site-nav-item{% if node.children %} has-children{% endif %}">
     <span class="site-nav-entry">
         {% if node.url %}
-        <a href="{{ node.url }}"{% if node.item.page_id and managed_page.pk == node.item.page_id %} aria-current="page"{% elif node.item.code_page_id and request.resolver_match.view_name == node.item.code_page.route_name %} aria-current="page"{% endif %}>{{ node.item.label }}</a>
-        {% elif node.children or node.ranking_sections or node.supplementary_sections %}
+        <a href="{{ node.url }}"{% if node.item.target == "external" %} target="_blank" rel="noopener noreferrer"{% endif %}{% if request.path == node.url or node.item.page_id and managed_page.pk == node.item.page_id %} aria-current="page"{% elif node.item.code_page_id and request.resolver_match.view_name == node.item.code_page.route_name %} aria-current="page"{% endif %}>{{ node.item.label }}</a>
+        {% elif node.children %}
         <button class="site-nav-group-toggle" type="button" aria-expanded="false" aria-label="Show {{ node.item.label }} menu" data-nav-submenu-toggle>
             <span>{{ node.item.label }}</span><span class="site-nav-arrow" aria-hidden="true">▾</span>
         </button>
@@ -14,24 +18,11 @@
         <button class="site-nav-submenu-toggle" type="button" aria-expanded="false" aria-label="Show {{ node.item.label }} menu" data-nav-submenu-toggle><span class="site-nav-arrow" aria-hidden="true">▾</span></button>
         {% endif %}
     </span>
-    {% if node.ranking_sections %}
+    {% if node.children %}
     <ul class="site-nav-submenu">
-        {% for section in node.ranking_sections %}
-            <li class="site-nav-item ranking-menu-heading">{{ section.label }}</li>
-            {% for link in section.links %}
-                <li class="site-nav-item"><a href="{{ link.url }}"{% if link.current %} aria-current="page"{% endif %}>{{ link.label }}</a></li>
-            {% endfor %}
-        {% endfor %}
-    </ul>
-    {% elif node.children or node.supplementary_sections %}
-    <ul class="site-nav-submenu">
-        {% if node.section_heading and node.children %}<li class="site-nav-item ranking-menu-heading">{{ node.section_heading }}</li>{% endif %}
         {% include "registry/_navigation_items.html" with nodes=node.children %}
-        {% for section in node.supplementary_sections %}
-        <li class="site-nav-item ranking-menu-heading">{{ section.label }}</li>
-        {% for link in section.links %}<li class="site-nav-item"><a href="{{ link.url }}" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>{% endfor %}
-        {% endfor %}
     </ul>
     {% endif %}
 </li>
+{% endif %}
 {% endfor %}

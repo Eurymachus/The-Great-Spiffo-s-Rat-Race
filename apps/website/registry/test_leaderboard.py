@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 
 from django.test import TestCase, override_settings
 from django.urls import reverse
-from pages.models import NavigationItem, Page, PageBlock, PageSection
+from pages.models import NavigationItem, Page
+from rankings.models import RankingTable
 from zomboid_catalogue.models import CatalogueEntry, TraitDetails
 
 from .leaderboard import build_current_leaderboard, build_ranking_table, weighted_completion
@@ -20,23 +21,11 @@ from .models import (
 
 
 class LeaderboardTests(TestCase):
-    def publish_ranking_tables(self):
-        for slug, path in (
-            ("current-leaderboard", "leaderboard"),
-            ("hall-of-fame", "hall-of-fame"),
-            ("legacy-leaderboard", "legacyleaderboard"),
-            ("legacy-hall-of-fame", "legacyhalloffame"),
-        ):
-            page, _ = Page.objects.get_or_create(public_path=path, defaults={"title": slug})
-            Page.objects.filter(pk=page.pk).update(slug=slug, is_published=True)
-            if not PageBlock.objects.filter(section__page=page, block_type="ranking_table").exists():
-                section = PageSection.objects.create(page=page)
-                PageBlock.objects.create(section=section, block_type="ranking_table")
-
     @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
     def test_mode_rankings_isolate_modes_and_show_both_tabs(self):
         NavigationItem.objects.get_or_create(label="Rankings", parent=None)
-        self.publish_ranking_tables()
+        from pages.navigation_upgrade import upgrade_navigation
+        upgrade_navigation(NavigationItem.objects, Page.objects)
         for key, suffix in (("TGSRR", "41"), ("TGSRR_CDDA", "42"), ("TGSRR_Sprinters", "43")):
             run = self.create_run(suffix, {"skills": .1, "outposts": .1, "kills": .1})
             run.challenge_mode = ChallengeMode.objects.get(key=key)
@@ -87,24 +76,49 @@ class LeaderboardTests(TestCase):
         for path in ("leaderboard", "hall-of-fame", "legacyleaderboard", "legacyhalloffame"):
             self.assertEqual(self.client.get(f"/{path}/").status_code, 301)
         sections = next(
-            node["ranking_sections"] for node in response.context["site_navigation_items"]
-            if "ranking_sections" in node
+            node["children"] for node in response.context["site_navigation_items"]
+            if node["item"].label == "Rankings"
         )
         self.assertEqual(
-            [(section["label"], [link["label"] for link in section["links"]]) for section in sections],
+            [(section["item"].label, [link["item"].label for link in section["children"]]) for section in sections],
             [("Rat Race 2.0", ["Standard", "CDDA", "Sprinters"]), ("Rat Race 1.0", ["Standard"])],
         )
 
     @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
-    def test_retired_pages_redirect_and_unpublished_configuration_still_works(self):
+    def test_rankings_show_only_visible_tabs(self):
+        for edition, active, history in (
+            ("rr1", "legacy-leaderboard", "legacy-hall-of-fame"),
+            ("rr2", "current-leaderboard", "hall-of-fame"),
+        ):
+            url = f"/rankings/{edition}/standard/"
+            RankingTable.objects.filter(board=active).update(is_visible=False)
+            response = self.client.get(url)
+            self.assertContains(response, 'id="ranking-tab-hall-of-fame"')
+            self.assertNotContains(response, 'id="ranking-tab-leaderboard"')
+            self.assertNotContains(response, 'data-ranking-explanation="leaderboard"')
+            RankingTable.objects.filter(board=history).update(audience="signed_in")
+            response = self.client.get(url)
+            self.assertContains(response, "Rankings are currently unavailable.")
+            self.assertNotContains(response, "data-leaderboard-page")
+            self.assertNotContains(response, "How rankings work")
+            RankingTable.objects.filter(board=history).update(is_visible=False)
+            self.assertContains(self.client.get(url), "Rankings are currently unavailable.")
+            RankingTable.objects.filter(board=active).update(is_visible=True)
+            response = self.client.get(url)
+            self.assertContains(response, 'id="ranking-tab-leaderboard"')
+            self.assertNotContains(response, 'id="ranking-tab-hall-of-fame"')
+
+    @override_settings(RR2_ENABLED=True, RR1_SUBMISSIONS_ENABLED=True)
+    def test_retired_pages_redirect_and_rankings_work_without_pages(self):
         from .ranking_pages import RETIRED_RANKING_PATHS, ranking_context
         from django.test import RequestFactory
-        self.publish_ranking_tables()
-        Page.objects.filter(slug__in=["current-leaderboard", "hall-of-fame", "legacy-leaderboard", "legacy-hall-of-fame"]).update(is_published=False)
+        self.assertFalse(Page.objects.filter(slug__in=RankingTable.Board.values).exists())
+        self.assertEqual(RankingTable.objects.count(), 4)
         for path, (edition, mode, tab) in RETIRED_RANKING_PATHS.items():
             response = self.client.get(f"/{path}/")
             self.assertEqual(response.status_code, 301)
-            self.assertTrue(response.url.startswith(f"/rankings/{edition}/{mode}/"))
+            fragment = "" if path == "leaderboard" else f"#{tab}"
+            self.assertEqual(response.url, f"/rankings/{edition}/{mode}/{fragment}")
         for edition in ("rr1", "rr2"):
             response = self.client.get(f"/rankings/{edition}/standard/")
             self.assertEqual(response.status_code, 200)
@@ -133,7 +147,6 @@ class LeaderboardTests(TestCase):
 
     @override_settings(RR2_ENABLED=True, STAGING_ENVIRONMENT=False)
     def test_sample_preview_requires_development_and_superuser(self):
-        self.publish_ranking_tables()
         owner = Participant.objects.create_superuser("local-preview@example.invalid", "Local preview", "test-password")
         self.client.force_login(owner)
         with self.settings(DEBUG=False):
@@ -145,7 +158,6 @@ class LeaderboardTests(TestCase):
 
     @override_settings(RR2_ENABLED=True, STAGING_ENVIRONMENT=True)
     def test_rankings_examples_are_staging_superuser_only_and_keep_rank_values(self):
-        self.publish_ranking_tables()
         path = "/rankings/rr2/standard/"
         self.client.force_login(self.racer)
         self.assertNotContains(self.client.get(path, {"preview": "sample"}), "Sample Racer")
@@ -354,7 +366,6 @@ class LeaderboardTests(TestCase):
         run = self.create_run("5", {"kills": 0.5, "outposts": 0.5, "skills": 0.5})
         run.challenge_mode = ChallengeMode.objects.get(key="TGSRR")
         run.save(update_fields=["challenge_mode"])
-        self.publish_ranking_tables()
         url = reverse("registry:mode_rankings", args=("rr2", "standard"))
 
         guest = self.client.get(url)

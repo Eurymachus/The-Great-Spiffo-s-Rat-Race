@@ -149,6 +149,7 @@ INSTALLED_APPS = [
     'administration',
     'branding',
     'pages',
+    'rankings',
     'registry',
     'zomboid_catalogue',
     'operations',

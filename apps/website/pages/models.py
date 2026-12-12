@@ -1,5 +1,5 @@
 from django.core.exceptions import ValidationError
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, URLValidator
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -159,18 +159,22 @@ class Page(models.Model):
         return reverse("registry:page", kwargs={"page_path": self.public_path})
 
     def is_visible_to(self, user):
-        if self.required_release:
-            from config.release_controls import enabled
+        return audience_allowed(user, self.audience, self.required_release)
 
-            if not enabled(self.required_release, user):
-                return False
-        if self.audience == self.Audience.VISITORS:
-            return not user.is_authenticated
-        if self.audience == self.Audience.SIGNED_IN:
-            return user.is_authenticated
-        if self.audience == self.Audience.STAFF:
-            return user.is_authenticated and user.is_staff
-        return True
+
+def audience_allowed(user, audience, required_release):
+    if required_release:
+        from config.release_controls import enabled
+
+        if not enabled(required_release, user):
+            return False
+    if audience == Page.Audience.VISITORS:
+        return not user.is_authenticated
+    if audience == Page.Audience.SIGNED_IN:
+        return user.is_authenticated
+    if audience == Page.Audience.STAFF:
+        return user.is_authenticated and user.is_staff
+    return True
 
 
 class NavigationItem(models.Model):
@@ -179,6 +183,17 @@ class NavigationItem(models.Model):
         VISITORS = "visitors", "Signed-out visitors"
         SIGNED_IN = "signed_in", "Signed-in participants"
         STAFF = "staff", "Staff"
+
+    class Target(models.TextChoices):
+        HEADING = "heading", "Section heading"
+        EXTERNAL = "external", "External link"
+        STANDARD = "rr2/standard", "Rat Race 2.0 / Standard"
+        CDDA = "rr2/cdda", "Rat Race 2.0 / CDDA"
+        SPRINTERS = "rr2/sprinters", "Rat Race 2.0 / Sprinters"
+        LEGACY = "rr1/standard", "Rat Race 1.0 / Standard"
+
+    target = models.CharField(max_length=32, choices=Target.choices, blank=True)
+    external_url = models.URLField(blank=True, max_length=500, validators=[URLValidator(schemes=["https", "http"])])
 
     label = models.CharField(max_length=80)
     page = models.ForeignKey(
@@ -221,6 +236,12 @@ class NavigationItem(models.Model):
 
     def clean(self):
         super().clean()
+        if self.target and (self.page_id or self.code_page_id):
+            raise ValidationError("Choose only one destination.")
+        if bool(self.external_url) != (self.target == self.Target.EXTERNAL):
+            raise ValidationError({"external_url": "Provide a URL only for an external link."})
+        if self.target == self.Target.HEADING and (not self.parent_id or self.parent.parent_id):
+            raise ValidationError("Place section headings directly under a top-level menu.")
         if self.page_id and self.code_page_id:
             raise ValidationError(
                 {"code_page": "Choose either an editorial page or a code-managed page."}
@@ -242,6 +263,10 @@ class NavigationItem(models.Model):
             ancestor = ancestor.parent
 
     def get_absolute_url(self):
+        if self.target == self.Target.EXTERNAL:
+            return self.external_url
+        if self.target and self.target != self.Target.HEADING:
+            return reverse("registry:mode_rankings", args=self.target.split("/"))
         if self.page_id:
             return self.page.get_absolute_url()
         if self.code_page_id:

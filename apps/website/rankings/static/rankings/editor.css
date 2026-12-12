@@ -1,0 +1,22 @@
+#ranking-editor form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    margin: 0;
+}
+#ranking-editor .claim-decision-actions {
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+}
+#ranking-editor .claim-detail-body { padding-block: 1rem; }
+#ranking-editor .field-board { display: none; }
+#ranking-editor textarea { width: 100%; max-width: 100%; box-sizing: border-box; }
+#ranking-editor > [role="alert"] { margin: 1rem 1.5rem; }
+#ranking-editor :is(#id_columns, #id_lifecycles) {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    flex: 1;
+    gap: .5rem;
+}
+#ranking-editor :is(#id_columns, #id_lifecycles) label { width: auto; padding: 0; }
