@@ -148,10 +148,15 @@ class RatRaceAdminSite(AdminSite):
             section["current"] = any(item["current"] for item in section["items"])
             section["open"] = section["id"] in {"rr2", "rr1"} or section["current"]
         if sections["rr1"]["items"]:
+            add_url = reverse("admin:registry_legacyrun_add")
             sections["rr1"]["items"] = [{
                 "title": "Runs and reviews", "url": reverse("admin:registry_legacyrun_changelist"),
-                "current": any(item["current"] for item in sections["rr1"]["items"]),
+                "current": request.path != add_url and any(item["current"] for item in sections["rr1"]["items"]),
             }]
+            if request.user.is_superuser:
+                sections["rr1"]["items"].append({
+                    "title": "Add legacy run", "url": add_url, "current": request.path == add_url,
+                })
         menu = []
         for section in sections.values():
             if not section["items"]:

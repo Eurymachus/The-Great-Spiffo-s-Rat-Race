@@ -37,7 +37,67 @@ from .discord_integration import DISCORD_STATE_SESSION_KEY
 from .youtube_integration import YOUTUBE_STATE_SESSION_KEY
 from .leaderboard import build_ranking_table
 from .legacy_imports import apply_legacy_import, create_legacy_import_review
-from .legacy_submissions import parse_survival_time
+from .legacy_submissions import calculate_legacy_progress, parse_survival_time
+
+
+class LegacyRunAddTests(TestCase):
+    def setUp(self):
+        self.user = Participant.objects.create_superuser(
+            email="restore@example.com", nickname="RestoreAdmin", password="valid-test-password"
+        )
+        self.client.force_login(self.user)
+        self.url = reverse("admin:registry_legacyrun_add")
+        self.stats = dict(zombie_kills=100, survival_days="12.5",
+                          outposts_cleared=2, maxed_skills=3)
+        self.data = dict(legacy_participant_name="Missing Racer", lifecycle="active", **self.stats)
+
+    def test_active_result_and_duplicate(self):
+        self.assertNotContains(self.client.get(self.url), "challenge_progress")
+        self.assertEqual(self.client.post(self.url, dict(self.data, challenge_progress=100)).status_code, 302)
+        run = LegacyRun.objects.get()
+        self.assertEqual(run.current_submission.challenge_progress, calculate_legacy_progress(100, 2, 3))
+        self.assertIsNone(run.claimed_participant_id)
+        self.assertEqual(run.best_submission, run.current_submission)
+        self.assertEqual(run.current_submission.reviewed_by, self.user)
+        self.assertEqual(run.current_submission.status, "approved")
+        self.assertContains(self.client.post(self.url, dict(self.data, legacy_participant_name="missing  RACER")),
+                            "already in use")
+        self.assertEqual(run.submissions.count(), 1)
+        claim_url = reverse("registry:claim_legacy_run", args=(run.pk,))
+        self.assertEqual(self.client.post(claim_url).status_code, 302)
+        self.assertTrue(LegacyRunClaim.objects.filter(run=run, status="pending").exists())
+
+    def test_invalid_results_are_not_saved(self):
+        for key, value in (("zombie_kills", -1),
+                           ("outposts_cleared", 14), ("maxed_skills", 36), ("survival_days", -1)):
+            response = self.client.post(self.url, {**self.data, key: value})
+            self.assertIn(key, response.context["adminform"].form.errors)
+        self.assertFalse(LegacyRun.objects.exists())
+
+    def test_separate_best_and_inactive(self):
+        self.assertContains(self.client.post(self.url, dict(self.data, best_zombie_kills=150)), "all four")
+        best = {"best_" + key: value for key, value in self.stats.items()}
+        best["best_zombie_kills"] = 150
+        self.assertEqual(self.client.post(self.url, {**self.data, **best}).status_code, 302)
+        run = LegacyRun.objects.get()
+        self.assertEqual(run.current_submission.zombie_kills, 100)
+        self.assertEqual(run.best_submission.zombie_kills, 150)
+        self.assertEqual(run.best_submission.challenge_progress, calculate_legacy_progress(150, 2, 3))
+        inactive = dict(self.data, legacy_participant_name="Past Racer", lifecycle="inactive")
+        self.assertEqual(self.client.post(self.url, inactive).status_code, 302)
+        past = LegacyRun.objects.get(lifecycle="inactive")
+        self.assertIsNone(past.current_submission)
+        self.assertEqual(past.best_submission.zombie_kills, 100)
+        self.assertEqual(past.best_submission.challenge_progress, calculate_legacy_progress(100, 2, 3))
+
+    def test_staff_denied_even_with_model_permission(self):
+        from django.contrib.auth.models import Permission
+        self.user.is_superuser = False
+        self.user.save()
+        self.user.user_permissions.add(Permission.objects.get(codename="add_legacyrun"))
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.client.post(self.url, self.data).status_code, 403)
+        self.assertFalse(LegacyRun.objects.exists())
 
 
 class LegacyDataImportTests(TestCase):
@@ -2672,7 +2732,9 @@ class RegistrationTests(TestCase):
                          if model.get("admin_url") or model.get("add_url")]
         legacy_urls = {reverse(f"admin:registry_{name}_changelist") for name in
                        ("legacyrun", "legacyrunclaim", "legacyrunsubmission", "legacydataimport")}
-        expected_urls = [url for url in expected_urls if url not in legacy_urls] + [reverse("admin:registry_legacyrun_changelist")]
+        expected_urls = [url for url in expected_urls if url not in legacy_urls] + [
+            reverse("admin:registry_legacyrun_changelist"), reverse("admin:registry_legacyrun_add"),
+        ]
         self.assertCountEqual(menu_urls, expected_urls)
         system_urls = [item["url"] for section in response.context["admin_menu"]
                        if section["id"] == "system" for group in section["groups"] for item in group["items"]]

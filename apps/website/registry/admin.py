@@ -2,6 +2,7 @@ from .legacy_admin_workspace import LegacyWorkspaceMixin
 from .legacy_review import lock_review_record
 from .activity import ACTIVE_WINDOW
 import csv
+import hashlib
 import uuid
 from datetime import timedelta
 from pathlib import Path
@@ -48,8 +49,8 @@ from .models import (
     WorkshopMod,
     WorkshopModVote,
 )
-from .legacy_imports import apply_legacy_import, create_legacy_import_review
-from .legacy_submissions import legacy_submission_strength
+from .legacy_imports import apply_legacy_import, create_legacy_import_review, normalise_legacy_name
+from .legacy_submissions import calculate_legacy_progress, legacy_submission_strength
 from .run_authority import refresh_initial_run_authority
 from .run_block_cache import attach_verified_blocks, decode_run_export_cached
 
@@ -106,6 +107,69 @@ class ExploitRulingAdmin(admin.ModelAdmin):
         js = ("branding/media_library.js",)
 
 
+class LegacyRunAddForm(forms.ModelForm):
+    lifecycle = forms.ChoiceField(choices=[
+        (LegacyRun.Lifecycle.INACTIVE, "Hall of Fame only"),
+        (LegacyRun.Lifecycle.ACTIVE, "Active (Leaderboard and Hall of Fame)"),
+    ], initial=LegacyRun.Lifecycle.INACTIVE)
+    metrics = ("zombie_kills", "outposts_cleared", "maxed_skills", "survival_days")
+    best_fields = tuple("best_" + name for name in metrics)
+
+    class Meta:
+        model = LegacyRun
+        fields = ("legacy_participant_name", "lifecycle")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for prefix in ("", "best_"):
+            for name in self.metrics:
+                field = LegacyRunSubmission._meta.get_field(name).formfield(
+                    required=not prefix, initial=None,
+                )
+                if name == "survival_days":
+                    field = forms.DecimalField(label="Survival days", min_value=0, max_digits=12,
+                                               decimal_places=5, required=not prefix)
+                elif name in ("outposts_cleared", "maxed_skills"):
+                    field = forms.IntegerField(label=field.label, min_value=0, required=not prefix,
+                                               max_value=13 if name == "outposts_cleared" else 35)
+                self.fields[prefix + name] = field
+
+    def clean_legacy_participant_name(self):
+        name = " ".join(self.cleaned_data["legacy_participant_name"].split())
+        key = normalise_legacy_name(name)
+        digest = hashlib.sha256(key.encode()).hexdigest()
+        if len(key) > 160 or LegacyRun.objects.filter(
+            Q(normalized_legacy_name=key) | Q(source_key=digest)
+        ).exists():
+            raise forms.ValidationError("This legacy name is already in use or too long.")
+        self.instance.normalized_legacy_name = key
+        self.instance.source_key = digest
+        return name
+
+    def clean(self):
+        data = super().clean()
+        if self.errors:
+            return data
+        def result(prefix):
+            values = {key: data[prefix + key] for key in self.metrics}
+            values["challenge_progress"] = calculate_legacy_progress(
+                values["zombie_kills"], values["outposts_cleared"], values["maxed_skills"]
+            )
+            return values
+
+        self.recorded_result = result("")
+        self.previous_best = None
+        if any(data[key] is not None for key in self.best_fields):
+            if data["lifecycle"] != LegacyRun.Lifecycle.ACTIVE or any(data[key] is None for key in self.best_fields):
+                raise forms.ValidationError("Only active racers can have a separate best. Enter all four figures.")
+            self.previous_best = result("best_")
+            if legacy_submission_strength(LegacyRunSubmission(**self.previous_best)) <= legacy_submission_strength(
+                LegacyRunSubmission(**self.recorded_result)
+            ):
+                raise forms.ValidationError("The separate personal best must outrank the active result.")
+        return data
+
+
 @admin.register(LegacyRun)
 class LegacyRunAdmin(LegacyWorkspaceMixin, admin.ModelAdmin):
     list_display = (
@@ -126,7 +190,49 @@ class LegacyRunAdmin(LegacyWorkspaceMixin, admin.ModelAdmin):
         return False
 
     def has_add_permission(self, request):
-        return False
+        return request.user.is_superuser
+
+    def get_fieldsets(self, request, obj=None):
+        if obj is not None:
+            return super().get_fieldsets(request, obj)
+        return [
+            ("Rat Race 1.0", {"fields": LegacyRunAddForm.Meta.fields,
+                              "description": "Save an approved, unclaimed result for a missing racer."}),
+            ("Recorded result", {"fields": LegacyRunAddForm.metrics,
+                                 "description": "Enter the active run, or the personal best for an inactive racer. "
+                                                "Progress is calculated on save from kills (50%), outposts (25%) "
+                                                "and maxed skills (25%)."}),
+            ("Earlier personal best (optional)", {"fields": LegacyRunAddForm.best_fields,
+                "classes": ("collapse",), "description": "Only for active racers with a better previous result."}),
+        ]
+
+    def get_form(self, request, obj=None, **kwargs):
+        if obj is None:
+            return LegacyRunAddForm
+        return super().get_form(request, obj, **kwargs)
+
+    def save_model(self, request, obj, form, change):
+        super().save_model(request, obj, form, change)
+        if change:
+            return
+
+        def result(source, values):
+            return obj.submissions.create(
+                source=source, status=LegacyRunSubmission.Status.APPROVED,
+                reviewed_by=request.user, reviewed_at=timezone.now(),
+                review_note="Manually added by a superuser to restore an omitted RR1 result.",
+                **values,
+            )
+
+        sources = LegacyRunSubmission.Source
+        if obj.lifecycle == LegacyRun.Lifecycle.ACTIVE:
+            obj.current_submission = result(sources.IMPORT_LEADERBOARD, form.recorded_result)
+            obj.best_submission = obj.current_submission
+            if form.previous_best is not None:
+                obj.best_submission = result(sources.IMPORT_HALL_OF_FAME, form.previous_best)
+        else:
+            obj.best_submission = result(sources.IMPORT_HALL_OF_FAME, form.recorded_result)
+        obj.save(update_fields=["current_submission", "best_submission"])
 
 
 @admin.register(LegacyRunSubmission)
