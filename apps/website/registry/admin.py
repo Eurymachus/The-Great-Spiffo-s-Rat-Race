@@ -1131,11 +1131,30 @@ def process_account_closures(modeladmin, request, queryset):
     skipped = queryset.count() - len(eligible)
 
     if request.POST.get("confirm") == "yes":
+        def notify_closed(address, reference):
+            from .verification_email import send_closure_confirmation
+
+            accepted = False
+            if not address:
+                result = "No confirmation sent because the account was not verified."
+            else:
+                try:
+                    accepted = send_closure_confirmation(address, reference) == 1
+                except Exception:
+                    # Transport errors may contain the deleted email address.
+                    accepted = False
+                result = ("Mail service accepted the confirmation." if accepted else
+                          "Could not confirm email submission. No automatic retry.")
+            modeladmin.message_user(
+                request, f"Account closed ({reference}). {result}",
+                level=messages.SUCCESS if accepted else messages.WARNING,
+            )
+
         processed = 0
         for participant in eligible:
             try:
                 token = request.POST.get(f"redaction_token_{participant.pk}") if request.POST.get("reviewed_redaction") == "yes" else None
-                close_account(participant.pk, redaction_token=token)
+                close_account(participant.pk, redaction_token=token, on_closed=notify_closed)
                 processed += 1
             except AccountDeletionBlocked as exc:
                 modeladmin.message_user(request, "; ".join(exc.messages), level=messages.ERROR)

@@ -2834,7 +2834,14 @@ class RegistrationTests(TestCase):
         self.assertContains(confirmation, "Former Rat Racer")
         self.assertTrue(Participant.objects.filter(pk=participant.pk).exists())
 
-        processed = self.client.post(admin_url, {**selection, "confirm": "yes"})
+        self.assertEqual(len(mail.outbox), 0)
+        with self.captureOnCommitCallbacks(execute=True):
+            processed = self.client.post(admin_url, {**selection, "confirm": "yes"})
+            self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [participant.email])
+        self.assertIn(str(closure_reference), mail.outbox[0].body)
+        self.assertNotIn(participant.nickname, mail.outbox[0].body)
 
         self.assertEqual(processed.status_code, 302)
         self.assertFalse(Participant.objects.filter(pk=participant.pk).exists())
@@ -2846,6 +2853,43 @@ class RegistrationTests(TestCase):
         self.assertTrue(
             AccountClosureRecord.objects.filter(reference=closure_reference).exists()
         )
+
+    def test_closure_email_failure_warns_without_reversing_closure(self):
+        from django.contrib.messages import get_messages
+
+        self.client.force_login(Participant.objects.create_superuser(
+            email="closer@example.com", nickname="Closer", password="test-password-only",
+        ))
+        participant = Participant.objects.create_user(
+            email="leaving@example.com", nickname="Leaving Player", status=Participant.Status.VERIFIED,
+            deletion_requested_at=timezone.now(), deletion_request_reference=uuid.uuid4(),
+        )
+        with patch("registry.verification_email.send_mail", side_effect=OSError(participant.email)):
+            with self.captureOnCommitCallbacks(execute=True):
+                response = self.client.post(reverse("admin:registry_participant_changelist"), {
+                    "action": "process_account_closures", "_selected_action": str(participant.pk),
+                    "confirm": "yes",
+                })
+        warnings = " ".join(map(str, get_messages(response.wsgi_request)))
+        self.assertIn("No automatic retry", warnings)
+        self.assertNotIn(participant.email, warnings)
+        self.assertFalse(Participant.objects.filter(pk=participant.pk).exists())
+
+    def test_rolled_back_closure_does_not_notify(self):
+        from django.db import transaction
+        from .retention import close_account
+
+        participant = Participant.objects.create_user(
+            email="rollback@example.com", nickname="Rollback", status=Participant.Status.VERIFIED,
+            deletion_requested_at=timezone.now(), deletion_request_reference=uuid.uuid4(),
+        )
+        notifications = []
+        with self.captureOnCommitCallbacks(execute=True):
+            with transaction.atomic():
+                close_account(participant.pk, on_closed=lambda *args: notifications.append(args))
+                transaction.set_rollback(True)
+        self.assertEqual(notifications, [])
+        self.assertTrue(Participant.objects.filter(pk=participant.pk).exists())
 
     def test_staff_account_is_not_eligible_for_closure_processing(self):
         admin_user = get_user_model().objects.create_superuser(

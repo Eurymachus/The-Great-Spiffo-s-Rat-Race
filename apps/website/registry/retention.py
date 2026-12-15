@@ -85,7 +85,7 @@ def prepare_account_deletion(participant, using):
 
 
 @transaction.atomic
-def close_account(participant_id, *, redaction_token=None):
+def close_account(participant_id, *, redaction_token=None, on_closed=None):
     from .closure_redaction import apply_redaction, build_redaction_plan, validate_review
 
     participant = Participant.objects.select_for_update().get(pk=participant_id)
@@ -99,6 +99,7 @@ def close_account(participant_id, *, redaction_token=None):
         if not redaction_token:
             raise AccountDeletionBlocked("Review the related history before confirming redaction.")
         validate_review(participant, plan, redaction_token)
+    address = participant.email if participant.status == Participant.Status.VERIFIED else None
     apply_redaction(participant, plan)
     ensure_account_deletable(participant)
     reference = participant.deletion_request_reference or uuid.uuid4()
@@ -106,6 +107,8 @@ def close_account(participant_id, *, redaction_token=None):
         reference=reference, defaults={"requested_at": participant.deletion_requested_at},
     )
     participant.delete()
+    if on_closed:
+        transaction.on_commit(lambda: on_closed(address, reference))
     return reference
 
 

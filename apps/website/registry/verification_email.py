@@ -30,6 +30,20 @@ def send_verification_email(participant: Participant, verification_url: str) -> 
     )
 
 
+def send_closure_confirmation(address, reference) -> int:
+    full_title, short_title, _ = current_brand_titles()
+    return send_mail(
+        subject=f"Your {short_title} account has been closed",
+        message=(
+            "We've closed your account as requested. You can no longer sign in.\n\n"
+            f"Your closure reference is {reference}. Please keep it for your records.\n\n"
+            f"{full_title}"
+        ),
+        from_email=None,
+        recipient_list=[address],
+    )
+
+
 def send_password_reset_email(participant: Participant, reset_url: str) -> int:
     full_title, short_title, tagline = current_brand_titles()
     return send_mail(
